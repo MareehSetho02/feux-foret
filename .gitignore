@@ -1,6 +1,10 @@
 .env
 data/raw/
 __pycache__/
+.venv/
+*.parquet
+*.duckdb
+*.duckdb.wal
 
 # Fichiers verrou LibreOffice
 .~lock.*#
