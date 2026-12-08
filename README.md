@@ -24,11 +24,15 @@ livrables/            Rendus (ajoutés par leurs branches docs/…)
 docs/
   sources/            Indicateurs × données (catalogue des sources au § 1), revue critique
   modelisation/       UML de la super BDD, règles d'alignement
+  resultats/          Rapports générés par le pipeline (qualité, indicateurs, état des lieux)
 cours/                Supports et notes de cours (noms d'origine conservés)
-data/                 Provenance des données (README) ; raw/ non versionné
+data/                 Provenance des données (README) ; raw/, silver/, gold/, warehouse/ non versionnés
 scripts/
-  extract/            Extraction depuis les API et portails
-  transform/          Nettoyage et alignement (à venir)
+  pipeline.py         Orchestrateur Bronze → Silver → Gold → qualité → indicateurs
+  extract/            Extraction depuis les API et portails (Bronze)
+  transform/          Silver (nettoyage, alignement) et Gold (tables d'analyse)
+  quality/            Contrôles qualité ISO 25012
+  analysis/           Indicateurs et indicateur de causalité
   livrables/          Génération des tableaux et fiches
 .github/              Modèle de pull request
 ```
@@ -56,7 +60,28 @@ cp .env.example .env   # puis renseigner MF_API_KEY
 
 Le fichier `.env` contient une clé d'API : il ne doit jamais être commité.
 
-## Scripts
+## Pipeline de données
+
+```bash
+pip install -r requirements.txt
+python -m scripts.pipeline                 # Bronze → Silver → Gold → qualité → indicateurs
+python -m scripts.pipeline silver gold qualite indicateurs   # sans retélécharger
+```
+
+Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une dizaine de minutes. Les données ne sont pas versionnées ; les rapports générés le sont :
+- [`docs/resultats/qualite.md`](docs/resultats/qualite.md) : contrôles qualité ISO 25012, avec mesure et seuil ;
+- [`docs/resultats/indicateurs.md`](docs/resultats/indicateurs.md) : résultats des indicateurs et de l'indicateur de causalité ;
+- [`docs/resultats/etat-des-lieux.md`](docs/resultats/etat-des-lieux.md) : ce qui est construit, ce qui manque, les écarts à la conception.
+
+| Module | Couche | Rôle |
+| --- | --- | --- |
+| `scripts/extract/sources.py` | Bronze | Téléchargement horodaté de chaque source, avec manifeste (`sha256`, licence). |
+| `scripts/transform/silver.py` | Silver | Une table propre par source : codes INSEE au COG 2026, Lambert 93, heure de Paris. |
+| `scripts/transform/gold.py` | Gold | Tables d'indicateurs par commune, commune × saison et commune × jour. |
+| `scripts/quality/controles.py` | Qualité | Contrôles bloquants ou avertissements ; arrête le pipeline en cas d'échec. |
+| `scripts/analysis/indicateurs.py` | Analyse | Indicateur MDF, causes, indicateur de causalité, évaluation de règles de déclenchement. |
+
+## Autres scripts
 
 | Commande | Rôle |
 | --- | --- |

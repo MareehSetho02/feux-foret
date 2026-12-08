@@ -1,13 +1,34 @@
 # Données
 
-Les données brutes sont stockées dans `data/raw/`. Ce dossier **n'est pas versionné** (voir `.gitignore`) : chaque membre le reconstitue à partir des sources ci-dessous. Ce fichier sert de registre de provenance. Le catalogue complet des sources du projet se trouve au § 1 de [`docs/sources/indicateurs-x-donnees.md`](../docs/sources/indicateurs-x-donnees.md).
+Les données ne sont **pas versionnées** (voir `.gitignore`). Elles se reconstruisent toutes par le pipeline :
 
-| Chemin local | Source | Producteur | Obtention | Remarques |
+```bash
+python -m scripts.pipeline            # Bronze → Silver → Gold → qualité → indicateurs
+```
+
+Le catalogue complet des sources du projet se trouve au § 1 de [`docs/sources/indicateurs-x-donnees.md`](../docs/sources/indicateurs-x-donnees.md).
+
+## Organisation
+
+| Dossier | Couche | Contenu |
+| --- | --- | --- |
+| `raw/<source>/<AAAAMMJJ-HHMM>/` | Bronze | Fichiers tels que téléchargés, jamais modifiés. Chaque fichier a son `<fichier>.manifest.json` (URL, paramètres, date, taille, `sha256`, licence). |
+| `raw/_registre.jsonl` | Bronze | Journal de tous les téléchargements, une ligne par fichier. |
+| `silver/*.parquet` | Silver | Une table propre par source (clés harmonisées). |
+| `gold/*.parquet` | Gold | Tables d'analyse et indicateurs. |
+| `warehouse/feux.duckdb` | Silver + Gold | Entrepôt DuckDB qui contient les mêmes tables, géométries comprises. |
+
+## Registre de provenance (Bronze)
+
+| Source (`raw/…`) | Jeu de données | Producteur | Obtention automatique | Remarques |
 | --- | --- | --- | --- | --- |
-| `raw/bdiff/bdiff_33_40_47_2006_2025.csv` | [BDIFF](https://bdiff.agriculture.gouv.fr/incendies) | Ministère de l'Agriculture, IGN | Export CSV du portail, filtré sur les départements 33, 40 et 47 et la période 2006 à 2025 | Séparateur `;`, 3 lignes de métadonnées avant l'en-tête, surfaces en m² |
-| `raw/bdiff/bdiff_definitions.pdf` | [BDIFF](https://bdiff.agriculture.gouv.fr/incendies) | Ministère de l'Agriculture, IGN | Téléchargé avec l'export | Définitions des champs |
-| `raw/archives/mdf_2024.csv.gz` … `mdf_2026.csv.gz` | [Archives de la Météo des forêts](https://www.data.gouv.fr/datasets/archives-de-la-meteo-des-forets) | Météo-France | Téléchargement manuel sur data.gouv.fr | Une ligne par département, jour d'émission et échéance |
-| `raw/archives/presentation_mdf.pdf` | [Archives de la Météo des forêts](https://www.data.gouv.fr/datasets/archives-de-la-meteo-des-forets) | Météo-France | Téléchargement manuel sur data.gouv.fr | Notice des archives |
-| `raw/AAAAMMJJ-HHMM/` | [API Météo des forêts](https://portail-api.meteofrance.fr/web/fr/api/DonneesPubliquesMeteoForets) | Météo-France | `python3 scripts/extract/meteo_forets_api.py` | Un dossier par appel ; `_requetes.json` journalise chaque requête. Hors saison (octobre à mai), l'API renvoie 404 |
-
-Les référentiels légers qu'on pourra versionner (par exemple le Code officiel géographique de l'Insee) iront dans `data/reference/`.
+| `bdiff/` | [BDIFF](https://bdiff.agriculture.gouv.fr/incendies) | Ministère de l'Agriculture, IGN | Recherche GET filtrée (33, 40, 47 ; 2006-2025) puis `/incendies/zip` dans la même session | `Incendies.csv` : séparateur `;`, 3 lignes de métadonnées, 5 948 feux ; `Définitions.pdf` |
+| `mdf/` | [Archives Météo des forêts](https://www.data.gouv.fr/datasets/archives-de-la-meteo-des-forets) | Météo-France | `mdf_2024.csv.gz` à `mdf_2026.csv.gz` | Schéma variable selon l'année (séparateur, nom de colonne, code département) |
+| `cog/` | [Table de passage des communes 2003-2026](https://www.insee.fr/fr/information/7671867) | INSEE | Zip contenant un classeur Excel | Onglet « Table de passage » : `CODGEO_INI` → `CODGEO_2026` |
+| `communes/` | [geo.api.gouv.fr](https://geo.api.gouv.fr/decoupage-administratif/communes) | IGN (ADMIN EXPRESS COG), INSEE | Un JSON par département : contour, centre, population, surface | Géographie au 1er janvier 2026 |
+| `bdforet/` | [BD Forêt V2](https://geoservices.ign.fr/bdforet) | IGN | Archives 7z de la Géoplateforme, couche `FORMATION_VEGETALE` | Éditions : 33 en 2017, 40 et 47 en 2018 (antérieures aux feux de 2022) |
+| `bdtopo/` | [BD TOPO v3.5](https://geoservices.ign.fr/bdtopo) | IGN | Archives 7z GPKG de la Géoplateforme, édition du 15/09/2026 | Couche `troncon_de_route` ; environ 1,2 Go compressés, 7 Go décompressés |
+| `tmja/` | [TMJA du réseau routier national](https://www.data.gouv.fr/datasets/trafic-moyen-journalier-annuel-sur-le-reseau-routier-national/) | Ministère de la Transition écologique | Shapefiles 2019 et 2024 | **2019 retenu** : le 2024 ne couvre pas les autoroutes concédées |
+| `tourisme/` | [Capacité des communes en hébergement touristique 2025](https://www.insee.fr/fr/statistiques/2021703) | INSEE | Zip CSV (format SDMX) | Géographie 2025, ramenée au COG 2026 |
+| `logement/` | [Comparateur de territoires](https://www.insee.fr/fr/statistiques/2521169) | INSEE | Parquet | Population et résidences secondaires 2023 |
+| `AAAAMMJJ-HHMM/` | [API Météo des forêts](https://portail-api.meteofrance.fr/web/fr/api/DonneesPubliquesMeteoForets) | Météo-France | `python3 scripts/extract/meteo_forets_api.py` | Suivi en direct seulement (rétention de 5 jours) ; 404 hors saison |
