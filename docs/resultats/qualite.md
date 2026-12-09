@@ -1,6 +1,6 @@
 # Rapport de contrôle qualité
 
-Généré par `python -m scripts.quality.controles` le 09/12/2026 à 17:25. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.controles` le 09/12/2026 à 18:13. Ne pas modifier à la main.
 
 Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant arrête le pipeline.
 

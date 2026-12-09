@@ -1,6 +1,6 @@
 # Dictionnaire de données Gold
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 17:18 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
 
 29 tables, 288 colonnes. « Source et colonne » : colonne du fichier source, retrouvée par le contrat Silver dans les tables en amont ; « calculée » sinon.
 
@@ -320,9 +320,9 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 17:18 
 | --- | --- | --- | --- | --- | --- |
 | `code_insee` | VARCHAR | Code INSEE de la commune (géographie 2026) | code INSEE | COG « CODGEO_2026 » (silver_passage_commune) ; GEOAPI « code » (silver_commune) ; TOUR « GEO » (silver_tourisme) |  |
 | `surface_commune_ha` | DOUBLE | Surface de la commune | ha | calculée (voir règle) | aire du contour (D-CONSO-96) |
-| `surface_foret_ha` | DOUBLE | Surface boisée | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89) |
-| `surface_coniferes_ha` | DOUBLE | Surface de forêt de conifères | ha | calculée (voir règle) | BD Forêt coupée par édition |
-| `surface_pin_maritime_ha` | DOUBLE | Surface de pin maritime | ha | calculée (voir règle) | BD Forêt coupée par édition |
+| `surface_foret_ha` | DOUBLE | Surface boisée sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123) |
+| `surface_coniferes_ha` | DOUBLE | Surface de forêt de conifères sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123) |
+| `surface_pin_maritime_ha` | DOUBLE | Surface de pin maritime sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123) |
 | `surface_lande_ha` | DOUBLE | Surface de lande | ha | calculée (voir règle) | BD Forêt coupée par édition |
 | `surface_sans_couvert_ha` | DOUBLE | Surface de forêt sans couvert (coupe ou incendie) | ha | calculée (voir règle) | BD Forêt coupée par édition |
 | `taux_boisement` | DOUBLE | Part de la commune couverte de forêt | fraction 0-1 | calculée (voir règle) | surface_foret_ha / surface_commune_ha |

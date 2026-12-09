@@ -1,6 +1,6 @@
 # Lignage des tables
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 17:18. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
 
 ## Vue d'ensemble : étoile et marts
 
@@ -105,30 +105,30 @@ flowchart LR
 | `meta_scd_attribut` | meta | `etoile` | — |
 | `pont_carreau_commune` | gold | `etoile` | `dim_carreau`, `dim_commune`, `dim_source`, `int_carreau_commune` |
 | `silver_admin_commune` | silver | `ADMIN` | — |
-| `silver_admin_departement` | silver | `ADMIN` | `_dep` |
-| `silver_carreau_dfci` | silver | `DFCI` | `_dfci` |
-| `silver_clc` | silver | `CLC` | `_clc` |
+| `silver_admin_departement` | silver | `ADMIN` | — |
+| `silver_carreau_dfci` | silver | `DFCI` | — |
+| `silver_clc` | silver | `CLC` | — |
 | `silver_commune` | silver | `GEOAPI` | — |
 | `silver_emprise` | silver | `ADMIN` | `silver_admin_departement` |
-| `silver_evenement_commune` | silver | `COG` | `_ev`, `_mvt` |
+| `silver_evenement_commune` | silver | `COG` | — |
 | `silver_feu` | silver | `BDIFF` | `silver_passage_commune` |
 | `silver_foret` | silver | `BDFORET` | — |
-| `silver_intervention_sdis` | silver | `ISDIS` | `_isdis2` |
+| `silver_intervention_sdis` | silver | `ISDIS` | — |
 | `silver_jour_ferie` | silver | `FERIES` | — |
-| `silver_logement` | silver | `RP` | `_rp` |
-| `silver_maille_sim2` | silver | `SIM2` | `_maille`, `silver_emprise` |
-| `silver_meteo_sim2` | silver | `SIM2` | `_sim2` |
-| `silver_mouvement_commune` | silver | `COG` | `_mvt` |
-| `silver_niveau_mdf` | silver | `MDF` | `_mdf_long` |
-| `silver_ocsge` | silver | `OCSGE` | `_ocsge` |
-| `silver_passage_commune` | silver | `COG` | `_tp` |
+| `silver_logement` | silver | `RP` | — |
+| `silver_maille_sim2` | silver | `SIM2` | `silver_emprise` |
+| `silver_meteo_sim2` | silver | `SIM2` | — |
+| `silver_mouvement_commune` | silver | `COG` | — |
+| `silver_niveau_mdf` | silver | `MDF` | — |
+| `silver_ocsge` | silver | `OCSGE` | — |
+| `silver_passage_commune` | silver | `COG` | — |
 | `silver_ref_cause` | silver | `BDIFF` | — |
-| `silver_route` | silver | `BDTOPO` | `_troncon` |
-| `silver_surface_brulee_effis` | silver | `EFFIS` | `_effis_in` |
-| `silver_tmja` | silver | `TMJA` | `_tmja` |
-| `silver_tourisme` | silver | `TOUR` | `_tour` |
+| `silver_route` | silver | `BDTOPO` | — |
+| `silver_surface_brulee_effis` | silver | `EFFIS` | — |
+| `silver_tmja` | silver | `TMJA` | — |
+| `silver_tourisme` | silver | `TOUR` | — |
 | `silver_vacances_scolaires` | silver | `CALSCOL` | — |
-| `silver_zone_old` | silver | `OLD` | `_old` |
+| `silver_zone_old` | silver | `OLD` | — |
 | `v_commune_courante` | vue | `etoile` | `dim_commune` |
 | `v_detection_satellite_courante` | vue | `etoile` | `dim_commune`, `fct_detection_satellite`, `v_commune_courante` |
 | `v_feu_courante` | vue | `etoile` | `dim_commune`, `fct_feu`, `v_commune_courante` |
