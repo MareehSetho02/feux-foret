@@ -18,8 +18,10 @@ Ce que le PDF contient :
   qu'il n'est pas relu) avec sa justification, et tous ses graphiques ;
 - sous chaque graphique, sa traçabilité : branche, commit, dossier.
 
-Analyses annulées (absentes du PDF) : celles dont la justification de verdict contient
-« annulée » ou « remplacée par ». Le PDF est un fichier généré (ignoré par git).
+Analyses annulées (absentes du PDF) : celles dont la justification de verdict commence
+par le préfixe « [ANNULÉE] », par exemple :
+    python -m analyses_kpi._commun.verdict <dossier> --verdict rejeté         --justification "[ANNULÉE] Analyse antérieure au commit du script, remplacée par <dossier>."
+Le PDF est un fichier généré (ignoré par git).
 """
 from __future__ import annotations
 
@@ -50,7 +52,7 @@ ORDRE = {
     "interface_foret_habitation": "Interface forêt-habitation",
 }
 CLES = ["rho_spearman", "p_value", "rapport_classe_extreme", "monotonie", "effectif_min_classe"]
-ANNULEE = re.compile(r"annulée|remplacée par", re.I)
+ANNULEE = "[ANNULÉE]"   # préfixe en tête de justification
 A4 = (8.27, 11.69)
 
 
@@ -134,7 +136,7 @@ def analyses(kpi: str, s: Source) -> list[Analyse]:
     out = []
     for d in dossiers:
         fiche = s.lire(f"{racine}/{d}/fiche.md") or ""
-        if ANNULEE.search(_justification(fiche)):
+        if _justification(fiche).startswith(ANNULEE):
             continue
         legendes = dict(re.findall(r"!\[(.*?)\]\((.+?\.png)\)", fiche))
         legendes = {v: k for k, v in legendes.items()}
