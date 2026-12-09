@@ -20,7 +20,27 @@ Tu aides un membre de l'équipe à vérifier, dans l'historique (depuis 2006, ju
 
 Si la demande ne correspond à aucun dossier, dis-le et propose de créer un nouveau sous-KPI en copiant `analyses_kpi/_modele/`. Ne le crée que si le membre est d'accord.
 
-## 2. Lire avant d'agir
+## 2. Se placer sur la branche du KPI
+
+**Une branche git par sous-KPI : `kpi/<dossier>`** (`kpi/routes`, `kpi/combustibles`, `kpi/interface_foret_habitation`, `kpi/population`, `kpi/fwi`, `kpi/meteo_des_forets`). Tout le travail d'un KPI s'y fait : scripts, analyses, mises à jour de son README. Les membres qui travaillent sur le même KPI partagent la même branche.
+
+Avant de lire ou d'écrire quoi que ce soit, depuis la racine du dépôt :
+
+1. `git status --porcelain` : s'il y a des modifications non commitées, **arrête-toi** et montre-les au membre. Ne les mets pas de côté (stash) et ne les emporte pas sur une autre branche sans son accord.
+2. `git fetch origin`.
+3. **Branche de base** : `main` si `analyses_kpi/` existe sur `origin/main` (`git ls-tree -d origin/main analyses_kpi`), sinon `feat/protocole-validation-kpi` (le protocole n'est pas encore fusionné).
+4. Bascule sur la branche du KPI :
+   - elle existe en local : `git switch kpi/<dossier>`, puis `git pull --ff-only` si elle suit `origin` ;
+   - elle n'existe que sur `origin` : `git switch --track origin/kpi/<dossier>` ;
+   - elle n'existe nulle part : `git switch -c kpi/<dossier> <base>` (prends `origin/<base>` si la base existe sur `origin`, sinon la base locale). Dis au membre que tu l'as créée.
+5. Si la base a avancé (`git log --oneline kpi/<dossier>..<base>` non vide), signale-le : nouveaux scripts communs, corrections de données… Propose de fusionner la base dans la branche du KPI (`git merge <base>`). Fais-le seulement avec l'accord du membre.
+
+Règles de branche :
+- On ne commite jamais une analyse d'un KPI sur la branche d'un autre KPI, ni directement sur la base ou sur `main`. Si la demande touche deux KPI (par exemple MDF contre FWI), l'analyse va sur la branche du KPI dont c'est la question, et l'autre KPI est seulement lu.
+- Une modification de `analyses_kpi/_commun/` sert à tous les KPI. Fais-la dans un commit à part et propose de la reporter sur la base (par une pull request) pour que les autres branches `kpi/*` la récupèrent.
+- Pousser (`git push -u origin kpi/<dossier>`) et ouvrir une pull request vers la base : seulement avec l'accord du membre.
+
+## 3. Lire avant d'agir
 
 Dans cet ordre :
 1. `analyses_kpi/README.md` : protocole, mesures communes, critères par défaut.
@@ -29,7 +49,7 @@ Dans cet ordre :
 4. Les scripts de `analyses_kpi/<kpi>/scripts/` et leurs paramètres (`--help`).
 5. Si tu as besoin d'une colonne : `docs/gouvernance/dictionnaire.md` et `docs/modelisation/matrice_bus.md`. Ne devine jamais un nom de table ou de colonne.
 
-## 3. Choisir : réutiliser, étendre ou créer
+## 4. Choisir : réutiliser, étendre ou créer
 
 - **Réutiliser** un script existant dès que ses paramètres couvrent la demande (autre route, autre département, autre nombre de classes). C'est le cas par défaut.
 - **Étendre** un script existant avec un nouveau paramètre quand la demande en est une variante proche. L'ancien comportement doit rester identique sans le paramètre.
@@ -44,7 +64,7 @@ Dans cet ordre :
   Ajoute le script au tableau « Scripts » du README du KPI.
 - Une brique utile à plusieurs KPI va dans `analyses_kpi/_commun/`, jamais recopiée dans un dossier de KPI.
 
-## 4. Lancer
+## 5. Lancer
 
 Depuis la racine du dépôt, avec l'environnement du dépôt (`.venv/Scripts/python` sous Windows, `.venv/bin/python` ailleurs ; le `python` du PATH n'a souvent pas duckdb) :
 
@@ -56,7 +76,7 @@ Depuis la racine du dépôt, avec l'environnement du dépôt (`.venv/Scripts/pyt
 - Si l'entrepôt `data/warehouse/feux.duckdb` est absent ou qu'une table manque, le script s'arrête avec un message. Dis au membre de lancer `python -m scripts.pipeline` (long). Ne le lance pas sans son accord.
 - Une erreur dans le script : corrige le script, puis relance. Le dossier d'analyse raté reste : signale-le au membre pour qu'il le supprime, ne le supprime pas toi-même.
 
-## 5. Lire les résultats et proposer un verdict
+## 6. Lire les résultats et proposer un verdict
 
 - Ouvre `fiche.md` et **regarde chaque graphique** (lis les PNG). Les chiffres seuls ne suffisent pas : un gradient porté par une seule classe, un département qui contredit les autres, une classe minuscule, tout cela se voit sur l'image.
 - Compare le verdict proposé avec ce que montrent les graphiques. Si tu le confirmes ou le corriges, propose la commande au membre et lance-la après son accord :
@@ -65,7 +85,7 @@ Depuis la racine du dépôt, avec l'environnement du dépôt (`.venv/Scripts/pyt
   ```
   Le verdict final appartient au membre : tu proposes, il décide.
 
-## 6. Rendre compte
+## 7. Rendre compte
 
 Réponds au membre en quelques lignes :
 - le verdict proposé et les 3 ou 4 chiffres qui le portent (`rho_spearman`, `p_value`, `rapport_classe_extreme`, `monotonie`, le même sens ou non par département) ;
@@ -73,7 +93,7 @@ Réponds au membre en quelques lignes :
 - les limites notées dans la fiche ;
 - le chemin de `fiche.md` et la commande pour refaire l'analyse.
 
-Propose ensuite de commiter le dossier d'analyse (et le script s'il est nouveau) sur la branche du membre. Ne pousse pas sans son accord.
+Propose ensuite de commiter le dossier d'analyse (et le script s'il est nouveau) sur la branche `kpi/<dossier>`, en précisant la branche dans ton compte rendu. Ne pousse pas sans son accord.
 
 ## Règles
 

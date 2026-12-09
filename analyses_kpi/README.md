@@ -39,8 +39,9 @@ analyses_kpi/
 | Fire Weather Index | [`fwi/`](fwi/README.md) | commune × jour | IFM calculé depuis SIM2 |
 | Météo des forêts | [`meteo_des_forets/`](meteo_des_forets/README.md) | commune × jour | niveaux MDF publiés (2024-2025) |
 
-## Le protocole, en 7 étapes
+## Le protocole, en 8 étapes
 
+0. **Se placer sur la branche du sous-KPI** `kpi/<dossier>` (voir [Branches](#une-branche-par-sous-kpi)). On la crée depuis la branche de base si elle n'existe pas encore.
 1. **Lire le README du sous-KPI.** L'hypothèse et les critères de verdict sont écrits **avant** l'analyse. On ne les change pas après avoir vu les résultats. Pour durcir un critère, on modifie le README et on commite ce changement à part, avant de lancer l'analyse.
 2. **Vérifier ce qui existe.** `analyses/INDEX.md` liste les analyses déjà faites, et `scripts/` les scripts disponibles. On réutilise un script existant avec ses paramètres (`--route`, `--deps`, `--classes`…) plutôt que d'en écrire un nouveau.
 3. **Écrire un script seulement si nécessaire**, dans `<sous-KPI>/scripts/`, en s'appuyant sur `_commun` (voir [`routes/scripts/trafic_feux.py`](routes/scripts/trafic_feux.py)). Un script est paramétrable : la même demande, sur une autre route ou un autre département, ne justifie pas un nouveau script. Une brique utile à plusieurs KPI va dans `_commun`.
@@ -56,7 +57,26 @@ analyses_kpi/
    .venv/Scripts/python -m analyses_kpi._commun.verdict analyses_kpi/routes/analyses/<dossier> \
        --verdict "à creuser" --justification "Gradient net en Gironde, absent dans les Landes."
    ```
-7. **Commiter** le dossier d'analyse, et le script s'il est nouveau, puis mettre à jour la ligne « Statut du sous-KPI » du README quand la conclusion change.
+7. **Commiter sur la branche du sous-KPI** le dossier d'analyse, et le script s'il est nouveau, puis mettre à jour la ligne « Statut du sous-KPI » du README quand la conclusion change.
+
+## Une branche par sous-KPI
+
+| Sous-KPI | Branche |
+| --- | --- |
+| Combustibles | `kpi/combustibles` |
+| Routes | `kpi/routes` |
+| Interface forêt-habitation | `kpi/interface_foret_habitation` |
+| Population | `kpi/population` |
+| Fire Weather Index | `kpi/fwi` |
+| Météo des forêts | `kpi/meteo_des_forets` |
+
+- **Branche de base** : `feat/protocole-validation-kpi` tant que le protocole n'est pas fusionné dans `main`, puis `main`. Chaque branche `kpi/*` en part.
+- **Tout le travail d'un sous-KPI** se fait sur sa branche : scripts, analyses, README. Les membres qui travaillent sur le même sous-KPI partagent la même branche (`git pull --ff-only` avant de commencer).
+- **Pas de mélange** : une analyse ne se commite jamais sur la branche d'un autre sous-KPI, ni directement sur la base.
+- **Briques communes** : une modification de `_commun/` fait l'objet d'un commit à part, reporté sur la base par une pull request pour que toutes les branches `kpi/*` la récupèrent (`git merge <base>`).
+- **Fin de validation** : quand le statut d'un sous-KPI est arrêté, sa branche est fusionnée dans la base par une pull request.
+
+Le skill `valider-kpi` applique ces règles : il vérifie qu'il n'y a pas de travail non commité, bascule sur `kpi/<dossier>` (ou la crée), et ne pousse jamais sans accord.
 
 ## Les mesures communes
 
