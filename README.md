@@ -75,7 +75,8 @@ Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une 
 
 | Module | Couche | Rôle |
 | --- | --- | --- |
-| `scripts/extract/sources.py` | Bronze | Téléchargement horodaté de chaque source, avec manifeste (`sha256`, licence). |
+| `config/sources.yaml` + `scripts/extract/bronze.py` | Bronze | Registre déclaratif des sources ; téléchargement horodaté et idempotent, manifeste (`sha256`, licence, `retrieved_at`), journal `meta_chargement`. |
+| `scripts/transform/sources/<code>.py` | Silver | Un module par source, contrat de colonnes vérifié avant écriture (`docs/modelisation/correspondance_colonnes.csv`). |
 | `scripts/transform/silver.py` | Silver | Une table propre par source : codes INSEE au COG 2026, Lambert 93, heure de Paris. |
 | `scripts/transform/gold.py` | Gold | Tables d'indicateurs par commune, commune × saison et commune × jour. |
 | `scripts/quality/controles.py` | Qualité | Contrôles bloquants ou avertissements ; arrête le pipeline en cas d'échec. |

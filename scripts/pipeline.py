@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 
 from scripts.analysis import indicateurs
-from scripts.extract import sources
+from scripts.extract import bronze
 from scripts.quality import controles
 from scripts.transform import gold, silver
 
@@ -29,7 +29,9 @@ def main(argv=None) -> int:
             continue
         print(f"\n=== {e} ===")
         if e == "bronze":
-            sources.main([])
+            if bronze.main([]):
+                print("Avertissement : sources Bronze en échec (voir meta_chargement) ; "
+                      "Silver reconstruit avec le dernier instantané disponible.")
         elif e == "silver":
             silver.main([])
         elif e == "gold":

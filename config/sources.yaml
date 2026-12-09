@@ -48,7 +48,7 @@ sources:
     frequence_maj: annuelle (année N publiée en N+1)
     fraicheur: 2006 à 2025
     millesime: export 2006-2025
-    tables_silver: [silver_feu]
+    tables_silver: [silver_feu, silver_ref_cause]
     depend_de: [COG]
     bronze:
       dossier: bdiff
