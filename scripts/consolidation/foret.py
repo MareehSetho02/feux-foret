@@ -19,7 +19,7 @@ CONIFERES = ("%pin%", "%conif%", "%sapin%", "%douglas%", "%mélèze%")
 
 
 MOTIFS = ("hors contour – limite départementale", "hors contour – littoral / estuaire",
-          "autre", "écart numérique")
+          "autre", "écart numérique", "doublon d'édition voisine")
 
 
 def _rejets(con):
@@ -33,8 +33,13 @@ def repartir(con, candidat: str, source_sql: str, pieces: str, tolerance: float 
 
     `source_sql` fournit au moins (cle, num_dep, geom) ; ses autres colonnes sont
     reportées sur chaque morceau. Pièces : `pieces` = ST_Intersection(geom, contour)
-    avec la commune. Ce qui n'est attribué à aucune commune est ventilé par motif
-    dans rejet_foret (surface et département de chaque ligne) :
+    avec la commune. Une source éditée par département (num_dep renseigné) n'est
+    répartie qu'entre les communes de SON département : chaque édition déborde
+    d'environ 100 m et les éditions voisines se recouvrent (même logique que les
+    tronçons BD TOPO, D-CONSO-58). Ce qui n'est attribué à aucune commune est
+    ventilé par motif dans rejet_foret (surface et département de chaque ligne) :
+    - doublon d'édition voisine : partie du reste dans un AUTRE département d'étude,
+                              déjà couverte par l'édition de ce département ;
     - limite départementale : partie du reste située dans un département voisin ;
     - littoral / estuaire   : partie du reste hors de tout département (mer, estuaire) ;
     - autre                 : partie du reste dans un département d'étude, hors de
@@ -46,7 +51,9 @@ def repartir(con, candidat: str, source_sql: str, pieces: str, tolerance: float 
     con.sql(f"CREATE OR REPLACE TEMP TABLE _src AS {source_sql}")
     creer(con, pieces, """
         SELECT s.* EXCLUDE (geom), c.code_insee, ST_Intersection(s.geom, c.contour) AS geom
-        FROM _src s JOIN int_commune c ON ST_Intersects(s.geom, c.contour)""", "foret")
+        FROM _src s JOIN int_commune c
+          ON ST_Intersects(s.geom, c.contour) AND (s.num_dep IS NULL OR c.num_dep = s.num_dep)""",
+          "foret")
     con.sql(f"""CREATE OR REPLACE TEMP TABLE _reste AS
         SELECT s.cle, s.num_dep, s.geom,
                ST_Area(s.geom) - coalesce(p.m2, 0) AS reste
@@ -56,26 +63,34 @@ def repartir(con, candidat: str, source_sql: str, pieces: str, tolerance: float 
     con.sql("""CREATE OR REPLACE TEMP TABLE _reste_g AS
         WITH u AS (
             SELECT r.cle, ST_Union_Agg(c.contour) AS g
-            FROM _reste r JOIN int_commune c ON ST_Intersects(r.geom, c.contour) GROUP BY 1)
+            FROM _reste r JOIN int_commune c
+              ON ST_Intersects(r.geom, c.contour) AND (r.num_dep IS NULL OR c.num_dep = r.num_dep)
+            GROUP BY 1)
         SELECT r.cle, r.num_dep, r.reste,
                CASE WHEN u.g IS NULL THEN r.geom ELSE ST_Difference(r.geom, u.g) END AS g
         FROM _reste r LEFT JOIN u USING (cle)""")
     con.sql("""CREATE OR REPLACE TEMP TABLE _ventile AS
         WITH d AS (
             SELECT r.cle, sum(ST_Area(ST_Intersection(r.g, d.geom))) FILTER (NOT d.dans_etude) AS voisin,
-                   sum(ST_Area(ST_Intersection(r.g, d.geom))) FILTER (d.dans_etude) AS etude
+                   sum(ST_Area(ST_Intersection(r.g, d.geom)))
+                       FILTER (d.dans_etude AND (r.num_dep IS NULL OR d.num_dep = r.num_dep)) AS etude,
+                   sum(ST_Area(ST_Intersection(r.g, d.geom)))
+                       FILTER (d.dans_etude AND d.num_dep <> r.num_dep) AS doublon
             FROM _reste_g r JOIN silver_admin_departement d ON ST_Intersects(r.g, d.geom)
             GROUP BY 1)
         SELECT r.cle, r.num_dep, r.reste, ST_Area(r.g) AS aire,
-               coalesce(d.voisin, 0) AS voisin, coalesce(d.etude, 0) AS etude
+               coalesce(d.voisin, 0) AS voisin, coalesce(d.etude, 0) AS etude,
+               coalesce(d.doublon, 0) AS doublon
         FROM _reste_g r LEFT JOIN d USING (cle)""")
     con.sql(f"DELETE FROM rejet_foret WHERE candidat = '{candidat}'")
+    m = [x.replace("'", "''") for x in MOTIFS]   # motifs littéraux SQL
     con.sql(f"""INSERT INTO rejet_foret
         SELECT '{candidat}', motif, cle, num_dep, m2, '{meta.RUN_ID}' FROM (
-            SELECT cle, num_dep, '{MOTIFS[0]}' AS motif, voisin AS m2 FROM _ventile
-            UNION ALL SELECT cle, num_dep, '{MOTIFS[1]}', aire - voisin - etude FROM _ventile
-            UNION ALL SELECT cle, num_dep, '{MOTIFS[2]}', etude FROM _ventile
-            UNION ALL SELECT cle, num_dep, '{MOTIFS[3]}', reste - aire FROM _ventile)
+            SELECT cle, num_dep, '{m[0]}' AS motif, voisin AS m2 FROM _ventile
+            UNION ALL SELECT cle, num_dep, '{m[1]}', aire - voisin - etude - doublon FROM _ventile
+            UNION ALL SELECT cle, num_dep, '{m[4]}', doublon FROM _ventile
+            UNION ALL SELECT cle, num_dep, '{m[2]}', etude FROM _ventile
+            UNION ALL SELECT cle, num_dep, '{m[3]}', reste - aire FROM _ventile)
         WHERE abs(m2) > 1e-3""")
     avant = valeur(con, "SELECT sum(ST_Area(geom)) FROM _src")
     rep = valeur(con, f"SELECT sum(ST_Area(geom)) FROM {pieces}")
