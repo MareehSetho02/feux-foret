@@ -22,9 +22,20 @@ from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 KPI = "routes"
 
 
-def kpi_reseau(deps):
-    f = donnees.facteurs("vehicules_km_jour_foret", "surface_foret_m2", deps=deps)
-    return f.rename(columns={"vehicules_km_jour_foret": "kpi"}), "Trafic en zone forestière (véh·km/jour)"
+# --mesure → (facteur de fct_facteur_commune, conversion, libellé)
+MESURES = {
+    "trafic": ("vehicules_km_jour_foret", 1, "Trafic en zone forestière (véh·km/jour)"),
+    "routes": ("longueur_routes_foret_m", 1e-3, "Routes revêtues à moins de 50 m de la forêt (km)"),
+    "chemins": ("longueur_chemins_foret_m", 1e-3, "Chemins carrossables à moins de 50 m de la forêt (km)"),
+    "sentiers": ("longueur_sentiers_foret_m", 1e-3, "Sentiers à moins de 50 m de la forêt (km)"),
+}
+
+
+def kpi_reseau(deps, mesure: str = "trafic"):
+    code, conv, libelle = MESURES[mesure]
+    f = donnees.facteurs(code, deps=deps)
+    f["kpi"] = f[code] * conv
+    return f, libelle
 
 
 def kpi_route(route: str, millesime: int, deps):
@@ -53,20 +64,26 @@ def main(argv=None):
     p.add_argument("--route", default=None, help="Nom de la route TMJA, ex. A64, N10 (défaut : tout le réseau)")
     p.add_argument("--millesime", type=int, default=2019, choices=(2019, 2024),
                    help="Millésime TMJA (2024 ne couvre pas les autoroutes concédées)")
+    p.add_argument("--mesure", choices=sorted(MESURES), default="trafic",
+                   help="Sans --route : trafic (défaut), ou longueur de routes, chemins, sentiers en forêt")
     args = p.parse_args(argv)
-    sujet = f"trafic-{args.route}" if args.route else "trafic-reseau"
+    sujet = f"trafic-{args.route}" if args.route else (
+        "trafic-reseau" if args.mesure == "trafic" else f"{args.mesure}-foret")
     a = fiche.Analyse(KPI, args, sujet_defaut=sujet)
 
     if args.route:
         k, libelle = kpi_route(args.route, args.millesime, args.deps)
         a.note("La route traverse peu de communes : vérifier l'effectif de chaque classe.")
     else:
-        k, libelle = kpi_reseau(args.deps)
-        a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
-               "n'ont pas de comptage public.")
+        k, libelle = kpi_reseau(args.deps, args.mesure)
+        if args.mesure == "trafic":
+            a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
+                   "n'ont pas de comptage public.")
+        else:
+            a.note("Longueur à moins de 50 m de la forêt (tampon : hypothèse D-CONSO-82), BD TOPO 2026.")
     saisons = donnees.feux_commune_saison(args.deps)
     a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
-    a.note(f"Couches statiques (trafic {args.millesime}, communes 2026) appliquées à toutes les saisons {a0}-{a1}.")
+    a.note(f"Couches statiques (trafic {args.millesime}, BD TOPO 2026, communes 2026) appliquées à toutes les saisons {a0}-{a1}.")
     # Surface de l'édition BD Forêt, pas la forêt « sur pied » : celle-ci retire la forêt
     # brûlée pendant la période étudiée et dépend donc des feux eux-mêmes (D-CONSO-123).
     foret = donnees.facteurs("surface_foret_m2", deps=args.deps)[["code_insee", "surface_foret_m2"]]
