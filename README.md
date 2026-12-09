@@ -34,6 +34,8 @@ scripts/
   quality/            Contrôles qualité ISO 25012
   analysis/           Indicateurs et indicateur de causalité
   livrables/          Génération des tableaux et fiches
+analyses_kpi/         Validation des sous-KPI : protocole, un dossier par sous-KPI, fiches d'analyse
+.claude/skills/       Skill Claude « valider-kpi » qui applique ce protocole
 .github/              Modèle de pull request
 ```
 

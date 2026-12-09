@@ -1,0 +1,110 @@
+"""Trafic routier et départs de feu, par commune.
+
+Deux usages :
+
+    # tout le réseau national : trafic en zone forestière (facteur communal)
+    python -m analyses_kpi.routes.scripts.trafic_feux --question "Le trafic a-t-il un impact ?"
+
+    # une route précise : communes traversées par l'A64 et TMJA de la route
+    python -m analyses_kpi.routes.scripts.trafic_feux --route A64 --deps 40 \\
+        --question "Le trafic de l'A64 a-t-il un impact sur les départs de feu ?"
+
+Cible : feux de juin à septembre par commune × saison (2006-2025).
+KPI : véhicules·km/jour en zone forestière (sans --route) ou TMJA moyen de la
+route dans la commune, 0 si elle n'est pas traversée (avec --route).
+Les classes comparent donc, avec --route, les communes non traversées (classe 0)
+aux communes traversées par tranches de trafic.
+"""
+from __future__ import annotations
+
+from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
+
+KPI = "routes"
+
+
+def kpi_reseau(deps):
+    f = donnees.facteurs("vehicules_km_jour_foret", "surface_foret_m2", deps=deps)
+    return f.rename(columns={"vehicules_km_jour_foret": "kpi"}), "Trafic en zone forestière (véh·km/jour)"
+
+
+def kpi_route(route: str, millesime: int, deps):
+    """TMJA moyen (pondéré par la longueur) des sections de la route dans chaque commune."""
+    donnees.exiger("silver_tmja", "dim_commune")
+    df = donnees.requete("""
+        WITH t AS (
+            SELECT * FROM silver_tmja
+            WHERE millesime = $mill AND tmja IS NOT NULL
+              AND regexp_replace(upper(route), '^([A-Z]+)0*', '\\1') = $route),
+        i AS (
+            SELECT c.code_insee, ST_Length(ST_Intersection(t.geom, c.contour)) AS m, t.tmja
+            FROM t JOIN dim_commune c ON c.courante AND ST_Intersects(t.geom, c.contour))
+        SELECT code_insee, sum(m * tmja) / nullif(sum(m), 0) AS kpi, sum(m) / 1000 AS km_route
+        FROM i GROUP BY 1""", mill=millesime, route=route.upper().replace(" ", ""))
+    if df.empty:
+        raise SystemExit(f"Aucune section TMJA {millesime} pour la route {route} : vérifier le nom "
+                         "(SELECT DISTINCT route FROM silver_tmja).")
+    base = donnees.communes(deps)
+    out = base.merge(df, on="code_insee", how="left").fillna({"kpi": 0, "km_route": 0})
+    return out, f"TMJA {route} {millesime} (véh/jour)"
+
+
+def main(argv=None):
+    p = fiche.parser(__doc__.splitlines()[0])
+    p.add_argument("--route", default=None, help="Nom de la route TMJA, ex. A64, N10 (défaut : tout le réseau)")
+    p.add_argument("--millesime", type=int, default=2019, choices=(2019, 2024),
+                   help="Millésime TMJA (2024 ne couvre pas les autoroutes concédées)")
+    args = p.parse_args(argv)
+    sujet = f"trafic-{args.route}" if args.route else "trafic-reseau"
+    a = fiche.Analyse(KPI, args, sujet_defaut=sujet)
+
+    if args.route:
+        k, libelle = kpi_route(args.route, args.millesime, args.deps)
+        a.note("La route traverse peu de communes : vérifier l'effectif de chaque classe.")
+    else:
+        k, libelle = kpi_reseau(args.deps)
+        a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
+               "n'ont pas de comptage public.")
+    a.note("Couches statiques (trafic 2019, communes 2026) appliquées à toutes les saisons 2006-2025.")
+
+    saisons = donnees.feux_commune_saison(args.deps)
+    foret = donnees.facteurs("surface_foret_m2", deps=args.deps)[["code_insee", "surface_foret_m2"]]
+    df = (saisons.groupby(["code_insee", "num_dep"], as_index=False)
+                 .agg(nb_feux=("nb_feux", "sum"), saisons=("saison", "nunique"))
+                 .merge(k[["code_insee", "kpi"]], on="code_insee", how="inner")
+                 .merge(foret, on="code_insee", how="left"))
+    df["feux_par_saison"] = df["nb_feux"] / df["saisons"]
+    # Critère propre au KPI (README § 3) : le lien doit tenir à surface boisée
+    # comparable, sinon il ne mesure que la taille de la forêt.
+    df["strate_foret"] = stats.classes(df["surface_foret_m2"].fillna(0), n=3).map(
+        lambda c: f"forêt T{int(c)}")
+
+    r = stats.resume(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
+    g = stats.par_groupe(df, "num_dep", "kpi", "nb_feux", n=args.classes, exposition="saisons")
+    st = stats.par_groupe(df, "strate_foret", "kpi", "nb_feux", n=args.classes, exposition="saisons")
+    verdict, raisons = criteres.verdict_propose(r, g)
+    meme_sens = float(((st["rho_spearman"] > 0) == (r["rho_spearman"] > 0)).mean())
+    raisons.append(f"même sens à surface boisée comparable dans {meme_sens:.0%} des strates")
+    if verdict == "retenu" and meme_sens < criteres.SEUILS["part_groupes_min"]:
+        verdict = "à creuser"
+        raisons.append("lien non confirmé à surface boisée comparable : plafonné à « à creuser »")
+    t = stats.taux_par_classe(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
+
+    fig, _ = graphiques.taux_par_classe(t, f"Feux par commune et par saison selon {libelle}",
+                                        libelle, "Feux par commune-saison")
+    a.graphique(fig, "taux_par_classe", f"Feux par commune-saison selon les classes de {libelle}")
+    fig, _ = graphiques.nuage(df, "kpi", "feux_par_saison", f"{libelle} et feux, une commune par point",
+                              libelle, "Feux par saison (moyenne 2006-2025)", couleur_par="num_dep",
+                              log_x=True)
+    a.graphique(fig, "nuage_communes", f"{libelle} et feux moyens par saison, par commune")
+
+    a.tableau(t, "taux_par_classe")
+    a.tableau(g.reset_index(), "resume_par_departement")
+    a.tableau(st.reset_index(), "resume_par_strate_foret")
+    a.chiffres(r)
+    a.chiffres({f"rho_dep_{d}": v for d, v in g["rho_spearman"].items()})
+    a.chiffres({f"rho_{d}": v for d, v in st["rho_spearman"].items()})
+    a.conclure(verdict, raisons)
+
+
+if __name__ == "__main__":
+    main()
