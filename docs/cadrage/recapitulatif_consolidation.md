@@ -2,17 +2,18 @@
 
 Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 10 bis terminée et recettée (11 / 11).
+Dernière mise à jour : 2026-12-09, étape 10 bis recettée (11 / 11), arbre de KPI ajouté, branche poussée sur origin.
 
 ## Plan de la branche
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit ; la recette l'exécute aussi.
 
-- **Étape en cours** : aucune ; étape 10 bis (combustible daté par saison) terminée, recette 11 / 11 ✅. En attente de la revue de l'utilisateur.
-- **Dernier commit** : « test(recette): recette après le combustible daté, 11 vérifications conformes » (commit précédent : de00ea9).
+- **Étape en cours** : aucune ; étape 10 bis (combustible daté par saison) terminée, recette 11 / 11 ✅. Branche poussée sur `origin/feat/consolidation-bdd` sur accord de l'utilisateur (push simple, ni merge ni PR).
+- **Dernier commit** : « docs(kpi): arbre de KPI à jour, fausses alertes hors décision » (commit précédent : 842a288). Ajoute `docs/sources/Arbre_KPI_SDIS33.pdf`, l'arbre de KPI à jour (« Fausses alertes » hors décision), référence de l'évaluation avant / après.
 - **Étapes restantes** :
-  1. revue de la branche par l'utilisateur, puis `git push` / merge **sur son accord seulement** ;
-  2. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
+  1. évaluation avant / après sur l'arbre de KPI à jour (`docs/sources/Arbre_KPI_SDIS33.pdf`, fausses alertes hors décision) ;
+  2. merge ou PR vers `main` **sur accord de l'utilisateur seulement** ;
+  3. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
 - **Points bloqués** :
   - BDIFF 2026 non publiée (avertissement d'actualité : 346 j > 180) : la saison la plus extrême manque au modèle ; l'indice 2027 garde les antécédents 2021-2025 ;
   - EWDS et FIRMS « à ingérer » (compte requis, variables dans `.env.example`) ;
@@ -55,7 +56,8 @@ Réponses de l'utilisateur, à respecter :
 | 6fa7a02 | feat(periodicite) : chargement par périodicité, forêt sur pied, vues de filtrage (étape 10) |
 | 4f0f3a6 | test(recette) : recette après l'étape 10, 9 vérifications conformes |
 | de00ea9 | fix(combustible) : facteur daté par saison, sans fuite du futur (étape 10 bis) |
-| (ce commit) | test(recette) : recette après le combustible daté, 11 vérifications conformes |
+| 842a288 | test(recette) : recette après le combustible daté, 11 vérifications conformes |
+| (ce commit) | docs(kpi) : arbre de KPI à jour, fausses alertes hors décision |
 
 ## 2. Bronze (étape 2)
 
@@ -311,9 +313,10 @@ Journal § 6.10 (D-CONSO-120 à 125).
 - 101 tables de même nombre de lignes (98 + `int_foret_brulee_commune_saison_effis`, `fct_facteur_commune_saison`, `gold_commune_combustible_saison`) ; `meta_chargement` en croissance (364 → 407) ; aucune table résiduelle ; 28 tables dim/fct/pont/gold d'empreinte identique ; 5 948 feux dont 3 555 en Gironde ; MDF Gironde 2024 106/13/1, 2025 79/37/4, 2026 56/61/14 ; 19 contrôles de non-perte conformes (17 + les deux de `fct_facteur_commune_saison`).
 - Nouvelles vérifications : combustible daté sans fuite du futur (saisons 2006-2027, première forêt retirée en 2020) ; plan de la branche conforme.
 - Rapports régénérés identiques au commit de00ea9 hors horodatage (indicateurs, qualité, non-régression, gouvernance).
-- Fichier non suivi `docs/sources/Arbre_KPI_SDIS33.pdf` apparu pendant la recette : non créé par cette étape, laissé hors commit.
+- Fichier non suivi `docs/sources/Arbre_KPI_SDIS33.pdf` apparu pendant la recette : non créé par cette étape, laissé hors du commit de recette ; commité à part ensuite sur demande de l'utilisateur (arbre de KPI à jour, fausses alertes hors décision).
 
 ## 15. Reste à faire
 
 - Ré-extraction BDIFF dès publication de la saison 2026.
-- Aucun `git push` ni merge sans accord.
+- Branche poussée sur origin le 2026-12-09 (accord de l'utilisateur) ; aucun merge ni PR sans nouvel accord.
+- Évaluation avant / après sur l'arbre de KPI à jour (fausses alertes hors décision).
