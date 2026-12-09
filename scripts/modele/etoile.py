@@ -372,7 +372,7 @@ def fct_commune_jour(con):
                    FROM fct_niveau_mdf m JOIN dim_departement dp USING (departement_sk)
                    JOIN dim_date d ON d.date_sk = m.date_validite_sk)
         SELECT c.commune_sk, {date_sk('j.date')} AS date_sk, {src('BDIFF')} AS source_sk,
-               ns.source_sk AS niveau_source_sk, isrc.source_sk AS indice_source_sk,
+               coalesce(ns.source_sk, -1) AS niveau_source_sk, coalesce(isrc.source_sk, -1) AS indice_source_sk,
                coalesce(f.nb_feux, 0) AS nb_feux, coalesce(f.surface_m2, 0) AS surface_m2,
                p.date IS NOT NULL AS mdf_publie,
                j.niveau_danger AS niveau_mdf_j1, n2.niveau_j2 AS niveau_mdf_j2,
@@ -435,6 +435,24 @@ def historisation(con):
             JOIN dim_commune c USING (commune_sk)
             LEFT JOIN v_commune_courante cc ON cc.code_insee = c.code_insee_2026""")
     print("  vues v_commune_courante, v_feu_courante, v_detection_satellite_courante")
+
+
+# Grain déclaré de chaque fait ou pont (docs/modelisation/matrice_bus.md) : colonnes de la
+# clé et type. Lu par les contrôles génériques (scripts/quality/generiques.py) : un fait
+# non déclaré ici fait échouer la qualité. « grille » : instantané périodique dont toutes
+# les combinaisons (entité × date) doivent exister.
+GRAINS = {
+    "fct_feu": (["id_feu"], "transaction"),
+    "fct_niveau_mdf": (["departement_sk", "date_validite_sk", "echeance"], "transaction"),
+    "fct_meteo_maille_jour": (["maille_sk", "date_sk"], "grille"),
+    "fct_detection_satellite": (["id_detection"], "transaction"),
+    "fct_intervention_sdis": (["departement_sk", "annee", "nature_intervention", "categorie_sdis"],
+                              "instantané"),
+    "fct_facteur_commune": (["commune_sk", "facteur_sk"], "grille"),
+    "fct_commune_saison": (["commune_sk", "date_debut_saison_sk"], "grille"),
+    "fct_commune_jour": (["commune_sk", "date_sk"], "grille"),
+    "pont_carreau_commune": (["carreau_sk", "commune_sk"], "pont"),
+}
 
 
 DIMENSIONS = [dim_date, dim_departement, dim_commune, dim_cause, dim_maille_meteo, dim_carreau,

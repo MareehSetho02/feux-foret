@@ -16,6 +16,7 @@ import sys
 from dataclasses import dataclass
 
 from scripts.config import RESULTATS, connect
+from scripts.quality import generiques
 
 
 @dataclass
@@ -123,18 +124,20 @@ CONTROLES = [
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
     con = connect(read_only=True)
     tables = {r[0] for r in con.sql("SHOW TABLES").fetchall()}
     lignes, echecs = [], 0
-    for c in CONTROLES:
+    tous = [(c, "déclaré") for c in CONTROLES] + [(c, "générique") for c in generiques.controles(con, C)]
+    for c, origine in tous:
         if c.table not in tables:
-            lignes.append((c, None, "non exécuté (table absente)"))
+            lignes.append((c, origine, None, "non exécuté (table absente)"))
             continue
         v = con.sql(c.sql).fetchall()[0][0]
         ok = eval(c.ok, {}, {"v": v})  # noqa: S307 (expressions internes au dépôt)
         statut = "✅ conforme" if ok else ("❌ ÉCHEC bloquant" if c.bloquant else "⚠️ avertissement")
         echecs += (not ok) and c.bloquant
-        lignes.append((c, v, statut))
+        lignes.append((c, origine, v, statut))
     con.close()
 
     RESULTATS.mkdir(parents=True, exist_ok=True)
@@ -148,16 +151,32 @@ def main() -> int:
         "caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant "
         "arrête le pipeline.",
         "",
-        "| Table | Caractéristique | Exigence | Mesure | Seuil | Statut |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/controles.py`, "
+        "et les contrôles **génériques** dérivés du schéma par `scripts/quality/generiques.py` "
+        "(clés, grain, intégrité référentielle, part de -1, couverture temporelle, grille "
+        "complète, non-perte), appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*`.",
+        "",
+        "| Origine | Contrôles | Conformes | Avertissements | Échecs bloquants | Non exécutés |",
+        "| --- | --: | --: | --: | --: | --: |",
     ]
-    for c, v, statut in lignes:
-        md.append(f"| `{c.table}` | {c.caracteristique} | {c.exigence} | "
-                  f"{'—' if v is None else v} | `{c.ok}` | {statut} |")
+    for o in ("déclaré", "générique"):
+        sel = [st for _, oo, _, st in lignes if oo == o]
+        md.append(f"| {o} | {len(sel)} | {sum('conforme' in x for x in sel)} | "
+                  f"{sum('avertissement' in x for x in sel)} | {sum('ÉCHEC' in x for x in sel)} | "
+                  f"{sum('non exécuté' in x for x in sel)} |")
+    for o, titre in (("déclaré", "Contrôles déclarés"), ("générique", "Contrôles génériques")):
+        md += ["", f"## {titre}", "",
+               "| Table | Caractéristique | Exigence | Mesure | Seuil | Statut |",
+               "| --- | --- | --- | --- | --- | --- |"]
+        md += [f"| `{c.table}` | {c.caracteristique} | {c.exigence} | "
+               f"{'—' if v is None else v} | `{c.ok}` | {statut} |"
+               for c, oo, v, statut in lignes if oo == o]
     (RESULTATS / "qualite.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    for c, v, statut in lignes:
-        print(f"{statut:<22} {c.table:<26} {c.exigence[:60]:<60} {v}")
-    print(f"\n{echecs} échec(s) bloquant(s). Rapport : docs/resultats/qualite.md")
+    for c, _, v, statut in lignes:
+        if "conforme" not in statut:
+            print(f"{statut:<22} {c.table:<26} {c.exigence[:60]:<60} {v}")
+    print(f"{len(lignes)} contrôles, {sum('conforme' in x[3] for x in lignes)} conformes, "
+          f"{echecs} échec(s) bloquant(s). Rapport : docs/resultats/qualite.md")
     return 1 if echecs else 0
 
 

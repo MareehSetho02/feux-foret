@@ -2,7 +2,7 @@
 
 Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 6 terminée.
+Dernière mise à jour : 2026-12-09, étape 7 terminée.
 
 ## 0. Cadre fixé
 
@@ -32,7 +32,8 @@ Réponses de l'utilisateur, à respecter :
 | 4b29f7d | feat(consolidation) : territoire, survivance, rapprochement, non-perte (étape 4) |
 | 3879c8d | fix(consolidation) : chaque édition forestière coupée à son département, masque EFFIS prouvé |
 | 09194b2 | feat(modele) : étoile, marts gold dérivés, non-régression expliquée (étape 5) |
-| (ce commit) | feat(historisation) : SCD 2 contrôlé, territoire courant, millésimes (étape 6) |
+| 41bf9d9 | feat(historisation) : SCD 2 contrôlé, territoire courant, millésimes (étape 6) |
+| (ce commit) | feat(qualite) : contrôles génériques dérivés du schéma (étape 7) |
 
 ## 2. Bronze (étape 2)
 
@@ -188,12 +189,25 @@ Journal § 6.6 (D-CONSO-104 à 109) ; `docs/modelisation/matrice_bus.md` § 4.
 - Déterminisme (D-CONSO-109) : deux causes à égalité changeaient d'ordre d'une exécution à l'autre dans `indicateurs.md`. Des clés de tri secondaires corrigent le problème ; deux exécutions donnent maintenant des rapports identiques.
 - Le commit de l'étape 5 contient une version d'`etoile.py` sans le code d'historisation, pour garder un commit par étape.
 
-## 7. Reste à faire
+## 7. Qualité (étape 7)
 
-- Étape 7 Qualité :
-  - conserver les 23 contrôles ISO 25012 ;
-  - ajouter unicité des clés, intégrité référentielle, non-perte, couverture temporelle, part de `-1` ;
-  - les contrôles existants pointent encore sur `silver_*` : les étendre à l'étoile.
+Journal § 6.7 (D-CONSO-110 à 112).
+
+- `scripts/quality/generiques.py` : contrôles dérivés du schéma, appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*` :
+  - dimension : clé unique, clé non nulle, ligne -1 présente ;
+  - fait : grain déclaré (`etoile.GRAINS`) et unique ; grille complète pour les instantanés ;
+  - chaque `*_sk` : non NULL, sans orpheline, part de -1 ≤ 5 % ;
+  - couverture : aucune année manquante ;
+  - une ligne de contrôle par entrée de `meta_non_perte`.
+- Résultat : 192 contrôles (31 déclarés, dont les 23 d'origine et les 8 d'historisation ; 161 génériques), tous conformes.
+- Les deux contrôles génériques ont révélé deux corrections :
+  - `niveau_source_sk` et `indice_source_sk` étaient NULL sur 2 598 360 lignes ; ils valent désormais -1 (D-CONSO-112) ;
+  - la part de -1 du niveau MDF n'est mesurée que sur les jours publiés, car le MDF n'existe que depuis 2024 (D-CONSO-111).
+- Essai d'application automatique, sur une base en mémoire : une table `fct_nouveau` non déclarée déclenche 5 échecs (grain, NULL, deux orphelines, année manquante).
+- `qualite.md` présente une synthèse par origine, puis une section par origine.
+
+## 8. Reste à faire
+
 - Étape 8 Gouvernance :
   - dictionnaire généré ;
   - propriétaires ;

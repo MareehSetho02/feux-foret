@@ -1,8 +1,17 @@
 # Rapport de contrôle qualité
 
-Généré par `python -m scripts.quality.controles` le 09/12/2026 à 16:51. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.controles` le 09/12/2026 à 16:55. Ne pas modifier à la main.
 
 Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant arrête le pipeline.
+
+Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/controles.py`, et les contrôles **génériques** dérivés du schéma par `scripts/quality/generiques.py` (clés, grain, intégrité référentielle, part de -1, couverture temporelle, grille complète, non-perte), appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*`.
+
+| Origine | Contrôles | Conformes | Avertissements | Échecs bloquants | Non exécutés |
+| --- | --: | --: | --: | --: | --: |
+| déclaré | 31 | 31 | 0 | 0 | 0 |
+| générique | 161 | 161 | 0 | 0 | 0 |
+
+## Contrôles déclarés
 
 | Table | Caractéristique | Exigence | Mesure | Seuil | Statut |
 | --- | --- | --- | --- | --- | --- |
@@ -37,3 +46,169 @@ Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéri
 | `fct_feu` | Cohérence | Chaque feu pointe vers la version de commune en vigueur à sa date | 0 | `v == 0` | ✅ conforme |
 | `fct_detection_satellite` | Cohérence | Chaque détection pointe vers la version en vigueur à sa date | 0 | `v == 0` | ✅ conforme |
 | `v_feu_courante` | Complétude | Chaque feu se retrouve sur le territoire courant | 0 | `v == 0` | ✅ conforme |
+
+## Contrôles génériques
+
+| Table | Caractéristique | Exigence | Mesure | Seuil | Statut |
+| --- | --- | --- | --- | --- | --- |
+| `dim_carreau` | Unicité | Clé `carreau_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_carreau` | Complétude | Clé `carreau_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_carreau` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_cause` | Unicité | Clé `cause_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_cause` | Complétude | Clé `cause_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_cause` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_commune` | Unicité | Clé `commune_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_commune` | Complétude | Clé `commune_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_commune` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_date` | Unicité | Clé `date_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_date` | Complétude | Clé `date_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_date` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_departement` | Unicité | Clé `departement_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_departement` | Complétude | Clé `departement_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_departement` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_facteur` | Unicité | Clé `facteur_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_facteur` | Complétude | Clé `facteur_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_facteur` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_maille_meteo` | Unicité | Clé `maille_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_maille_meteo` | Complétude | Clé `maille_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_maille_meteo` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `dim_source` | Unicité | Clé `source_sk` unique | 0 | `v == 0` | ✅ conforme |
+| `dim_source` | Complétude | Clé `source_sk` jamais nulle | 0 | `v == 0` | ✅ conforme |
+| `dim_source` | Cohérence | Ligne -1 « Inconnu » présente | 1 | `v == 1` | ✅ conforme |
+| `fct_commune_jour` | Unicité | Grain (commune_sk, date_sk) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Complétude | Grille complète (commune_sk × date_sk) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Exactitude | Part de `commune_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_jour` | Complétude | `date_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Cohérence | Intégrité référentielle `date_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Exactitude | Part de `date_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_jour` | Actualité | Couverture `date_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_jour` | Complétude | `niveau_source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Cohérence | Intégrité référentielle `niveau_source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Exactitude | Part de `niveau_source_sk` = -1 (%) sur `mdf_publie` | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_jour` | Complétude | `indice_source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Cohérence | Intégrité référentielle `indice_source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_jour` | Exactitude | Part de `indice_source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_saison` | Unicité | Grain (commune_sk, date_debut_saison_sk) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Complétude | Grille complète (commune_sk × date_debut_saison_sk) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Exactitude | Part de `commune_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_saison` | Complétude | `date_debut_saison_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Cohérence | Intégrité référentielle `date_debut_saison_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Exactitude | Part de `date_debut_saison_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_commune_saison` | Actualité | Couverture `date_debut_saison_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_commune_saison` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_detection_satellite` | Unicité | Grain (id_detection) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Complétude | `date_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Cohérence | Intégrité référentielle `date_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Exactitude | Part de `date_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_detection_satellite` | Actualité | Couverture `date_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Exactitude | Part de `commune_sk` = -1 (%) | 2.33 | `v <= 5.0` | ✅ conforme |
+| `fct_detection_satellite` | Complétude | `departement_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Cohérence | Intégrité référentielle `departement_sk` → `dim_departement` | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Exactitude | Part de `departement_sk` = -1 (%) | 2.33 | `v <= 5.0` | ✅ conforme |
+| `fct_detection_satellite` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune` | Unicité | Grain (commune_sk, facteur_sk) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Complétude | Grille complète (commune_sk × facteur_sk) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Exactitude | Part de `commune_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune` | Complétude | `facteur_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Cohérence | Intégrité référentielle `facteur_sk` → `dim_facteur` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Exactitude | Part de `facteur_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_feu` | Unicité | Grain (id_feu) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Complétude | `date_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Cohérence | Intégrité référentielle `date_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Exactitude | Part de `date_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_feu` | Actualité | Couverture `date_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Exactitude | Part de `commune_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_feu` | Complétude | `departement_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Cohérence | Intégrité référentielle `departement_sk` → `dim_departement` | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Exactitude | Part de `departement_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_feu` | Complétude | `cause_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Cohérence | Intégrité référentielle `cause_sk` → `dim_cause` | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Exactitude | Part de `cause_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_feu` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_intervention_sdis` | Unicité | Grain (departement_sk, annee, nature_intervention, categorie_sdis) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Complétude | `departement_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Cohérence | Intégrité référentielle `departement_sk` → `dim_departement` | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Exactitude | Part de `departement_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_intervention_sdis` | Complétude | `date_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Cohérence | Intégrité référentielle `date_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Exactitude | Part de `date_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_intervention_sdis` | Actualité | Couverture `date_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_intervention_sdis` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Unicité | Grain (maille_sk, date_sk) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Complétude | Grille complète (maille_sk × date_sk) | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Complétude | `maille_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Cohérence | Intégrité référentielle `maille_sk` → `dim_maille_meteo` | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Exactitude | Part de `maille_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Complétude | `date_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Cohérence | Intégrité référentielle `date_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Exactitude | Part de `date_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Actualité | Couverture `date_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_meteo_maille_jour` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_niveau_mdf` | Unicité | Grain (departement_sk, date_validite_sk, echeance) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Complétude | `departement_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Cohérence | Intégrité référentielle `departement_sk` → `dim_departement` | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Exactitude | Part de `departement_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_niveau_mdf` | Complétude | `date_validite_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Cohérence | Intégrité référentielle `date_validite_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Exactitude | Part de `date_validite_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_niveau_mdf` | Actualité | Couverture `date_validite_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Complétude | `date_emission_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Cohérence | Intégrité référentielle `date_emission_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Exactitude | Part de `date_emission_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_niveau_mdf` | Actualité | Couverture `date_emission_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_niveau_mdf` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `pont_carreau_commune` | Unicité | Grain (carreau_sk, commune_sk) unique | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Complétude | `carreau_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Cohérence | Intégrité référentielle `carreau_sk` → `dim_carreau` | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Exactitude | Part de `carreau_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `pont_carreau_commune` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Exactitude | Part de `commune_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `pont_carreau_commune` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `pont_carreau_commune` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : carreau × commune — surface boisée (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : carreau × commune — surface communale (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_commune_jour — feux en saison 2006-2026 | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_commune_saison — feux de saison | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_detection_satellite — contours EFFIS | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_facteur_commune — commune × facteur | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_feu — feux | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_feu — surface (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_meteo_maille_jour — maille-jours | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_niveau_mdf — niveaux publiés | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : forêt BDFORET × commune — surface (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : forêt CLC × commune — surface (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : forêt EFFIS × commune — surface (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : forêt OCSGE × commune — surface (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : rapprochement BDIFF-EFFIS — contours EFFIS | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : rapprochement BDIFF-EFFIS — surface EFFIS (m²) | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : zone forêt × carreau — surface (m²) | 0 | `v == 0` | ✅ conforme |
