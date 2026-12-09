@@ -32,7 +32,11 @@ Critères communs, durcis : un indice quotidien doit séparer nettement les jour
 
 ## 5. Scripts
 
-Aucun pour l'instant. Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le taux est alors la probabilité de feu par commune-jour).
+Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le taux est alors la probabilité de feu par commune-jour).
+
+| Script | Rôle | Paramètres |
+| --- | --- | --- |
+| [`scripts/ifm_feux.py`](scripts/ifm_feux.py) | Taux de feux par commune-jour selon les quintiles de l'IFM (ou d'une composante), département par département (critère durci), stabilité saison par saison | `--indice ifm/ffmc/dmc/dc/isi/bui`, `--deps`, `--classes` |
 
 ## 6. Analyses
 
