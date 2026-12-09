@@ -30,7 +30,9 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 ## 5. Scripts
 
-Aucun pour l'instant.
+| Script | Ce qu'il teste | Paramètres utiles |
+| --- | --- | --- |
+| [`scripts/population_feux.py`](scripts/population_feux.py) | Population, densité ou lits touristiques par habitant et feux par commune, avec lecture à boisement comparable | `--mesure population\|densite_population\|taux_fonction_touristique`, `--deps 33`, `--classes 5` |
 
 ## 6. Analyses
 
