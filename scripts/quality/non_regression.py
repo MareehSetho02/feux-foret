@@ -58,6 +58,29 @@ def empreinte(con, table: str) -> dict:
     return out
 
 
+def egales(a: dict, b: dict) -> bool:
+    """Deux empreintes de colonne sont égales ; une somme flottante est comparée à 1e-9
+    près en relatif : l'ordre d'addition d'un agrégat parallèle change les derniers
+    chiffres d'une lecture à l'autre (constaté sur fct_meteo_maille_jour). Le md5 des
+    lignes reste la preuve exacte du contenu."""
+    if a.keys() != b.keys():
+        return False
+    for k in a:
+        x, y = a[k], b[k]
+        if k == "somme" and x is not None and y is not None:
+            if abs(x - y) > 1e-9 * max(1.0, abs(x), abs(y)):
+                return False
+        elif x != y:
+            return False
+    return True
+
+
+def identiques(a: dict, b: dict) -> bool:
+    """Deux empreintes de table décrivent le même contenu."""
+    return (a["lignes"] == b["lignes"] and a["md5"] == b["md5"] and a["colonnes"].keys() == b["colonnes"].keys()
+            and all(egales(a["colonnes"][c], b["colonnes"][c]) for c in a["colonnes"]))
+
+
 def capturer(chemin: pathlib.Path, prefixe: str) -> dict:
     con = connect(read_only=True)
     tables = sorted(r[0] for r in con.sql("SHOW TABLES").fetchall() if r[0].startswith(prefixe))
@@ -104,7 +127,7 @@ def comparer(chemin: pathlib.Path, prefixe: str, rapport: bool = True) -> int:
             if ec is None:
                 diff.append(f"`{c}` absente")
                 cols.append(c)
-            elif ec != rc:
+            elif not egales(rc, ec):
                 diff.append(f"`{c}` : {rc} → {ec}")
                 cols.append(c)
         nouvelles = [c for c in e["colonnes"] if c not in r["colonnes"]]

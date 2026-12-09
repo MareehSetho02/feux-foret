@@ -2,7 +2,7 @@
 
 Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 8 terminée.
+Dernière mise à jour : 2026-12-09, étape 9 terminée ; reste la recette.
 
 ## 0. Cadre fixé
 
@@ -34,7 +34,8 @@ Réponses de l'utilisateur, à respecter :
 | 09194b2 | feat(modele) : étoile, marts gold dérivés, non-régression expliquée (étape 5) |
 | 41bf9d9 | feat(historisation) : SCD 2 contrôlé, territoire courant, millésimes (étape 6) |
 | 0109c5f | feat(qualite) : contrôles génériques dérivés du schéma (étape 7) |
-| (ce commit) | feat(gouvernance) : dictionnaire, lignage et licences générés (étape 8) |
+| 2faeab0 | feat(gouvernance) : dictionnaire, lignage et licences générés (étape 8) |
+| (ce commit) | feat(evolutivite) : guide d'ajout d'une source, test d'évolutivité (étape 9) |
 
 ## 2. Bronze (étape 2)
 
@@ -229,13 +230,24 @@ Journal § 6.8 (D-CONSO-113 à 116). Fichiers générés dans `docs/gouvernance/
 - **`data/README.md`** : couches de l'entrepôt, documentation générée, registre qui fait foi.
 - Passage complet consolidation → gouvernance : 8 min 40, exit 0, 192 contrôles conformes, non-régression sans écart non expliqué.
 
-## 9. Reste à faire
+## 9. Nouvelles sources (étape 9)
 
-- Étape 9 Nouvelles sources :
-  - contrat de module ;
-  - règles d'évolution de schéma ;
-  - `ajouter_une_source.md` (8 points) ;
-  - test d'évolutivité.
+Journal § 6.9 (D-CONSO-117 à 119).
+
+- **Registre unique :** `config/sources.yaml`. Les champs obligatoires sont contrôlés par `registre.py`.
+- **Guide `docs/modelisation/ajouter_une_source.md` :**
+  - liste de contrôle en 8 points, chacun avec son fichier et le contrôle qui le vérifie ;
+  - contrat d'un module (`DESCRIPTION`, `construire(ctx)`, écriture uniquement par `ctx.ecrire`) ;
+  - règles d'évolution du schéma ;
+  - insertion d'une règle de survivance à son rang.
+- **Test `python -m scripts.quality.evolutivite` (environ 2 min) :**
+  - source DEMO ajoutée en mémoire : registre, contrat, règle de population au rang 2 ;
+  - module `scripts/transform/sources/demo_evolutivite.py` : recopie de la population RP, aucune donnée inventée ;
+  - résultat : réussi. 17 / 17 tables `fct_*` et `gold_*` identiques, 192 contrôles conformes, base rendue identique après retrait.
+- **Correction de l'empreinte de non-régression (D-CONSO-118).** Une même table lue deux fois donnait des sommes flottantes différentes au dernier chiffre (addition parallèle). L'identité repose désormais sur lignes + md5, et les sommes sont comparées à 10⁻⁹ près. Le premier essai du test était faussement en échec pour cette raison.
+
+## 10. Reste à faire
+
 - Recette :
   - deux reconstructions identiques ;
   - tous les contrôles au vert ;
