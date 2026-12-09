@@ -16,7 +16,7 @@ import sys
 from dataclasses import dataclass
 
 from scripts.config import RESULTATS, connect
-from scripts.quality import generiques
+from scripts.quality import actualite, generiques
 
 
 @dataclass
@@ -59,9 +59,6 @@ CONTROLES = [
     C("silver_niveau_mdf", "Complétude", "3 départements présents chaque jour d'émission",
       "SELECT count(*) FROM (SELECT date_emission FROM silver_niveau_mdf WHERE echeance = 'J1' "
       "GROUP BY 1 HAVING count(DISTINCT num_dep) <> 3)", "v == 0"),
-    C("silver_niveau_mdf", "Actualité", "Dernière émission chargée (date max)",
-      "SELECT strftime(max(date_emission), '%Y%m%d')::INT FROM silver_niveau_mdf", "v >= 20260901",
-      bloquant=False),
     # --- Référentiels
     C("silver_commune", "Complétude", "Communes 2026 des 3 départements (≈ 1 180)",
       "SELECT count(*) FROM silver_commune", "1150 <= v <= 1210"),
@@ -128,7 +125,8 @@ def main() -> int:
     con = connect(read_only=True)
     tables = {r[0] for r in con.sql("SHOW TABLES").fetchall()}
     lignes, echecs = [], 0
-    tous = [(c, "déclaré") for c in CONTROLES] + [(c, "générique") for c in generiques.controles(con, C)]
+    tous = ([(c, "déclaré") for c in CONTROLES] + [(c, "générique") for c in generiques.controles(con, C)]
+            + [(c, "actualité") for c in actualite.controles(con, C)])
     for c, origine in tous:
         if c.table not in tables:
             lignes.append((c, origine, None, "non exécuté (table absente)"))
@@ -154,17 +152,21 @@ def main() -> int:
         "Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/controles.py`, "
         "et les contrôles **génériques** dérivés du schéma par `scripts/quality/generiques.py` "
         "(clés, grain, intégrité référentielle, part de -1, couverture temporelle, grille "
-        "complète, non-perte), appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*`.",
+        "complète, non-perte), appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*`. "
+        "Les contrôles d'**actualité** viennent du registre (`seuil_actualite`, "
+        "`scripts/quality/actualite.py`) : âge de la dernière donnée de chaque source, "
+        "signalé au-delà du seuil (avertissement).",
         "",
         "| Origine | Contrôles | Conformes | Avertissements | Échecs bloquants | Non exécutés |",
         "| --- | --: | --: | --: | --: | --: |",
     ]
-    for o in ("déclaré", "générique"):
+    for o in ("déclaré", "générique", "actualité"):
         sel = [st for _, oo, _, st in lignes if oo == o]
         md.append(f"| {o} | {len(sel)} | {sum('conforme' in x for x in sel)} | "
                   f"{sum('avertissement' in x for x in sel)} | {sum('ÉCHEC' in x for x in sel)} | "
                   f"{sum('non exécuté' in x for x in sel)} |")
-    for o, titre in (("déclaré", "Contrôles déclarés"), ("générique", "Contrôles génériques")):
+    for o, titre in (("déclaré", "Contrôles déclarés"), ("générique", "Contrôles génériques"),
+                     ("actualité", "Actualité des sources (registre)")):
         md += ["", f"## {titre}", "",
                "| Table | Caractéristique | Exigence | Mesure | Seuil | Statut |",
                "| --- | --- | --- | --- | --- | --- |"]

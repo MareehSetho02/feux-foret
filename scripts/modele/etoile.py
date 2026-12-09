@@ -20,7 +20,6 @@ from scripts.config import connect
 from scripts.consolidation import survivance
 from scripts.consolidation.cadre import creer, existe, temp, valeur
 
-DATE_MIN, DATE_MAX = "2006-01-01", "2027-12-31"
 FIN_OUVERTE = "9999-12-31"
 
 
@@ -39,15 +38,32 @@ def date_sk(expr: str) -> str:
     return f"coalesce(CAST(strftime({expr}, '%Y%m%d') AS INTEGER), -1)"
 
 
+def periode(con) -> tuple[int, int]:
+    """Saisons couvertes : de la première année du registre à la dernière saison de feux
+    publiée par la BDIFF. Aucune année n'est fixée en dur (D-CONSO-120)."""
+    return registre.emprise()["annee_debut"], int(valeur(con, "SELECT max(year(date)) FROM silver_feu"))
+
+
+def bornes_calendrier(con) -> tuple[str, str]:
+    """dim_date : du 1er janvier de la première année au 31 décembre qui suit la dernière
+    date de donnée (feux, météo, MDF), pour qu'une saison en cours ait toujours ses dates."""
+    a0 = registre.emprise()["annee_debut"]
+    fin = valeur(con, """SELECT max(d) FROM (SELECT max(date) AS d FROM silver_feu
+        UNION ALL SELECT max(date) FROM silver_meteo_sim2
+        UNION ALL SELECT max(date_validite) FROM silver_niveau_mdf)""")
+    return f"{a0}-01-01", f"{fin.year + 1}-12-31"
+
+
 # ============================================================== dimensions
 def dim_date(con):
+    date_min, date_max = bornes_calendrier(con)
     temp(con, "_vac", """SELECT date_debut, date_reprise, description FROM silver_vacances_scolaires
         WHERE population IN ('-', 'Élèves')""")
     # couverture : à partir du 1er septembre de la première année scolaire publiée
     debut_cal = valeur(con, "SELECT min(left(annee_scolaire, 4)) || '-09-01' FROM silver_vacances_scolaires")
     creer(con, "dim_date", f"""
         WITH j AS (SELECT CAST(range AS DATE) AS date
-                   FROM range(DATE '{DATE_MIN}', DATE '{DATE_MAX}' + 1, INTERVAL 1 DAY))
+                   FROM range(DATE '{date_min}', DATE '{date_max}' + 1, INTERVAL 1 DAY))
         SELECT CAST(strftime(j.date, '%Y%m%d') AS INTEGER) AS date_sk, j.date,
                year(j.date) AS annee, month(j.date) AS mois, day(j.date) AS jour,
                isodow(j.date) AS jour_semaine, weekofyear(j.date) AS semaine_iso,
@@ -253,6 +269,12 @@ FACTEURS_DEF = [
     ("surface_lande_m2", "Surface de landes", "m²", "numérateur", "P3.2"),
     ("surface_sans_couvert_m2", "Surface de forêt sans couvert arboré (coupes, brûlis)", "m²", "numérateur", "P3.2"),
     ("surface_foret_brulee_m2", "Forêt brûlée depuis l'édition BD Forêt (masque EFFIS)", "m²", "numérateur", "P3.2"),
+    ("surface_foret_nette_m2", "Forêt sur pied : surface boisée − forêt brûlée depuis l'édition (masque EFFIS)",
+     "m²", "numérateur", "P3.2"),
+    ("surface_coniferes_nette_m2", "Conifères sur pied : conifères − conifères brûlés (masque EFFIS)",
+     "m²", "numérateur", "P3.2"),
+    ("surface_pin_maritime_nette_m2", "Pin maritime sur pied : pin maritime − pin brûlé (masque EFFIS)",
+     "m²", "numérateur", "P3.2"),
     ("longueur_routes_foret_m", "Routes revêtues à moins de 50 m de la forêt", "m", "numérateur", "P4.5"),
     ("longueur_chemins_foret_m", "Chemins carrossables à moins de 50 m de la forêt", "m", "numérateur", "P4.5"),
     ("longueur_sentiers_foret_m", "Sentiers à moins de 50 m de la forêt", "m", "numérateur", "P4.5"),
@@ -298,6 +320,30 @@ def fct_facteur_commune(con):
         mill_expr = f"'{mill}'" if mill.isdigit() else f"{mill}::VARCHAR"
         parts.append(f"""SELECT code_insee, '{f}', {source_expr}, {mill_expr}, {col}::DOUBLE
                          FROM {table} WHERE code_insee IN (SELECT code_insee FROM int_commune)""")
+    # Forêt sur pied (D-CONSO-123) : la forêt brûlée du masque EFFIS (postérieure à
+    # l'édition BD Forêt) est soustraite quand la surface survivante vient de la BD Forêt ;
+    # une surface OCS GE ou CLC, d'une autre géométrie, est gardée telle quelle (source
+    # tracée). Conifères et pin maritime (BD Forêt seule) : soustraction par essence.
+    brule = "int_foret_brulee_commune_effis"
+    if existe(con, brule):
+        mill = "'masque EFFIS ≤ ' || (SELECT max(year(debut_utc)) FROM silver_surface_brulee_effis)"
+        parts.append(f"""SELECT s.code_insee, 'surface_foret_nette_m2', s.surface_foret_m2_source, {mill},
+                CASE WHEN s.surface_foret_m2_source = 'BDFORET'
+                     THEN greatest(s.surface_foret_m2 - b.surface_foret_brulee_m2, 0)
+                     ELSE s.surface_foret_m2 END::DOUBLE
+            FROM _surv s JOIN {brule} b USING (code_insee)""")
+        for f in ("coniferes", "pin_maritime"):
+            parts.append(f"""SELECT k.code_insee, 'surface_{f}_nette_m2', 'BDFORET', {mill},
+                    greatest(k.surface_{f}_m2 - b.surface_{f}_brulee_m2, 0)::DOUBLE
+                FROM int_foret_commune_bdforet k JOIN {brule} b USING (code_insee)
+                WHERE k.code_insee IN (SELECT code_insee FROM int_commune)""")
+    else:   # pas de masque : la forêt sur pied est la forêt de l'édition
+        parts.append("""SELECT code_insee, 'surface_foret_nette_m2', surface_foret_m2_source, NULL,
+                                surface_foret_m2::DOUBLE FROM _surv""")
+        for f in ("coniferes", "pin_maritime"):
+            parts.append(f"""SELECT code_insee, 'surface_{f}_nette_m2', 'BDFORET', NULL,
+                    surface_{f}_m2::DOUBLE FROM int_foret_commune_bdforet
+                WHERE code_insee IN (SELECT code_insee FROM int_commune)""")
     temp(con, "_fac", f"{' UNION ALL '.join(parts)}")
     # millésime des valeurs survivantes : celui de la règle effectivement appliquée, soit la
     # règle de meilleur rang de cette source dont la table existe (une source peut avoir
@@ -323,8 +369,8 @@ def fct_facteur_commune(con):
 
 
 def fct_commune_saison(con):
-    """Une commune du territoire 2026 une saison (juin-septembre, 2006 à 2026)."""
-    a0, a1 = registre.emprise()["annees"]
+    """Une commune du territoire 2026 une saison (juin-septembre, de la première saison à la saison en cours)."""
+    a0, a1 = periode(con)
     creer(con, "fct_commune_saison", f"""
         WITH grille AS (SELECT c.commune_sk, c.code_insee, s.range AS saison
                         FROM dim_commune c, range({a0}, {a1} + 2) s WHERE c.courante AND c.commune_sk <> -1),
@@ -358,7 +404,7 @@ def fct_commune_saison(con):
 def fct_commune_jour(con):
     """Une commune du territoire 2026 un jour de saison (instantané périodique) :
     feux du jour, niveau MDF publié (J1, J2) et indice continu survivants."""
-    a0, a1 = registre.emprise()["annees"]
+    a0, a1 = periode(con)
     base = f"""SELECT c.code_insee, d.date FROM dim_commune c, dim_date d
                WHERE c.courante AND c.commune_sk <> -1 AND d.en_saison AND d.annee BETWEEN {a0} AND {a1} + 1"""
     temp(con, "_cj", f"{survivance.appliquer(con, 'commune_jour', base)}")
@@ -383,7 +429,7 @@ def fct_commune_jour(con):
         LEFT JOIN int_niveau_mdf_commune_jour n2 ON n2.code_insee = j.code_insee AND n2.date = j.date
         LEFT JOIN dim_source ns ON ns.code = j.niveau_danger_source
         LEFT JOIN dim_source isrc ON isrc.code = j.indice_danger_source""", "etoile", couche="gold")
-    meta.non_perte(con, "fct_commune_jour", "feux en saison 2006-2026",
+    meta.non_perte(con, "fct_commune_jour", f"feux en saison {a0}-{a1 + 1}",
                    valeur(con, f"SELECT count(*) FROM fct_feu JOIN dim_date USING (date_sk) "
                                f"WHERE en_saison AND annee BETWEEN {a0} AND {a1} + 1"),
                    valeur(con, "SELECT sum(nb_feux) FROM fct_commune_jour"), 0, tolerance=0)

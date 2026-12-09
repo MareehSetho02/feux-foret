@@ -1,6 +1,6 @@
 # Lignage des tables
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:01. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
 
 ## Vue d'ensemble : étoile et marts
 
@@ -24,6 +24,7 @@ flowchart LR
     int_trafic_foret_commune_2019 --> fct_facteur_commune
     silver_commune --> fct_facteur_commune
     silver_logement --> fct_facteur_commune
+    silver_surface_brulee_effis --> fct_facteur_commune
     silver_tourisme --> fct_facteur_commune
     int_commune_version --> fct_feu
     silver_feu --> fct_feu
@@ -66,7 +67,7 @@ flowchart LR
 | `fct_commune_jour` | gold | `etoile` | `dim_commune`, `dim_date`, `dim_departement`, `dim_source`, `fct_feu`, `fct_niveau_mdf`, `int_ifm_commune_jour`, `int_niveau_mdf_commune_jour` |
 | `fct_commune_saison` | gold | `etoile` | `dim_cause`, `dim_commune`, `dim_date`, `dim_source`, `fct_feu` |
 | `fct_detection_satellite` | gold | `etoile` | `dim_commune`, `dim_source`, `int_commune`, `int_detection_effis`, `silver_surface_brulee_effis` |
-| `fct_facteur_commune` | gold | `etoile` | `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_tourisme` |
+| `fct_facteur_commune` | gold | `etoile` | `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_surface_brulee_effis`, `silver_tourisme` |
 | `fct_feu` | gold | `etoile` | `dim_cause`, `dim_departement`, `dim_source`, `int_commune_version`, `silver_feu` |
 | `fct_intervention_sdis` | gold | `etoile` | `dim_departement`, `dim_source`, `silver_intervention_sdis` |
 | `fct_meteo_maille_jour` | gold | `etoile` | `dim_maille_meteo`, `dim_source`, `int_ifm_maille_jour`, `silver_meteo_sim2` |
@@ -85,7 +86,7 @@ flowchart LR
 | `int_commune_maille` | int | `meteo` | `int_commune`, `int_foret_commune`, `silver_maille_sim2` |
 | `int_commune_version` | int | `territoire` | `silver_evenement_commune`, `silver_passage_commune` |
 | `int_detection_effis` | int | `rapprochement` | `int_rapprochement_feu_effis`, `silver_surface_brulee_effis` |
-| `int_foret_brulee_commune_effis` | int | `foret` | `int_commune`, `int_foret_brulee_morceau_effis` |
+| `int_foret_brulee_commune_effis` | int | `foret` | `int_commune`, `int_foret_brulee_morceau_effis`, `silver_foret` |
 | `int_foret_brulee_morceau_effis` | int | `foret` | `int_commune`, `silver_foret`, `silver_surface_brulee_effis` |
 | `int_foret_commune` | int | `foret` | `int_commune`, `silver_foret` |
 | `int_foret_commune_bdforet` | int | `foret` | `int_commune`, `int_foret_commune`, `silver_foret` |
@@ -130,5 +131,8 @@ flowchart LR
 | `silver_vacances_scolaires` | silver | `CALSCOL` | — |
 | `silver_zone_old` | silver | `OLD` | — |
 | `v_commune_courante` | vue | `etoile` | `dim_commune` |
+| `v_commune_jour` | vue | `etoile` | `dim_commune`, `dim_date`, `dim_departement`, `dim_source`, `fct_commune_jour` |
 | `v_detection_satellite_courante` | vue | `etoile` | `dim_commune`, `fct_detection_satellite`, `v_commune_courante` |
-| `v_feu_courante` | vue | `etoile` | `dim_commune`, `fct_feu`, `v_commune_courante` |
+| `v_feu` | vue | `etoile` | `dim_cause`, `dim_commune`, `dim_date`, `dim_departement`, `dim_source`, `fct_commune_jour`, `fct_feu` |
+| `v_feu_courante` | vue | `etoile` | `dim_commune`, `fct_feu`, `v_commune_courante`, `v_feu` |
+| `v_niveau_mdf` | vue | `etoile` | `dim_date`, `dim_departement`, `dim_source`, `fct_niveau_mdf` |

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from scripts.config import GOLD, connect
 from scripts.consolidation.cadre import creer
+from scripts.modele import vues
 
 LITS_PAR_CHAMBRE, LITS_PAR_EMPLACEMENT, LITS_PAR_RESIDENCE_SECONDAIRE = 2, 3, 5   # D-CONSO-84
 
@@ -21,6 +22,10 @@ FACTEURS = """(
            max(f.valeur) FILTER (fa.code = 'surface_commune_m2')        AS surface_commune_m2,
            max(f.valeur) FILTER (fa.code = 'population')                AS population,
            max(f.valeur) FILTER (fa.code = 'surface_foret_m2')          AS surface_foret_m2,
+           max(f.valeur) FILTER (fa.code = 'surface_foret_nette_m2')    AS surface_foret_nette_m2,
+           max(f.valeur) FILTER (fa.code = 'surface_foret_brulee_m2')   AS surface_foret_brulee_m2,
+           max(f.valeur) FILTER (fa.code = 'surface_coniferes_nette_m2') AS surface_coniferes_nette_m2,
+           max(f.valeur) FILTER (fa.code = 'surface_pin_maritime_nette_m2') AS surface_pin_maritime_nette_m2,
            max(f.valeur) FILTER (fa.code = 'surface_coniferes_m2')      AS surface_coniferes_m2,
            max(f.valeur) FILTER (fa.code = 'surface_pin_maritime_m2')   AS surface_pin_maritime_m2,
            max(f.valeur) FILTER (fa.code = 'surface_lande_m2')          AS surface_lande_m2,
@@ -73,16 +78,21 @@ def feu_cause(con):
 
 
 def commune_combustible(con):
+    # Forêt, conifères et pin maritime SUR PIED : nets de la forêt brûlée depuis l'édition
+    # BD Forêt (masque EFFIS, D-CONSO-123). La surface de l'édition reste en
+    # surface_foret_edition_ha, la part brûlée en surface_foret_brulee_ha.
     creer(con, "gold_commune_combustible", f"""
         SELECT code_insee, surface_commune_m2 / 1e4 AS surface_commune_ha,
-               surface_foret_m2 / 1e4 AS surface_foret_ha,
-               surface_coniferes_m2 / 1e4 AS surface_coniferes_ha,
-               surface_pin_maritime_m2 / 1e4 AS surface_pin_maritime_ha,
+               surface_foret_nette_m2 / 1e4 AS surface_foret_ha,
+               surface_coniferes_nette_m2 / 1e4 AS surface_coniferes_ha,
+               surface_pin_maritime_nette_m2 / 1e4 AS surface_pin_maritime_ha,
                surface_lande_m2 / 1e4 AS surface_lande_ha,
                surface_sans_couvert_m2 / 1e4 AS surface_sans_couvert_ha,
-               surface_foret_m2 / nullif(surface_commune_m2, 0) AS taux_boisement,
-               surface_coniferes_m2 / nullif(surface_foret_m2, 0) AS part_coniferes,
-               surface_sans_couvert_m2 / nullif(surface_foret_m2, 0) AS part_sans_couvert
+               surface_foret_nette_m2 / nullif(surface_commune_m2, 0) AS taux_boisement,
+               surface_coniferes_nette_m2 / nullif(surface_foret_nette_m2, 0) AS part_coniferes,
+               surface_sans_couvert_m2 / nullif(surface_foret_nette_m2, 0) AS part_sans_couvert,
+               surface_foret_m2 / 1e4 AS surface_foret_edition_ha,
+               surface_foret_brulee_m2 / 1e4 AS surface_foret_brulee_ha
         FROM {FACTEURS}""", "marts", couche="gold")
 
 
@@ -143,6 +153,7 @@ def main(argv=None) -> int:
     for f in MARTS:
         f(con)
         _export(con, f"gold_{f.__name__}")
+    vues.creer_vues(con)   # vues de filtrage dénormalisées + Parquet Power BI
     con.close()
     return 0
 

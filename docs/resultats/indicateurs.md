@@ -1,6 +1,6 @@
 # Résultats des indicateurs
 
-Généré par `python -m scripts.analysis.indicateurs` le 09/12/2026 à 18:16. Ne pas modifier à la main : relancer le pipeline.
+Généré par `python -m scripts.analysis.indicateurs` le 09/12/2026 à 19:00. Ne pas modifier à la main : relancer le pipeline.
 
 Périmètre : Gironde (33), Landes (40) et Lot-et-Garonne (47). Saison = juin à septembre.
 
@@ -108,8 +108,8 @@ D² = part de déviance expliquée (0 = pas mieux que la moyenne). « Top 20 % �
 
 | Modèle | D² (test) | % des feux dans le top 20 % |
 | --- | --- | --- |
-| Modèle complet (4 familles) | 0.326 | 79.0 |
-| Référence : feux des 5 saisons précédentes | — | 72.0 |
+| Modèle complet (4 familles) | 0.325 | 78.4 |
+| Référence : feux des 5 saisons précédentes | — | 72.3 |
 
 ### 3.2. Apport de chaque famille de facteurs
 
@@ -117,8 +117,8 @@ D² = part de déviance expliquée (0 = pas mieux que la moyenne). « Top 20 % �
 
 | Famille | D² seule | Perte de D² si retirée |
 | --- | --- | --- |
-| combustible | 0.319 | -0.001 |
-| routes_trafic | 0.333 | 0.006 |
+| combustible | 0.318 | -0.002 |
+| routes_trafic | 0.333 | 0.004 |
 | tourisme_population | 0.176 | -0.006 |
 | malveillance | 0.052 | -0.000 |
 
@@ -128,18 +128,18 @@ Rapport de taux pour une hausse d'un écart-type du facteur, toutes choses égal
 
 | Facteur | toutes causes | humaines | malveillance | accidentelle | involontaire (particulier) | naturelle |
 | --- | --- | --- | --- | --- | --- | --- |
-| l_surface_foret | 1.08 | 1.14 | 1.12 | 1.21 | 1.14 | 1.64 |
-| part_coniferes | 1.15 | 1.12 | 1.09 | 1.19 | 1.15 | 2.00 |
-| l_surface_lande | 1.06 | 1.18 | 1.20 | 1.17 | 1.30 | 1.23 |
-| part_sans_couvert | 1.11 | 0.98 | 1.06 | 0.95 | 0.95 | 1.65 |
-| l_km_routes_foret | 1.58 | 1.48 | 1.60 | 1.31 | 1.15 | 1.19 |
-| l_km_chemins_foret | 1.68 | 1.44 | 1.20 | 1.56 | 1.22 | 1.51 |
-| l_vehicules_km | 0.98 | 1.01 | 1.05 | 1.05 | 1.00 | 0.97 |
-| l_capacite_touristique | 0.96 | 1.06 | 1.10 | 1.00 | 1.26 | 0.90 |
-| l_taux_touristique | 1.02 | 0.99 | 1.07 | 0.91 | 1.08 | 0.98 |
-| l_population | 1.16 | 1.15 | 1.18 | 1.24 | 1.07 | 1.00 |
+| l_surface_foret | 1.30 | 1.30 | 1.19 | 1.25 | 1.17 | 2.11 |
+| part_coniferes | 1.12 | 1.14 | 1.08 | 1.23 | 1.17 | 1.49 |
+| l_surface_lande | 1.06 | 1.17 | 1.20 | 1.16 | 1.29 | 1.28 |
+| part_sans_couvert | 1.03 | 1.00 | 1.05 | 0.90 | 0.89 | 1.10 |
+| l_km_routes_foret | 1.44 | 1.39 | 1.56 | 1.29 | 1.13 | 1.08 |
+| l_km_chemins_foret | 1.64 | 1.30 | 1.20 | 1.49 | 1.19 | 2.07 |
+| l_vehicules_km | 0.98 | 1.01 | 1.05 | 1.04 | 1.00 | 0.94 |
+| l_capacite_touristique | 0.98 | 1.09 | 1.11 | 1.03 | 1.28 | 0.91 |
+| l_taux_touristique | 1.01 | 0.98 | 1.07 | 0.90 | 1.07 | 0.93 |
+| l_population | 1.19 | 1.18 | 1.19 | 1.24 | 1.08 | 0.94 |
 | l_malveillance_5 | 1.01 | 0.98 | 0.94 | 1.11 | 0.80 | 1.00 |
-| l_malveillance_10 | 0.97 | 0.98 | 1.02 | 0.94 | 1.00 | 1.00 |
+| l_malveillance_10 | 0.97 | 0.99 | 1.02 | 0.94 | 1.00 | 1.00 |
 
 ### 3.4. Indice de causalité 2027 (`gold_indice_causalite`)
 
@@ -147,34 +147,36 @@ Pour chaque commune : feux attendus par saison (modèle réentraîné sur 2011-2
 
 | Code | Commune | Dép. | Feux attendus / saison | Classe | Famille dominante |
 | --- | --- | --- | --- | --- | --- |
-| 33214 | Lacanau | 33 | 3.68 | 5 | routes_trafic |
-| 33529 | La Teste-de-Buch | 33 | 3.08 | 5 | routes_trafic |
-| 33203 | Hourtin | 33 | 2.75 | 5 | routes_trafic |
-| 33284 | Mios | 33 | 2.51 | 5 | routes_trafic |
-| 33097 | Carcans | 33 | 2.46 | 5 | routes_trafic |
-| 33236 | Lège-Cap-Ferret | 33 | 2.33 | 5 | routes_trafic |
-| 33042 | Belin-Béliet | 33 | 2.14 | 5 | routes_trafic |
-| 33333 | Le Porge | 33 | 2.02 | 5 | routes_trafic |
-| 33229 | Lanton | 33 | 2.0 | 5 | routes_trafic |
-| 33498 | Salles | 33 | 1.99 | 5 | routes_trafic |
-| 33122 | Cestas | 33 | 1.93 | 5 | routes_trafic |
-| 33449 | Saint-Médard-en-Jalles | 33 | 1.73 | 5 | routes_trafic |
-| 33527 | Le Teich | 33 | 1.63 | 5 | routes_trafic |
-| 33422 | Saint-Jean-d'Illac | 33 | 1.62 | 5 | routes_trafic |
-| 33417 | Sainte-Hélène | 33 | 1.61 | 5 | routes_trafic |
+| 33214 | Lacanau | 33 | 3.84 | 5 | routes_trafic |
+| 33529 | La Teste-de-Buch | 33 | 2.98 | 5 | routes_trafic |
+| 33203 | Hourtin | 33 | 2.7 | 5 | routes_trafic |
+| 33284 | Mios | 33 | 2.31 | 5 | routes_trafic |
+| 33097 | Carcans | 33 | 2.26 | 5 | routes_trafic |
+| 33236 | Lège-Cap-Ferret | 33 | 2.23 | 5 | routes_trafic |
+| 33042 | Belin-Béliet | 33 | 2.2 | 5 | routes_trafic |
+| 33498 | Salles | 33 | 2.16 | 5 | routes_trafic |
+| 33333 | Le Porge | 33 | 2.09 | 5 | routes_trafic |
+| 33122 | Cestas | 33 | 1.89 | 5 | routes_trafic |
+| 33229 | Lanton | 33 | 1.85 | 5 | routes_trafic |
+| 33449 | Saint-Médard-en-Jalles | 33 | 1.79 | 5 | routes_trafic |
+| 33417 | Sainte-Hélène | 33 | 1.64 | 5 | routes_trafic |
+| 33527 | Le Teich | 33 | 1.57 | 5 | routes_trafic |
+| 33422 | Saint-Jean-d'Illac | 33 | 1.49 | 5 | routes_trafic |
 
 Famille dominante des communes en classe 4 ou 5 :
 
 | Dép. | Famille dominante | Communes |
 | --- | --- | --- |
-| 33 | routes_trafic | 176 |
-| 33 | tourisme_population | 52 |
-| 33 | combustible | 13 |
-| 33 | malveillance | 1 |
-| 40 | routes_trafic | 168 |
-| 40 | combustible | 4 |
-| 47 | routes_trafic | 57 |
-| 47 | tourisme_population | 1 |
+| 33 | routes_trafic | 159 |
+| 33 | tourisme_population | 66 |
+| 33 | combustible | 16 |
+| 33 | malveillance | 5 |
+| 40 | routes_trafic | 166 |
+| 40 | tourisme_population | 2 |
+| 40 | combustible | 1 |
+| 47 | routes_trafic | 54 |
+| 47 | tourisme_population | 2 |
+| 47 | combustible | 1 |
 
 ## 4. Première évaluation de règles de déclenchement (2024 et 2025)
 
@@ -182,23 +184,23 @@ Grain commune × jour, saisons où MDF et BDIFF coexistent. La classe de causali
 
 | Règle | Dép. | Feux | Feux couverts | Rappel % | Charge % | Fausses alertes % |
 | --- | --- | --- | --- | --- | --- | --- |
-| Classe ≥ 4 (tous les jours) | 33 | 127 | 107 | 84.3 | 44.0 | 99.81 |
+| Classe ≥ 4 (tous les jours) | 33 | 127 | 108 | 85.0 | 43.8 | 99.81 |
 | MDF J1 ≥ 2 | 33 | 127 | 79 | 62.2 | 23.1 | 99.74 |
-| MDF J1 ≥ 2 et classe ≥ 3 | 33 | 127 | 75 | 59.1 | 14.8 | 99.62 |
-| MDF J1 ≥ 2 et classe ≥ 4 | 33 | 127 | 68 | 53.5 | 10.2 | 99.5 |
-| MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 33 | 127 | 59 | 46.5 | 6.7 | 99.34 |
+| MDF J1 ≥ 2 et classe ≥ 3 | 33 | 127 | 76 | 59.8 | 14.8 | 99.62 |
+| MDF J1 ≥ 2 et classe ≥ 4 | 33 | 127 | 69 | 54.3 | 10.1 | 99.49 |
+| MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 33 | 127 | 58 | 45.7 | 6.7 | 99.36 |
 | MDF J1 ≥ 3 | 33 | 127 | 8 | 6.3 | 2.1 | 99.7 |
-| Classe ≥ 4 (tous les jours) | 40 | 105 | 102 | 97.1 | 49.2 | 99.75 |
+| Classe ≥ 4 (tous les jours) | 40 | 105 | 102 | 97.1 | 50.2 | 99.75 |
 | MDF J1 ≥ 2 | 40 | 105 | 43 | 41.0 | 8.8 | 99.45 |
 | MDF J1 ≥ 2 et classe ≥ 3 | 40 | 105 | 42 | 40.0 | 5.7 | 99.17 |
-| MDF J1 ≥ 2 et classe ≥ 4 | 40 | 105 | 42 | 40.0 | 4.3 | 98.91 |
-| MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 40 | 105 | 38 | 36.2 | 3.0 | 98.57 |
+| MDF J1 ≥ 2 et classe ≥ 4 | 40 | 105 | 42 | 40.0 | 4.4 | 98.93 |
+| MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 40 | 105 | 37 | 35.2 | 2.9 | 98.6 |
 | MDF J1 ≥ 3 | 40 | 105 | 3 | 2.9 | 0.4 | 99.08 |
-| Classe ≥ 4 (tous les jours) | 47 | 12 | 9 | 75.0 | 23.8 | 99.95 |
+| Classe ≥ 4 (tous les jours) | 47 | 12 | 8 | 66.7 | 23.2 | 99.95 |
 | MDF J1 ≥ 2 | 47 | 12 | 7 | 58.3 | 18.5 | 99.95 |
-| MDF J1 ≥ 2 et classe ≥ 3 | 47 | 12 | 7 | 58.3 | 9.0 | 99.9 |
-| MDF J1 ≥ 2 et classe ≥ 4 | 47 | 12 | 4 | 33.3 | 4.4 | 99.88 |
-| MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 47 | 12 | 4 | 33.3 | 3.1 | 99.83 |
+| MDF J1 ≥ 2 et classe ≥ 3 | 47 | 12 | 7 | 58.3 | 8.8 | 99.9 |
+| MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 47 | 12 | 5 | 41.7 | 3.1 | 99.79 |
+| MDF J1 ≥ 2 et classe ≥ 4 | 47 | 12 | 3 | 25.0 | 4.3 | 99.91 |
 | MDF J1 ≥ 3 | 47 | 12 | 2 | 16.7 | 2.1 | 99.87 |
 
-> Deux saisons seulement (dont 2024, très calme) : ces chiffres illustrent la méthode, ils ne suffisent pas à fixer le seuil 2027. L'allongement de l'historique passe par un indice météo continu (SIM2), prévu dans la conception.
+> 2 saison(s) seulement : ces chiffres illustrent la méthode, ils ne suffisent pas à fixer le seuil 2027. L'allongement de l'historique passe par un indice météo continu (SIM2), prévu dans la conception.

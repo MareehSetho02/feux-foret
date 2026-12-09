@@ -66,7 +66,12 @@ Le fichier `.env` contient une clé d'API : il ne doit jamais être commité.
 pip install -r requirements.txt
 python -m scripts.pipeline                 # toutes les étapes, dans l'ordre
 python -m scripts.pipeline silver consolidation etoile marts qualite indicateurs non_regression   # sans retélécharger
+python -m scripts.pipeline --frequence quotidienne      # actualise les sources quotidiennes (SIM2, MDF)
+python -m scripts.pipeline --source BDIFF               # ré-extraction d'une source (saison 2026 dès publication)
+python -m scripts.pipeline --source SIM2 --complet      # rechargement complet d'une source incrémentale
 ```
+
+Périodicité : chaque source déclare au registre (`config/sources.yaml`) sa `periodicite`, son `mode_chargement` (complet ou incrémental avec `fenetre_recouvrement`), son `marqueur_changement` et son `seuil_actualite`. Aucune année de fin n'est fixée en dur : elle vient de la donnée disponible. La dernière date de donnée de chaque source est enregistrée dans `meta_chargement` ; `qualite.md` signale toute source au-delà de son seuil.
 
 Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une dizaine de minutes. Les données ne sont pas versionnées ; les rapports générés le sont :
 - [`docs/resultats/qualite.md`](docs/resultats/qualite.md) : contrôles qualité ISO 25012, avec mesure et seuil ;
@@ -81,9 +86,28 @@ Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une 
 | `scripts/consolidation/run.py` | Consolidation | Territoire, répartition forêt et réseau par commune, carreaux, météo (IFM), rapprochement BDIFF ↔ EFFIS ; non-perte prouvée (`meta_non_perte`). |
 | `scripts/modele/etoile.py` | Gold (étoile) | Dimensions `dim_*`, faits `fct_*`, pont carreau × commune ; grains dans `docs/modelisation/matrice_bus.md`. |
 | `scripts/modele/marts.py` | Gold (marts) | Tables `gold_*` dérivées de l'étoile : commune, commune × saison, commune × jour. |
+| `scripts/modele/vues.py` | Gold (vues) | Vues dénormalisées `v_feu`, `v_commune_jour`, `v_niveau_mdf` (faits + libellés), exportées en Parquet pour Power BI (`data/gold/vues/`), et fonction `filtrer()`. |
 | `scripts/quality/controles.py` | Qualité | Contrôles bloquants ou avertissements ; arrête le pipeline en cas d'échec. |
 | `scripts/quality/non_regression.py` | Qualité | Compare chaque table `gold_*` à l'empreinte de la base précédente ; tout écart doit figurer dans `docs/resultats/reference/ecarts_expliques.csv`. |
 | `scripts/analysis/indicateurs.py` | Analyse | Indicateur MDF, causes, indicateur de causalité, évaluation de règles de déclenchement. |
+
+### Filtrer l'entrepôt
+
+`filtrer(table, num_dep, saison, date_debut, date_fin, cause, niveau_mdf_min, statut_source)` renvoie un DataFrame pandas lu dans une des trois vues de filtrage ; chaque argument est facultatif et accepte une valeur ou une liste.
+
+```python
+from scripts.modele.vues import filtrer
+
+# Feux de malveillance en Gironde, saisons 2024 et 2025 (MDF publié depuis 2024), un jour de danger MDF ≥ 3
+feux = filtrer("v_feu", num_dep="33", saison=[2024, 2025], cause="Malveillance", niveau_mdf_min=3)
+
+# Communes-jours des Landes en août 2025, niveau MDF publié par une source intégrée
+jours = filtrer("v_commune_jour", num_dep="40", date_debut="2025-08-01", date_fin="2025-08-31",
+                statut_source="intégrée")
+print(jours.groupby("niveau_mdf_j1")["nb_feux"].sum())
+```
+
+Dans Power BI, les mêmes vues se chargent depuis `data/gold/vues/v_feu.parquet`, `v_commune_jour.parquet` et `v_niveau_mdf.parquet`.
 
 ## Autres scripts
 

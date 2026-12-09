@@ -8,16 +8,18 @@
       combustible (P3.2) · routes et trafic (P4.5) · tourisme et population (P4.2) ·
       antécédents de malveillance (P4.9)
    Méthode : régression de Poisson sur commune × saison (nombre de feux de juin
-   à septembre), entraînée sur 2011-2019 et testée sur 2020-2025 (validation
+   à septembre), entraînée sur 2011-2019 et testée de 2020 à la dernière saison
+   BDIFF publiée (validation
    temporelle : jamais de saison future dans l'apprentissage). On en tire :
       - l'apport de chaque famille (perte de pouvoir explicatif quand on la retire) ;
       - une matrice facteurs × causes (un modèle par type de cause) ;
-      - l'indice de causalité 2027 par commune (0-1) et sa classe (1 à 5),
+      - l'indice de causalité de la saison à venir par commune (0-1), classe 1 à 5,
         avec un sous-indice par famille.
    C'est une association statistique, pas une preuve de causalité : le terme
    « causalité » désigne ici le lien entre facteurs et causes déclarées.
 4. Évaluation de règles de déclenchement MDF × classe de causalité sur les
-   saisons 2024 et 2025 (seules saisons où MDF et BDIFF coexistent).
+   saisons où MDF et BDIFF coexistent (déduites de la donnée).
+   Aucune année de fin n'est fixée en dur : elle vient de la donnée (D-CONSO-120).
 
 Sorties : tables gold_indice_causalite, gold_evaluation_regles (entrepôt +
 Parquet) et rapport docs/resultats/indicateurs.md.
@@ -44,7 +46,8 @@ FAMILLES = {
 CONTROLES = ["dep_40", "dep_47"]          # effets fixes département (pas un facteur)
 FEATURES = [c for cols in FAMILLES.values() for c in cols] + CONTROLES
 TRAIN = (2011, 2019)                      # 5 saisons d'antécédents disponibles dès 2011
-TEST = (2020, 2025)
+TEST_DEBUT = 2020
+P: dict = {}                              # période déduite de la donnée, rempli par periode()
 CIBLES = {
     "toutes causes": "nb_feux",
     "humaines": "nb_feux_humains",
@@ -138,6 +141,22 @@ def _table(headers, rows):
     return "\n".join(out)
 
 
+def periode(con) -> dict:
+    """Fin de période tirée de la donnée : dernière saison BDIFF publiée, saisons MDF."""
+    der = con.sql("SELECT max(saison) FROM gold_commune_saison WHERE NOT saison_non_publiee").fetchall()[0][0]
+    prem = con.sql("SELECT min(saison) FROM gold_commune_saison").fetchall()[0][0]
+    mdf = [r[0] for r in con.sql("""SELECT DISTINCT saison FROM gold_mdf_jour WHERE niveau_j1 IS NOT NULL
+                                    ORDER BY 1""").fetchall()]
+    cible = con.sql("SELECT max(saison) FROM gold_commune_saison").fetchall()[0][0]
+    return {"premiere": int(prem), "derniere": int(der), "cible": int(cible) + 1,
+            "mdf": mdf, "eval": [a for a in mdf if a <= der]}
+
+
+def _annees(xs) -> str:
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " et " + xs[-1]
+
+
 def _fmt(x, d=2):
     return "—" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:,.{d}f}".replace(",", " ")
 
@@ -160,12 +179,12 @@ def section_mdf(con):
     """).fetchall()
     return "\n\n".join([
         "## 1. Indicateur Météo des forêts (P3.1)",
-        "Source : archives Météo des forêts 2024-2026 (data.gouv.fr). Table : `gold_mdf_jour` "
+        f"Source : archives Météo des forêts {P['mdf'][0]}-{P['mdf'][-1]} (data.gouv.fr). Table : `gold_mdf_jour` "
         "(département × date de validité ; niveau J1, niveau J2 émis la veille, révision).",
         "### 1.1. Jours par niveau J1",
         _table(["Dép.", "Saison", "Niv. 1", "Niv. 2", "Niv. 3", "Niv. 4", "Jours",
                 "% de jours où J1 ≠ J2 de la veille"], rep),
-        "### 1.2. Fréquence des feux selon le niveau J1 (Gironde, saisons 2024 et 2025)",
+        f"### 1.2. Fréquence des feux selon le niveau J1 (Gironde, saisons {_annees(P['eval'])})",
         "Grain commune × jour (`gold_commune_jour`). C'est la mesure de base de tout seuil : "
         "plus le niveau est élevé, plus la fréquence doit l'être.",
         _table(["Niveau J1", "Communes-jours", "Feux", "Feux pour 1 000 communes-jours"], taux),
@@ -195,7 +214,7 @@ def section_causes(con):
         "valide, 2 = cause déclarée sur une fiche « partielle ou non valide », 1 = inconnue). "
         "La famille de causalité relie chaque cause déclarée à la famille de facteurs qui "
         "peut l'expliquer (définitions officielles de la BDIFF).",
-        "### 2.1. Causes des feux de saison (juin à septembre, 2006-2025)",
+        f"### 2.1. Causes des feux de saison (juin à septembre, {P['premiere']}-{P['derniere']})",
         _table(["Dép.", "Cause", "Famille de causalité", "Feux", "%"], rows),
         "### 2.2. Degré de certitude (toute l'année)",
         _table(["Dép.", "Degré", "Libellé", "Feux"], cert),
@@ -212,7 +231,7 @@ def section_causalite(con):
     saison = d["saison"].astype(int)
     publie = ~d["saison_non_publiee"].astype(bool)
     tr = publie & (saison >= TRAIN[0]) & (saison <= TRAIN[1])
-    te = publie & (saison >= TEST[0]) & (saison <= TEST[1])
+    te = publie & (saison >= TEST_DEBUT) & (saison <= P["derniere"])
     y = d["nb_feux"].astype(float)
 
     # 3.1 performance et apport de chaque famille
@@ -247,8 +266,8 @@ def section_causalite(con):
         matrice[lib] = np.exp(mc.coef_[idx])
     mat_rows = [[f] + [_fmt(matrice[c][i], 2) for c in CIBLES] for i, f in enumerate(noms)]
 
-    # 3.3 indice 2027 : réentraînement sur toutes les saisons publiées, prévision
-    # sur la ligne « 2026 » dont les antécédents couvrent 2021-2025.
+    # 3.3 indice de la saison à venir : réentraînement sur toutes les saisons publiées,
+    # prévision sur la dernière ligne commune × saison (antécédents = 5 saisons précédentes).
     allp = publie & (saison >= TRAIN[0])
     scf, mf = _fit(X[allp], y[allp])
     cible = saison == int(saison.max())
@@ -274,12 +293,12 @@ def section_causalite(con):
     GOLD.mkdir(parents=True, exist_ok=True)
     con.sql(f"COPY gold_indice_causalite TO '{(GOLD / 'gold_indice_causalite').as_posix()}.parquet' (FORMAT parquet)")
 
-    # Classes « hors échantillon » pour évaluer les règles sur 2024-2025 :
+    # Classes « hors échantillon » pour évaluer les règles sur les saisons MDF × BDIFF :
     # modèle entraîné jusqu'en 2019 seulement.
-    ev = publie & ((saison == 2024) | (saison == 2025))
+    ev = publie & np.isin(saison, P["eval"])
     mu_ev = _predict(sc, m, X[ev])
     cls_ev = np.zeros(ev.sum(), int)
-    for s_ in (2024, 2025):
+    for s_ in P["eval"]:
         mm = saison[ev] == s_
         cls_ev[mm] = np.minimum(5, 1 + (_rank01(mu_ev[mm]) * 5).astype(int))
     con.sql("CREATE OR REPLACE TEMP TABLE _classe_eval (code_insee VARCHAR, saison INTEGER, classe INTEGER)")
@@ -304,7 +323,7 @@ def section_causalite(con):
         "**combustible** (P3.2, BD Forêt), **routes et trafic** (P4.5, BD TOPO et TMJA), "
         "**tourisme et population** (P4.2, INSEE : capacité touristique, taux de fonction touristique, population résidente) et **antécédents de malveillance** (P4.9, BDIFF). "
         f"Méthode : régression de Poisson sur commune × saison, apprentissage {TRAIN[0]}-{TRAIN[1]}, "
-        f"test {TEST[0]}-{TEST[1]}. Les effets fixes département (40, 47) servent de contrôle.",
+        f"test {TEST_DEBUT}-{P["derniere"]}. Les effets fixes département (40, 47) servent de contrôle.",
         "> Il s'agit d'une **association statistique**, pas d'une preuve de causalité : une "
         "commune touristique a plus de feux, mais le modèle ne dit pas que le tourisme en est "
         "la cause. Le lien causal est éclairé par la matrice 3.3, qui confronte les facteurs "
@@ -320,11 +339,11 @@ def section_causalite(con):
         "### 3.3. Matrice facteurs × causes déclarées",
         "Rapport de taux pour une hausse d'un écart-type du facteur, toutes choses égales par "
         "ailleurs (> 1 : plus de feux de cette cause ; < 1 : moins). Un modèle par type de "
-        "cause, sur 2011-2025.",
+        f"cause, sur {TRAIN[0]}-{P['derniere']}.",
         _table(["Facteur"] + list(CIBLES), mat_rows),
-        "### 3.4. Indice de causalité 2027 (`gold_indice_causalite`)",
-        "Pour chaque commune : feux attendus par saison (modèle réentraîné sur 2011-2025, "
-        "antécédents 2021-2025), indice 0-1 (rang), classe 1 à 5 (quintiles), sous-indice "
+        f"### 3.4. Indice de causalité {P['cible']} (`gold_indice_causalite`)",
+        f"Pour chaque commune : feux attendus par saison (modèle réentraîné sur {TRAIN[0]}-{P['derniere']}, "
+        f"antécédents {P['cible'] - 6}-{P['cible'] - 2}), indice 0-1 (rang), classe 1 à 5 (quintiles), sous-indice "
         "0-1 par famille et famille dominante. Les 15 communes girondines les plus exposées :",
         _table(["Code", "Commune", "Dép.", "Feux attendus / saison", "Classe", "Famille dominante"], top),
         "Famille dominante des communes en classe 4 ou 5 :",
@@ -369,22 +388,23 @@ def section_regles(con):
         FROM gold_evaluation_regles ORDER BY num_dep, rappel DESC, regle
     """).fetchall()
     return "\n\n".join([
-        "## 4. Première évaluation de règles de déclenchement (2024 et 2025)",
+        f"## 4. Première évaluation de règles de déclenchement ({_annees(P['eval'])})",
         "Grain commune × jour, saisons où MDF et BDIFF coexistent. La classe de causalité "
-        "utilisée ici vient du modèle entraîné jusqu'en 2019 : aucune information de 2024-2025 "
+        f"utilisée ici vient du modèle entraîné jusqu'en {TRAIN[1]} : aucune information de {P['eval'][0]}-{P['eval'][-1]} "
         "n'a servi à la construire. **Rappel** = part des feux tombés un jour déclenché ; "
         "**charge** = part des communes-jours déclenchés (proportionnelle au coût) ; "
         "**fausses alertes** = part des déclenchements sans feu.",
         _table(["Règle", "Dép.", "Feux", "Feux couverts", "Rappel %", "Charge %",
                 "Fausses alertes %"], rows),
-        "> Deux saisons seulement (dont 2024, très calme) : ces chiffres illustrent la méthode, "
-        "ils ne suffisent pas à fixer le seuil 2027. L'allongement de l'historique passe par "
+        f"> {len(P['eval'])} saison(s) seulement : ces chiffres illustrent la méthode, "
+        f"ils ne suffisent pas à fixer le seuil {P['cible']}. L'allongement de l'historique passe par "
         "un indice météo continu (SIM2), prévu dans la conception.",
     ])
 
 
 def main():
     con = connect()
+    P.update(periode(con))
     corps = [section_mdf(con), section_causes(con), section_causalite(con), section_regles(con)]
     con.close()
     RESULTATS.mkdir(parents=True, exist_ok=True)

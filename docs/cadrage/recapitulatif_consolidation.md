@@ -35,7 +35,9 @@ Réponses de l'utilisateur, à respecter :
 | 41bf9d9 | feat(historisation) : SCD 2 contrôlé, territoire courant, millésimes (étape 6) |
 | 0109c5f | feat(qualite) : contrôles génériques dérivés du schéma (étape 7) |
 | 2faeab0 | feat(gouvernance) : dictionnaire, lignage et licences générés (étape 8) |
-| (ce commit) | feat(evolutivite) : guide d'ajout d'une source, test d'évolutivité (étape 9) |
+| bd97b34 | feat(evolutivite) : guide d'ajout d'une source, test d'évolutivité (étape 9) |
+| 10fe80e | test(recette) : deux reconstructions complètes, base identique |
+| (ce commit) | feat(periodicite) : chargement par périodicité, forêt sur pied, vues de filtrage (étape 10) |
 
 ## 2. Bronze (étape 2)
 
@@ -246,10 +248,29 @@ Journal § 6.9 (D-CONSO-117 à 119).
   - résultat : réussi. 17 / 17 tables `fct_*` et `gold_*` identiques, 192 contrôles conformes, base rendue identique après retrait.
 - **Correction de l'empreinte de non-régression (D-CONSO-118).** Une même table lue deux fois donnait des sommes flottantes différentes au dernier chiffre (addition parallèle). L'identité repose désormais sur lignes + md5, et les sommes sont comparées à 10⁻⁹ près. Le premier essai du test était faussement en échec pour cette raison.
 
-## 10. Reste à faire
+## 10. Recette (après l'étape 9, commit 10fe80e)
 
-- Recette :
-  - deux reconstructions identiques ;
-  - tous les contrôles au vert ;
-  - chiffres de référence ;
-  - synthèse finale.
+- `python -m scripts.quality.recette` : deux passages silver → gouvernance sans retéléchargement, en code 0 (20,8 et 26,9 min ; 48,9 min au total).
+- 26 tables dim/fct/pont/gold d'empreinte identique ; 5 948 feux dont 3 555 en Gironde ; MDF Gironde 2024 106/13/1, 2025 79/37/4, 2026 56/61/14 ; 17 contrôles de non-perte conformes.
+- Verdict généré : ❌ sur le seul `meta_chargement` (journal en ajout seul, il grossit à chaque passage). Défaut du contrôle, corrigé : journaux vérifiés en croissance, contrôle « aucune table résiduelle » ajouté. Il a révélé 4 tables `_foret_commune`, `_route_foret`, `_tmja_foret`, `_zone_foret` laissées par l'ancien `gold.py`, supprimées (D-CONSO-124).
+
+## 11. Périodicité, actualité, combustible 2027, filtrage (étape 10)
+
+Journal § 6.10 (D-CONSO-120 à 125).
+
+- **Registre** : `periodicite`, `mode_chargement`, `marqueur_changement`, `fenetre_recouvrement`, `seuil_actualite`, `derniere_donnee` (requête) pour les 49 sources ; `rechargement_complet` pour les incrémentales ; `emprise.annee_debut: 2006`, années Bronze `[début, courante]`.
+- **Plus d'années en dur** : `config.ANNEE_FIN` supprimé ; `etoile.periode()` (fin = dernière saison BDIFF), `etoile.bornes_calendrier()` (dim_date jusqu'au 31/12 de l'année qui suit la dernière donnée : 2027-12-31, inchangé) ; `indicateurs.periode()` (test 2020 → dernière saison publiée, évaluation = saisons MDF ∩ BDIFF, indice de la saison suivante) ; contrôle MDF « ≥ 20260901 » retiré.
+- **Incrémental** (`cadre.debut_fenetre`, `ecrire(fenetre=…)`, `sim2.py`) : SIM2 relit 31 jours (depuis 2026-10-31 : 316 544 lignes lues, 15 168 insérées). **Preuve** : `silver_meteo_sim2` après incrémental = chargement complet (3 621 360 lignes, même md5). Complet annuel ou `--complet` / `FEUX_COMPLET=1` (`.env.example`).
+- **Bronze `--actualiser`** : retéléchargement hors de `data/raw`, nouvel instantané seulement si le sha256 change (testé sur FERIES : « inchangé »). Incrémentales : fichiers des années de la fenêtre seulement.
+- **Pipeline** : `--source` (répétable), `--frequence`, `--complet` ; Silver filtre aussi par `--frequence`. `meta_chargement` gagne `mode` et `date_max_donnee` (une ligne par source, fichier NULL).
+- **Actualité** (`scripts/quality/actualite.py`) : un contrôle par source datée, avertissement. Résultat au 09/12/2026 : BDIFF 346 j > 180 (saison 2026 non publiée, ré-extraction inscrite, D-CONSO-121) ; SIM2 8 j > 7 (Bronze non actualisé ce jour) ; MDF 0 (hors saison). Seuil RP corrigé 1 095 → 1 640 après un faux signalement ; COG sans seuil (millésime absent des colonnes Silver).
+- **Combustible 2027 (D-CONSO-123)** : preuve avant correction, `gold_commune_combustible.surface_foret_ha` = 12 629,68 km² = facteur brut ; masque EFFIS 716,73 km² (dont 411,26 km² sous les contours 2026) non soustrait. Correction : facteurs `surface_foret_nette_m2`, `surface_coniferes_nette_m2`, `surface_pin_maritime_nette_m2` (dim_facteur 18 → 21) ; masque ventilé par essence ; gold en forêt sur pied + colonnes `surface_foret_edition_ha`, `surface_foret_brulee_ha`. Effet : D² 0,326 → 0,325, top 20 % 79,0 → 78,4, règles ±1 feu. Écarts expliqués dans `ecarts_expliques.csv`. Limite : densité de routes toujours sur la forêt d'édition.
+- **Vues (D-CONSO-125)** : `v_feu` (5 948), `v_commune_jour` (3 023 160), `v_niveau_mdf` (2 226), Parquet `data/gold/vues/` ; `filtrer()` → DataFrame (pandas ajouté) ; exemple au README, testé.
+- **État** : 208 contrôles, 206 conformes, 2 avertissements d'actualité, 0 échec ; non-régression sans écart non expliqué ; gouvernance 0 colonne non documentée.
+- **Incidents** : `fetchone()` absent de DuckDB et reste de `TEST` dans `indicateurs.py` (corrigés) ; non-régression arrêtée sur `rappel` (expliqué, D-CONSO-123) ; 16 colonnes de vues non documentées (ajoutées à `definitions.csv`).
+
+## 12. Reste à faire
+
+- Recette relancée après l'étape 10 (résultat dans `docs/resultats/recette.md`).
+- Ré-extraction BDIFF dès publication de la saison 2026.
+- Aucun `git push` ni merge sans accord.

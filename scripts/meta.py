@@ -34,7 +34,8 @@ DDL = [
 
 
 COLS_CHARGEMENT = ("run_id", "horodatage", "couche", "source", "fichier", "sha256", "octets",
-                   "lues", "inserees", "rejetees", "hors_perimetre", "agregees", "statut", "message")
+                   "lues", "inserees", "rejetees", "hors_perimetre", "agregees", "statut", "message",
+                   "mode", "date_max_donnee")
 
 
 def preparer(con):
@@ -42,16 +43,20 @@ def preparer(con):
         con.sql(d)
     # Évolution de schéma : une colonne nouvelle s'ajoute, nullable, sans recréer le journal.
     con.sql("ALTER TABLE meta_chargement ADD COLUMN IF NOT EXISTS agregees BIGINT")
+    # Périodicité (étape 10) : mode de chargement et dernière date couverte par la donnée
+    con.sql("ALTER TABLE meta_chargement ADD COLUMN IF NOT EXISTS mode VARCHAR")
+    con.sql("ALTER TABLE meta_chargement ADD COLUMN IF NOT EXISTS date_max_donnee DATE")
 
 
 def chargement(con, couche, source, fichier=None, *, sha256=None, octets=None, lues=None,
                inserees=None, rejetees=None, hors_perimetre=None, agregees=None,
-               statut="succès", message=None):
+               statut="succès", message=None, mode=None, date_max_donnee=None):
     preparer(con)
     con.execute(f"INSERT INTO meta_chargement ({', '.join(COLS_CHARGEMENT)}) "
                 f"VALUES ({', '.join('?' * len(COLS_CHARGEMENT))})",
                 [RUN_ID, dt.datetime.now(), couche, source, fichier, sha256, octets, lues,
-                 inserees, rejetees, hors_perimetre, agregees, statut, message])
+                 inserees, rejetees, hors_perimetre, agregees, statut, message, mode,
+                 date_max_donnee])
 
 
 _IDENT = re.compile(r"\b((?:silver|int|dim|fct|pont|gold|rejet|bridge|meta|v)_[a-z0-9_]+|_[a-z][a-z0-9_]+)\b")

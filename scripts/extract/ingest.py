@@ -6,7 +6,10 @@ Règles :
 3. tracé : <fichier>.manifest.json (url, date, taille, sha256, licence) et une
    ligne dans data/raw/_registre.jsonl ;
 4. idempotent : si l'URL a déjà été téléchargée, on réutilise le fichier
-   (sauf force=True).
+   (sauf force=True) ;
+5. actualisation (si_change=True) : le fichier est retéléchargé hors de data/raw ;
+   un nouvel instantané n'est créé que si son sha256 diffère du dernier (marqueur de
+   changement du registre), sinon le dernier instantané est réutilisé.
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ import json
 import shutil
 import subprocess
 import pathlib
+import tempfile
 import zipfile
 
 from scripts.config import RAW, http_session
@@ -37,11 +41,11 @@ def latest(source: str, fname: str) -> pathlib.Path:
 
 def ingest(source: str, url: str, fname: str, licence: str, *, session=None,
            params: dict | None = None, force: bool = False,
-           url_trace: str | None = None) -> pathlib.Path:
+           url_trace: str | None = None, si_change: bool = False) -> pathlib.Path:
     """Télécharge `url` dans Bronze. `url_trace` remplace l'URL dans le manifeste
     et le registre quand elle contient un secret (clé d'API)."""
     trace = url_trace or url
-    if not force:
+    if not force and not si_change:
         for m in reversed(_manifests(source)):
             meta = json.loads(m.read_text(encoding="utf-8"))
             if meta["url"] == trace and meta.get("params") == params and meta["file"] == fname:
@@ -49,9 +53,45 @@ def ingest(source: str, url: str, fname: str, licence: str, *, session=None,
                 if path.exists():
                     print(f"  = {source}/{fname} déjà présent ({m.parent.name})")
                     return path
+    precedent = None
+    if si_change:
+        for m in reversed(_manifests(source)):
+            meta = json.loads(m.read_text(encoding="utf-8"))
+            if meta["url"] == trace and meta.get("params") == params and meta["file"] == fname \
+                    and (m.parent / fname).exists():
+                precedent = (m.parent / fname, meta["sha256"])
+                break
+    if precedent:
+        # actualisation : téléchargement hors de data/raw, comparaison d'empreinte
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="feux_bronze_"))
+        _telecharger(url, tmp / fname, session, params)
+        if _sha256(tmp / fname) == precedent[1]:
+            shutil.rmtree(tmp, ignore_errors=True)
+            print(f"  = {source}/{fname} inchangé (sha256 identique, {precedent[0].parent.name})")
+            return precedent[0]
+        out = RAW / source / _STAMP
+        out.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(tmp / fname), out / fname)
+        shutil.rmtree(tmp, ignore_errors=True)
+        return manifeste(out / fname, source, trace, params, licence)
     out = RAW / source / _STAMP
     out.mkdir(parents=True, exist_ok=True)
     path = out / fname
+    _telecharger(url, path, session, params)
+    return manifeste(path, source, trace, params, licence)
+
+
+def _sha256(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _telecharger(url: str, path: pathlib.Path, session, params):
+    out = path.parent
+    fname = path.name
     # Écriture dans un .part renommé à la fin : un téléchargement interrompu
     # ne laisse jamais un fichier tronqué pris pour un instantané Bronze.
     part = out / f"{fname}.part"
@@ -72,7 +112,6 @@ def ingest(source: str, url: str, fname: str, licence: str, *, session=None,
         part.replace(path)
     finally:
         part.unlink(missing_ok=True)
-    return manifeste(path, source, trace, params, licence)
 
 
 def manifeste(path: pathlib.Path, source: str, url: str, params, licence: str) -> pathlib.Path:

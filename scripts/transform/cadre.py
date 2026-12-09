@@ -18,20 +18,30 @@ Chaque appel `ctx.ecrire(table, sql, lues=..., hors_perimetre=..., rejets=...)` 
 5. écrit la table (DuckDB + Parquet), une ligne dans meta_chargement, et ses
    arêtes de lineage.
 
+Chargement incrémental (sources `mode_chargement: incrémental` du registre) :
+`ctx.debut_fenetre(table)` renvoie la date à partir de laquelle relire (dernière
+date chargée − fenetre_recouvrement), ou None quand un rechargement complet est dû
+(table absente, `rechargement_complet` échu, `--complet` / FEUX_COMPLET=1).
+`ctx.ecrire(..., fenetre=("date", debut))` remplace alors les seules lignes de la
+fenêtre ; la réconciliation porte sur les lignes relues.
+
 Une colonne nouvelle s'ajoute au contrat comme colonne nullable ; on ne
 renomme ni ne supprime une colonne sans entrée au journal.
 """
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import functools
 import glob
+import os
 import pathlib
 
 from scripts import meta, registre
 from scripts.config import RAW, ROOT, SILVER
 
 CORRESPONDANCE = ROOT / "docs" / "modelisation" / "correspondance_colonnes.csv"
+PERIODE_COMPLET = {"mensuel": 31, "annuel": 366}     # rechargement complet périodique (D-CONSO-120)
 CONFLITS = {"nom", "unité", "type", "codage", "granularité", "valeur", "aucun"}
 
 
@@ -105,6 +115,31 @@ class Contexte:
             raise ValueError(f"{self.code} {motif} : {len(f)} fichiers, un seul attendu")
         return f[0]
 
+    # ------------------------------------------------------ chargement incrémental
+    @staticmethod
+    def complet_force() -> bool:
+        return os.environ.get("FEUX_COMPLET", "").lower() in ("1", "oui", "true")
+
+    def debut_fenetre(self, table: str, colonne: str = "date") -> dt.date | None:
+        """Début de la fenêtre de recouvrement, ou None si le rechargement doit être complet."""
+        s = self.source
+        if s.get("mode_chargement") != "incrémental" or self.complet_force():
+            return None
+        if not self.con.sql(f"SELECT count(*) FROM information_schema.tables WHERE table_name = '{table}'"
+                            ).fetchall()[0][0]:
+            return None
+        dernier_complet = self.con.execute(
+            "SELECT max(horodatage) FROM meta_chargement WHERE couche = 'silver' AND source = ? "
+            "AND fichier = ? AND statut = 'succès' AND coalesce(mode, 'complet') = 'complet'",
+            [self.code, table]).fetchall()[0][0]
+        jours = PERIODE_COMPLET[s.get("rechargement_complet", "annuel")]
+        if dernier_complet is None or (dt.datetime.now() - dernier_complet).days >= jours:
+            return None
+        fin = self.con.sql(f"SELECT max({colonne}) FROM {table}").fetchall()[0][0]
+        if fin is None:
+            return None
+        return fin - dt.timedelta(days=int(s["fenetre_recouvrement"]))
+
     def compter(self, sql: str) -> int:
         return self.con.sql(f"SELECT count(*) FROM ({sql})").fetchall()[0][0]
 
@@ -126,8 +161,10 @@ class Contexte:
 
     # ------------------------------------------------------------------ écriture
     def ecrire(self, table: str, sql: str, *, lues, hors_perimetre=0, rejets: str | None = None,
-               agregees: int = 0):
+               agregees: int = 0, fenetre: tuple[str, dt.date] | None = None):
+        """fenetre = (colonne, début) : seules les lignes colonne ≥ début sont remplacées."""
         con = self.con
+        mode = "incrémental" if fenetre else "complet"
         decl = contrat(table)
         if not decl:
             raise ContratViole(f"{table} : aucune colonne déclarée dans correspondance_colonnes.csv")
@@ -150,8 +187,13 @@ class Contexte:
                 erreurs.append(f"clé ({k}) nulle sur {nuls} lignes")
             if doublons:
                 erreurs.append(f"clé ({k}) en double sur {doublons} lignes")
+        if fenetre and not erreurs:
+            hors = con.sql(f"SELECT count(*) FROM _stg WHERE NOT ({fenetre[0]} >= DATE '{fenetre[1]}')"
+                           ).fetchall()[0][0]
+            if hors:
+                erreurs.append(f"{hors} lignes hors de la fenêtre {fenetre[0]} ≥ {fenetre[1]}")
         if erreurs:
-            meta.chargement(con, "silver", self.code, table, statut="échec : contrat",
+            meta.chargement(con, "silver", self.code, table, statut="échec : contrat", mode=mode,
                             message="; ".join(erreurs)[:1000])
             raise ContratViole(f"{table} : contrat non tenu, table non écrite :\n  - " +
                                "\n  - ".join(erreurs))
@@ -165,21 +207,29 @@ class Contexte:
         ins = con.sql("SELECT count(*) FROM _stg").fetchall()[0][0]
         if lues != ins + nrej + hors_perimetre + agregees:
             meta.chargement(con, "silver", self.code, table, lues=lues, inserees=ins, rejetees=nrej,
-                            hors_perimetre=hors_perimetre, agregees=agregees, statut="échec : perte",
+                            hors_perimetre=hors_perimetre, agregees=agregees, statut="échec : perte", mode=mode,
                             message="lues ≠ insérées + rejetées + hors périmètre + agrégées")
             raise ContratViole(f"{table} : perte silencieuse : lues {lues} ≠ insérées {ins} "
                                f"+ rejetées {nrej} + hors périmètre {hors_perimetre} "
                                f"+ agrégées {agregees}")
         cols = ", ".join(r["colonne_cible"] for r in decl)
-        con.sql(f"CREATE OR REPLACE TABLE {table} AS SELECT {cols} FROM _stg")
+        if fenetre:
+            # fenêtre relue : les lignes de la fenêtre sont remplacées, le reste est gardé
+            con.sql("BEGIN TRANSACTION")
+            con.sql(f"DELETE FROM {table} WHERE {fenetre[0]} >= DATE '{fenetre[1]}'")
+            con.sql(f"INSERT INTO {table} SELECT {cols} FROM _stg")
+            con.sql("COMMIT")
+        else:
+            con.sql(f"CREATE OR REPLACE TABLE {table} AS SELECT {cols} FROM _stg")
         con.sql("DROP TABLE _stg")
         exporter(con, table, SILVER)
         meta.chargement(con, "silver", self.code, table, lues=lues, inserees=ins, rejetees=nrej,
-                        hors_perimetre=hors_perimetre, agregees=agregees)
+                        hors_perimetre=hors_perimetre, agregees=agregees, mode=mode)
         meta.lineage(con, table, "silver", sql + (rejets or ""), self.code)
         self.tables.append(table)
         print(f"  {table:<30} lues {lues:>11,}  insérées {ins:>10,}  rejetées {nrej:>7,}  "
-              f"hors périmètre {hors_perimetre:>10,}" + (f"  agrégées {agregees:,}" if agregees else ""))
+              f"hors périmètre {hors_perimetre:>10,}" + (f"  agrégées {agregees:,}" if agregees else "")
+              + (f"  [incrémental depuis {fenetre[1]}]" if fenetre else ""))
 
 
 def exporter(con, table: str, dossier: pathlib.Path):

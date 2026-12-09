@@ -11,7 +11,6 @@ WAREHOUSE = ROOT / "data" / "warehouse" / "feux.duckdb"
 RESULTATS = ROOT / "docs" / "resultats"  # rapports générés, versionnés
 
 DEPARTEMENTS = ("33", "40", "47")      # Gironde + comparaison massif landais
-ANNEE_DEBUT, ANNEE_FIN = 2006, 2025    # historique BDIFF publié
 MOIS_SAISON = (6, 7, 8, 9)             # saison feux : juin à septembre
 MILLESIME_COG = 2026                   # millésime de référence des communes
 

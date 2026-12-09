@@ -1,15 +1,16 @@
 # Rapport de contrôle qualité
 
-Généré par `python -m scripts.quality.controles` le 09/12/2026 à 18:13. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.controles` le 09/12/2026 à 19:00. Ne pas modifier à la main.
 
 Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant arrête le pipeline.
 
-Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/controles.py`, et les contrôles **génériques** dérivés du schéma par `scripts/quality/generiques.py` (clés, grain, intégrité référentielle, part de -1, couverture temporelle, grille complète, non-perte), appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*`.
+Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/controles.py`, et les contrôles **génériques** dérivés du schéma par `scripts/quality/generiques.py` (clés, grain, intégrité référentielle, part de -1, couverture temporelle, grille complète, non-perte), appliqués d'office à toute table `dim_*`, `fct_*`, `pont_*`. Les contrôles d'**actualité** viennent du registre (`seuil_actualite`, `scripts/quality/actualite.py`) : âge de la dernière donnée de chaque source, signalé au-delà du seuil (avertissement).
 
 | Origine | Contrôles | Conformes | Avertissements | Échecs bloquants | Non exécutés |
 | --- | --: | --: | --: | --: | --: |
-| déclaré | 31 | 31 | 0 | 0 | 0 |
+| déclaré | 30 | 30 | 0 | 0 | 0 |
 | générique | 161 | 161 | 0 | 0 | 0 |
+| actualité | 17 | 15 | 2 | 0 | 0 |
 
 ## Contrôles déclarés
 
@@ -26,7 +27,6 @@ Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/co
 | `silver_niveau_mdf` | Exactitude | Niveau compris entre 1 et 4 | 0 | `v == 0` | ✅ conforme |
 | `silver_niveau_mdf` | Exactitude (syntaxe) | Clé (département, date de validité, échéance) unique | 0 | `v == 0` | ✅ conforme |
 | `silver_niveau_mdf` | Complétude | 3 départements présents chaque jour d'émission | 0 | `v == 0` | ✅ conforme |
-| `silver_niveau_mdf` | Actualité | Dernière émission chargée (date max) | 20261005 | `v >= 20260901` | ✅ conforme |
 | `silver_commune` | Complétude | Communes 2026 des 3 départements (≈ 1 180) | 1180 | `1150 <= v <= 1210` | ✅ conforme |
 | `silver_commune` | Exactitude | Géométries valides | 0 | `v == 0` | ✅ conforme |
 | `silver_tourisme` | Cohérence | Codes tourisme retrouvés dans le référentiel 2026 | 0 | `v == 0` | ✅ conforme |
@@ -212,3 +212,25 @@ Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/co
 | `meta_non_perte` | Cohérence | Non-perte : rapprochement BDIFF-EFFIS — contours EFFIS | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : rapprochement BDIFF-EFFIS — surface EFFIS (m²) | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : zone forêt × carreau — surface (m²) | 0 | `v == 0` | ✅ conforme |
+
+## Actualité des sources (registre)
+
+| Table | Caractéristique | Exigence | Mesure | Seuil | Statut |
+| --- | --- | --- | --- | --- | --- |
+| `meta_chargement` | Actualité | BDIFF (annuelle, complet) : dernière donnée de moins de 180 jours ; ré-extraction attendue : Saison 2026 (mégafeu du bassin d'Arcachon) absente : ré-extraire dès publication (python -m scripts.pipeline --source BDIFF), journal D-CONSO-121 | 346 | `v is not None and v <= 180` | ⚠️ avertissement |
+| `meta_chargement` | Actualité | ISDIS (annuelle, complet) : dernière donnée de moins de 730 jours | 708 | `v is not None and v <= 730` | ✅ conforme |
+| `meta_chargement` | Actualité | ADMIN (annuelle, complet) : dernière donnée de moins de 425 jours | 342 | `v is not None and v <= 425` | ✅ conforme |
+| `meta_chargement` | Actualité | EFFIS (événementielle, complet) : dernière donnée de moins de 45 jours | 37 | `v is not None and v <= 45` | ✅ conforme |
+| `meta_chargement` | Actualité | MDF (quotidienne, complet) : dernière donnée de moins de 3 jours, attendue en saison seulement | 0 | `v is not None and v <= 3` | ✅ conforme |
+| `meta_chargement` | Actualité | SIM2 (quotidienne, incrémental) : dernière donnée de moins de 7 jours | 8 | `v is not None and v <= 7` | ⚠️ avertissement |
+| `meta_chargement` | Actualité | BDTOPO (annuelle, complet) : dernière donnée de moins de 400 jours | 85 | `v is not None and v <= 400` | ✅ conforme |
+| `meta_chargement` | Actualité | BDFORET (pluriannuelle, complet) : dernière donnée de moins de 3650 jours | 2991 | `v is not None and v <= 3650` | ✅ conforme |
+| `meta_chargement` | Actualité | CLC (pluriannuelle, complet) : dernière donnée de moins de 2920 jours | 2900 | `v is not None and v <= 2920` | ✅ conforme |
+| `meta_chargement` | Actualité | OCSGE (pluriannuelle, complet) : dernière donnée de moins de 1460 jours | 708 | `v is not None and v <= 1460` | ✅ conforme |
+| `meta_chargement` | Actualité | TMJA (pluriannuelle, complet) : dernière donnée de moins de 2190 jours | 708 | `v is not None and v <= 2190` | ✅ conforme |
+| `meta_chargement` | Actualité | OLD (annuelle, complet) : dernière donnée de moins de 400 jours | 342 | `v is not None and v <= 400` | ✅ conforme |
+| `meta_chargement` | Actualité | TOUR (annuelle, complet) : dernière donnée de moins de 730 jours | 707 | `v is not None and v <= 730` | ✅ conforme |
+| `meta_chargement` | Actualité | RP (annuelle, complet) : dernière donnée de moins de 1640 jours | 1438 | `v is not None and v <= 1640` | ✅ conforme |
+| `meta_chargement` | Actualité | GEOAPI (annuelle, complet) : dernière donnée de moins de 425 jours | 342 | `v is not None and v <= 425` | ✅ conforme |
+| `meta_chargement` | Actualité | CALSCOL (annuelle, complet) : dernière donnée de moins de 0 jours | -573 | `v is not None and v <= 0` | ✅ conforme |
+| `meta_chargement` | Actualité | FERIES (annuelle, complet) : dernière donnée de moins de 0 jours | -1842 | `v is not None and v <= 0` | ✅ conforme |

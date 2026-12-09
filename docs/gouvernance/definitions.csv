@@ -139,16 +139,18 @@ sswi_10j,*,Indice standardisé d'humidité des sols sur 10 jours,sans unité,SIM
 statut,*,Statut de la source dans le registre,intégrée / à ingérer / écartée / référence documentaire,
 statut_rapprochement,*,Résultat du rapprochement avec la BDIFF,texte,"rapproché, revue, distinct, sans candidat (D-CONSO-86)"
 surface_commune_ha,*,Surface de la commune,ha,aire du contour (D-CONSO-96)
-surface_coniferes_ha,*,Surface de forêt de conifères,ha,BD Forêt coupée par édition
+surface_coniferes_ha,*,Surface de forêt de conifères sur pied,ha,"BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123)"
 surface_contour_m2,*,Surface du contour EFFIS,m²,ST_Area
-surface_foret_ha,*,Surface boisée,ha,BD Forêt coupée par édition (D-CONSO-89)
+surface_foret_ha,*,Surface boisée sur pied,ha,"BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123)"
+surface_foret_edition_ha,*,Surface boisée de l'édition BD Forêt (avant soustraction des feux),ha,BD Forêt coupée par édition (D-CONSO-89)
+surface_foret_brulee_ha,*,Forêt brûlée depuis l'édition BD Forêt,ha,masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition (D-CONSO-123)
 surface_foret_m2,fct_feu,Surface de forêt parcourue par le feu,m²,BDIFF « Surface forêt (m2) »
 surface_foret_m2,*,Surface boisée,m²,
 surface_lande_ha,*,Surface de lande,ha,BD Forêt coupée par édition
 surface_m2,fct_feu,Surface parcourue par le feu,m²,BDIFF « Surface parcourue (m2) »
 surface_m2,fct_detection_satellite,Surface brûlée du contour EFFIS,m²,EFFIS AREA_HA × 10 000
 surface_m2,*,Surface,m²,
-surface_pin_maritime_ha,*,Surface de pin maritime,ha,BD Forêt coupée par édition
+surface_pin_maritime_ha,*,Surface de pin maritime sur pied,ha,"BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123)"
 surface_sans_couvert_ha,*,Surface de forêt sans couvert (coupe ou incendie),ha,BD Forêt coupée par édition
 swi,*,Indice d'humidité des sols,sans unité,SIM2 SWI
 t_moy_c,*,Température moyenne,°C,SIM2 T
@@ -165,3 +167,12 @@ vehicules_km_jour_foret,*,Trafic parcouru dans la zone forêt,véhicules·km/jou
 wg_racine,*,Contenu en eau de la zone racinaire,SIM2,SIM2 WG_RACINE
 facteur_sk,*,Clé de substitution du facteur,identifiant,md5 du code ; -1 si inconnu
 commune_courante_sk,*,Version courante de la commune qui couvre aujourd'hui le lieu du fait,identifiant,via code_insee_2026 (D-CONSO-105) ; -1 si introuvable
+nom_departement,*,Nom du département,texte,dim_departement.nom
+nom_commune,*,Nom de la commune,texte,dim_commune.nom (version de la commune à la date du fait)
+cause,v_feu,Cause déclarée du feu (nature),texte,dim_cause.nature
+source,*,Code au registre de la source de la mesure principale,code,"dim_source.code : BDIFF (v_feu), source du niveau de danger (v_commune_jour), MDF (v_niveau_mdf) ; D-CONSO-125"
+statut_source,*,Statut au registre de la source de la mesure principale,intégrée / à ingérer / écartée / référence documentaire,dim_source.statut de la colonne source (D-CONSO-125)
+source_feux,v_commune_jour,Code au registre de la source des feux du jour,code,dim_source.code de fct_commune_jour.source_sk (BDIFF)
+source_indice,v_commune_jour,Code au registre de la source de l'indice de danger continu,code,dim_source.code de fct_commune_jour.indice_source_sk ; -1 « inconnu » si aucun indice
+date_validite,v_niveau_mdf,Date de validité du niveau MDF,date,dim_date.date de date_validite_sk
+date_emission,v_niveau_mdf,Date d'émission du niveau MDF,date,dim_date.date de date_emission_sk

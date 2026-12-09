@@ -10,7 +10,13 @@ import os
 import re
 
 from scripts import registre
-from scripts.config import ANNEE_DEBUT, ANNEE_FIN, RAW, http_session
+from scripts.config import RAW, http_session
+
+
+def _annees() -> tuple[int, int]:
+    """Première année du registre ; dernière = année en cours : la fin de période vient de
+    la donnée publiée, jamais d'une constante (D-CONSO-120)."""
+    return registre.emprise()["annee_debut"], dt.date.today().year
 from scripts.extract.ingest import ingest, manifeste, unpack
 
 
@@ -25,8 +31,8 @@ def bdiff(s, force=False):
     deja = _present(dossier, fichier)
     sess = http_session()
     params = {
-        "if[periodeAnnees][anneeDeb]": str(ANNEE_DEBUT),
-        "if[periodeAnnees][anneeFin]": str(ANNEE_FIN),
+        "if[periodeAnnees][anneeDeb]": str(_annees()[0]),
+        "if[periodeAnnees][anneeFin]": str(_annees()[1]),
         "if[deprts][value]": ",".join(registre.emprise()["departements"]),
         "if[submit]": "",
     }
@@ -70,8 +76,8 @@ def firms(s, force=False):
     key = os.environ["FIRMS_MAP_KEY"]
     xmin, ymin, xmax, ymax = (-1.6, 43.4, 1.0, 45.7)  # bbox WGS84 englobant 33/40/47 + marge
     out = []
-    for produit, debut in (("VIIRS_SNPP_SP", 2012), ("MODIS_SP", ANNEE_DEBUT)):
-        for an in range(debut, ANNEE_FIN + 1):
+    for produit, debut in (("VIIRS_SNPP_SP", 2012), ("MODIS_SP", _annees()[0])):
+        for an in range(debut, _annees()[1] + 1):
             d = dt.date(an, 6, 1)
             while d <= dt.date(an, 9, 30):
                 url = (f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/{produit}/"
@@ -95,7 +101,7 @@ def ewds(s, force=False):
 
     c = cdsapi.Client(url=os.environ["EWDS_API_URL"], key=os.environ["EWDS_API_KEY"])
     out = []
-    for an in range(ANNEE_DEBUT, ANNEE_FIN + 1):
+    for an in range(_annees()[0], _annees()[1] + 1):
         fichier = f"ewds_fwi_{an}.nc"
         dest_dir = RAW / s["bronze"]["dossier"] / dt.datetime.now().strftime("%Y%m%d-%H%M")
         if _present(s["bronze"]["dossier"], fichier) and not force:

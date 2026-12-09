@@ -1,8 +1,8 @@
 # Dictionnaire de données Gold
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:01 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
 
-29 tables, 288 colonnes. « Source et colonne » : colonne du fichier source, retrouvée par le contrat Silver dans les tables en amont ; « calculée » sinon.
+32 tables, 348 colonnes. « Source et colonne » : colonne du fichier source, retrouvée par le contrat Silver dans les tables en amont ; « calculée » sinon.
 
 ### `dim_carreau`
 
@@ -214,7 +214,7 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 
 - Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
 - Sensibilité : publique (données ouvertes) (faits issus de sources ouvertes ; un feu est localisé à la commune sans donnée personnelle)
 - Grain : commune_sk, facteur_sk (grille)
-- Produite par : `etoile` ; lit : `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_tourisme`
+- Produite par : `etoile` ; lit : `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_surface_brulee_effis`, `silver_tourisme`
 
 | Colonne | Type | Définition | Unité | Source et colonne | Règle |
 | --- | --- | --- | --- | --- | --- |
@@ -328,6 +328,8 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 
 | `taux_boisement` | DOUBLE | Part de la commune couverte de forêt | fraction 0-1 | calculée (voir règle) | surface_foret_ha / surface_commune_ha |
 | `part_coniferes` | DOUBLE | Part des conifères dans la forêt | fraction 0-1 | calculée (voir règle) | surface_coniferes_ha / surface_foret_ha |
 | `part_sans_couvert` | DOUBLE | Part de forêt sans couvert | fraction 0-1 | calculée (voir règle) | surface_sans_couvert_ha / surface_foret_ha |
+| `surface_foret_edition_ha` | DOUBLE | Surface boisée de l'édition BD Forêt (avant soustraction des feux) | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89) |
+| `surface_foret_brulee_ha` | DOUBLE | Forêt brûlée depuis l'édition BD Forêt | ha | calculée (voir règle) | masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition (D-CONSO-123) |
 
 ### `gold_commune_jour`
 
@@ -517,6 +519,38 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 
 | `contour_source` | VARCHAR | Source retenue pour le contour | code source | calculée (voir règle) | survivance (regles_survivance.csv) |
 | `millesime_contour` | VARCHAR | Édition du contour communal | texte | calculée (voir règle) | registre ; NULL pour une version passée |
 
+### `v_commune_jour`
+
+- Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
+- Sensibilité : publique (données ouvertes) (vues de l'étoile)
+- Produite par : `etoile` ; lit : `dim_commune`, `dim_date`, `dim_departement`, `dim_source`, `fct_commune_jour`
+
+| Colonne | Type | Définition | Unité | Source et colonne | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `date` | DATE | Date du jour | date locale (Europe/Paris) | BDIFF « Date de première alerte » (silver_feu) ; FERIES « date » (silver_jour_ferie) |  |
+| `annee` | BIGINT | Année de l'observation | année | BDIFF « Année » (silver_feu) ; RP « TIME_PERIOD » (silver_logement) |  |
+| `mois` | BIGINT | Mois | 1 à 12 | calculée (voir règle) |  |
+| `saison` | BIGINT | Année de la saison (juin à septembre) | année | calculée (voir règle) |  |
+| `en_saison` | BOOLEAN | Vrai de juin à septembre | booléen | BDIFF « Date de première alerte » (silver_feu) | mois 6 à 9 |
+| `jour_semaine` | BIGINT | Jour de la semaine ISO | 1 lundi à 7 dimanche | calculée (voir règle) |  |
+| `est_weekend` | BOOLEAN | Vrai le samedi ou le dimanche | booléen | calculée (voir règle) |  |
+| `est_ferie` | BOOLEAN | Vrai un jour férié en France métropolitaine | booléen | calculée (voir règle) | source FERIES |
+| `vacances_zone_a` | BOOLEAN | Vrai un jour de vacances scolaires en zone A | booléen | calculée (voir règle) | NULL avant le 01/09/2017 (calendrier non publié) |
+| `num_dep` | VARCHAR | Numéro du département | 2 caractères | GEOAPI « codeDepartement » (silver_commune) ; BDIFF « Département » (silver_feu) ; MDF « num_dep » (silver_niveau_mdf) |  |
+| `nom_departement` | VARCHAR | Nom du département | texte | calculée (voir règle) | dim_departement.nom |
+| `code_insee` | VARCHAR | Code INSEE de la commune (géographie 2026) | code INSEE | COG « CODGEO_2026 » (silver_passage_commune) ; GEOAPI « code » (silver_commune) ; BDIFF « Code INSEE » (silver_feu) |  |
+| `nom_commune` | VARCHAR | Nom de la commune | texte | calculée (voir règle) | dim_commune.nom (version de la commune à la date du fait) |
+| `nb_feux` | BIGINT | Nombre de feux | feux | calculée (voir règle) | somme de fct_feu.nb_feux (1 par feu) |
+| `surface_m2` | DOUBLE | Surface | m² | GEOAPI « surface » (silver_commune) ; BDIFF « Surface parcourue (m2) » (silver_feu) ; BDFORET « geom » (silver_foret) |  |
+| `mdf_publie` | BOOLEAN | Vrai si un niveau Météo des forêts est publié ce jour pour le département | booléen | calculée (voir règle) |  |
+| `niveau_mdf_j1` | INTEGER | Niveau Météo des forêts prévu à J+1 pour le département de la commune | 1 à 4 | calculée (voir règle) |  |
+| `niveau_mdf_j2` | INTEGER | Niveau Météo des forêts prévu à J+2 pour le département de la commune | 1 à 4 | calculée (voir règle) |  |
+| `ifm` | DOUBLE | Indice forêt météo (Fire Weather Index) approché | sans unité | calculée (voir règle) | Van Wagner 1987 sur SIM2 ; moyenne pondérée par la surface de la commune dans gold/fct_commune_jour (D-CONSO-81) |
+| `source` | VARCHAR | Code au registre de la source de la mesure principale | code | calculée (voir règle) | dim_source.code : BDIFF (v_feu), source du niveau de danger (v_commune_jour), MDF (v_niveau_mdf) ; D-CONSO-125 |
+| `statut_source` | VARCHAR | Statut au registre de la source de la mesure principale | intégrée / à ingérer / écartée / référence documentaire | calculée (voir règle) | dim_source.statut de la colonne source (D-CONSO-125) |
+| `source_feux` | VARCHAR | Code au registre de la source des feux du jour | code | calculée (voir règle) | dim_source.code de fct_commune_jour.source_sk (BDIFF) |
+| `source_indice` | VARCHAR | Code au registre de la source de l'indice de danger continu | code | calculée (voir règle) | dim_source.code de fct_commune_jour.indice_source_sk ; -1 « inconnu » si aucun indice |
+
 ### `v_detection_satellite_courante`
 
 - Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
@@ -540,11 +574,43 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 
 | `surface_contour_m2` | DOUBLE | Surface du contour EFFIS | m² | EFFIS « geom » (silver_surface_brulee_effis) | ST_Area |
 | `commune_courante_sk` | BIGINT | Version courante de la commune qui couvre aujourd'hui le lieu du fait | identifiant | calculée (voir règle) | via code_insee_2026 (D-CONSO-105) ; -1 si introuvable |
 
+### `v_feu`
+
+- Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
+- Sensibilité : publique (données ouvertes) (vues de l'étoile)
+- Produite par : `etoile` ; lit : `dim_cause`, `dim_commune`, `dim_date`, `dim_departement`, `dim_source`, `fct_commune_jour`, `fct_feu`
+
+| Colonne | Type | Définition | Unité | Source et colonne | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `id_feu` | VARCHAR | Identifiant BDIFF du feu | texte | BDIFF « Année + Numéro » (silver_feu) | « année-numéro » |
+| `date` | DATE | Date du jour | date locale (Europe/Paris) | BDIFF « Date de première alerte » (silver_feu) ; FERIES « date » (silver_jour_ferie) |  |
+| `annee` | BIGINT | Année de l'observation | année | BDIFF « Année » (silver_feu) ; RP « TIME_PERIOD » (silver_logement) |  |
+| `mois` | BIGINT | Mois | 1 à 12 | calculée (voir règle) |  |
+| `saison` | BIGINT | Année de la saison (juin à septembre) | année | calculée (voir règle) |  |
+| `en_saison` | BOOLEAN | Vrai de juin à septembre | booléen | BDIFF « Date de première alerte » (silver_feu) | mois 6 à 9 |
+| `alerte_paris` | TIMESTAMP | Date et heure de première alerte du feu | heure de Paris | BDIFF « Date de première alerte » (silver_feu) | BDIFF « Date de première alerte » lue en heure locale |
+| `num_dep` | VARCHAR | Numéro du département | 2 caractères | GEOAPI « codeDepartement » (silver_commune) ; BDIFF « Département » (silver_feu) ; MDF « num_dep » (silver_niveau_mdf) |  |
+| `nom_departement` | VARCHAR | Nom du département | texte | calculée (voir règle) | dim_departement.nom |
+| `code_insee` | VARCHAR | Code INSEE de la commune (géographie 2026) | code INSEE | COG « CODGEO_2026 » (silver_passage_commune) ; GEOAPI « code » (silver_commune) ; BDIFF « Code INSEE » (silver_feu) |  |
+| `code_insee_2026` | VARCHAR | Code INSEE de la commune au 1er janvier 2026 qui couvre cette version | code INSEE | calculée (voir règle) | table de passage COG 2003-2026 |
+| `nom_commune` | VARCHAR | Nom de la commune | texte | calculée (voir règle) | dim_commune.nom (version de la commune à la date du fait) |
+| `cause` | VARCHAR | Cause déclarée du feu (nature) | texte | calculée (voir règle) | dim_cause.nature |
+| `cause_groupe` | VARCHAR | Groupe de cause (humaine / naturelle / inconnue) | texte | BDIFF « ref_cause.csv : cause_groupe » (silver_ref_cause) | référentiel docs/modelisation/ref_cause.csv |
+| `famille_causalite` | VARCHAR | Famille de facteurs associée à la cause | texte | BDIFF « ref_cause.csv : famille_causalite » (silver_ref_cause) | référentiel docs/modelisation/ref_cause.csv |
+| `certitude_cause` | INTEGER | Certitude de la cause déclarée | 1 à 3 | BDIFF « Nature, Précision de la donnée » (silver_feu) | 1 inconnue, 2 fiche partielle ou non valide, 3 déclarée et valide |
+| `precision_surfaces` | VARCHAR | Précision des surfaces déclarées dans la BDIFF | texte | BDIFF « Précision des surfaces » (silver_feu) | vide → « Non renseignée » |
+| `surface_m2` | DOUBLE | Surface | m² | GEOAPI « surface » (silver_commune) ; BDIFF « Surface parcourue (m2) » (silver_feu) ; BDFORET « geom » (silver_foret) |  |
+| `surface_foret_m2` | DOUBLE | Surface boisée | m² | BDIFF « Surface forêt (m2) » (silver_feu) |  |
+| `niveau_mdf_j1` | INTEGER | Niveau Météo des forêts prévu à J+1 pour le département de la commune | 1 à 4 | calculée (voir règle) |  |
+| `niveau_mdf_j2` | INTEGER | Niveau Météo des forêts prévu à J+2 pour le département de la commune | 1 à 4 | calculée (voir règle) |  |
+| `source` | VARCHAR | Code au registre de la source de la mesure principale | code | calculée (voir règle) | dim_source.code : BDIFF (v_feu), source du niveau de danger (v_commune_jour), MDF (v_niveau_mdf) ; D-CONSO-125 |
+| `statut_source` | VARCHAR | Statut au registre de la source de la mesure principale | intégrée / à ingérer / écartée / référence documentaire | calculée (voir règle) | dim_source.statut de la colonne source (D-CONSO-125) |
+
 ### `v_feu_courante`
 
 - Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
 - Sensibilité : publique (données ouvertes) (vues de l'étoile)
-- Produite par : `etoile` ; lit : `dim_commune`, `fct_feu`, `v_commune_courante`
+- Produite par : `etoile` ; lit : `dim_commune`, `fct_feu`, `v_commune_courante`, `v_feu`
 
 | Colonne | Type | Définition | Unité | Source et colonne | Règle |
 | --- | --- | --- | --- | --- | --- |
@@ -558,7 +624,28 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 18:16 
 | `certitude_cause` | INTEGER | Certitude de la cause déclarée | 1 à 3 | BDIFF « Nature, Précision de la donnée » (silver_feu) | 1 inconnue, 2 fiche partielle ou non valide, 3 déclarée et valide |
 | `precision_surfaces` | VARCHAR | Précision des surfaces déclarées dans la BDIFF | texte | BDIFF « Précision des surfaces » (silver_feu) | vide → « Non renseignée » |
 | `nb_feux` | INTEGER | Nombre de feux | feux | calculée (voir règle) | somme de fct_feu.nb_feux (1 par feu) |
-| `surface_m2` | DOUBLE | Surface | m² | GEOAPI « surface » (silver_commune) ; BDIFF « Surface parcourue (m2) » (silver_feu) ; ADMIN « geometrie » (silver_admin_commune) |  |
+| `surface_m2` | DOUBLE | Surface | m² | GEOAPI « surface » (silver_commune) ; BDIFF « Surface parcourue (m2) » (silver_feu) ; BDFORET « geom » (silver_foret) |  |
 | `surface_foret_m2` | DOUBLE | Surface boisée | m² | BDIFF « Surface forêt (m2) » (silver_feu) |  |
 | `commune_courante_sk` | BIGINT | Version courante de la commune qui couvre aujourd'hui le lieu du fait | identifiant | calculée (voir règle) | via code_insee_2026 (D-CONSO-105) ; -1 si introuvable |
+
+### `v_niveau_mdf`
+
+- Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
+- Sensibilité : publique (données ouvertes) (vues de l'étoile)
+- Produite par : `etoile` ; lit : `dim_date`, `dim_departement`, `dim_source`, `fct_niveau_mdf`
+
+| Colonne | Type | Définition | Unité | Source et colonne | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `num_dep` | VARCHAR | Numéro du département | 2 caractères | MDF « num_dep » (silver_niveau_mdf) ; ADMIN « code_insee » (silver_admin_departement) |  |
+| `nom_departement` | VARCHAR | Nom du département | texte | calculée (voir règle) | dim_departement.nom |
+| `date_validite` | DATE | Date de validité du niveau MDF | date | MDF « date » (silver_niveau_mdf) | dim_date.date de date_validite_sk |
+| `date_emission` | DATE | Date d'émission du niveau MDF | date | MDF « date » (silver_niveau_mdf) | dim_date.date de date_emission_sk |
+| `echeance` | VARCHAR | Échéance de la prévision Météo des forêts | J1 ou J2 | MDF « niveau_j1 / niveau_j2 » (silver_niveau_mdf) |  |
+| `niveau` | INTEGER | Niveau de danger Météo des forêts | 1 faible à 4 très élevé | MDF « niveau_j1 / niveau_j2 » (silver_niveau_mdf) |  |
+| `annee` | BIGINT | Année de l'observation | année | calculée (voir règle) |  |
+| `mois` | BIGINT | Mois | 1 à 12 | calculée (voir règle) |  |
+| `saison` | BIGINT | Année de la saison (juin à septembre) | année | calculée (voir règle) |  |
+| `en_saison` | BOOLEAN | Vrai de juin à septembre | booléen | calculée (voir règle) | mois 6 à 9 |
+| `source` | VARCHAR | Code au registre de la source de la mesure principale | code | calculée (voir règle) | dim_source.code : BDIFF (v_feu), source du niveau de danger (v_commune_jour), MDF (v_niveau_mdf) ; D-CONSO-125 |
+| `statut_source` | VARCHAR | Statut au registre de la source de la mesure principale | intégrée / à ingérer / écartée / référence documentaire | calculée (voir règle) | dim_source.statut de la colonne source (D-CONSO-125) |
 

@@ -174,10 +174,18 @@ def masque_effis(con):
           ON ST_Intersects(f.geom, e.geom) AND CAST(e.debut_utc AS DATE) > f.date_edition
         WHERE f.tfv ILIKE 'Forêt%'
         GROUP BY f.id_foret, f.num_dep, f.geom""", "int_foret_brulee_morceau_effis")
-    creer(con, "int_foret_brulee_commune_effis", """
-        WITH agg AS (SELECT code_insee, sum(ST_Area(geom)) AS m2
-                     FROM int_foret_brulee_morceau_effis GROUP BY 1)
-        SELECT c.code_insee, coalesce(a.m2, 0) AS surface_foret_brulee_m2
+    # par essence aussi : la forêt brûlée est soustraite de la forêt, des conifères et
+    # du pin maritime sur pied (D-CONSO-123)
+    conif = " OR ".join(f"f.essence ILIKE '{p}'" for p in CONIFERES)
+    creer(con, "int_foret_brulee_commune_effis", f"""
+        WITH agg AS (SELECT b.code_insee, sum(ST_Area(b.geom)) AS m2,
+                            sum(ST_Area(b.geom)) FILTER ({conif}) AS m2_coniferes,
+                            sum(ST_Area(b.geom)) FILTER (f.essence ILIKE '%pin maritime%') AS m2_pin
+                     FROM int_foret_brulee_morceau_effis b JOIN silver_foret f ON f.id_foret = b.cle
+                     GROUP BY 1)
+        SELECT c.code_insee, coalesce(a.m2, 0) AS surface_foret_brulee_m2,
+               coalesce(a.m2_coniferes, 0) AS surface_coniferes_brulee_m2,
+               coalesce(a.m2_pin, 0) AS surface_pin_maritime_brulee_m2
         FROM int_commune c LEFT JOIN agg a USING (code_insee)""", "foret")
 
 
