@@ -14,3 +14,5 @@ data/warehouse/
 # Document de visualisation des sous-KPI (généré par analyses_kpi/_commun/visualisation.py ;
 # commité une seule fois, sur la base, quand tous les sous-KPI seront validés)
 analyses_kpi/visualisation.pdf
+analyses_kpi/rapport_decision.md
+analyses_kpi/rapport_decision.pdf
