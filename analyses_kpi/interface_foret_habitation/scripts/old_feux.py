@@ -74,7 +74,7 @@ def main(argv=None):
     apporte = float(((st["rho_spearman"] > 0) &
                      (st["rapport_classe_extreme"] >= criteres.SEUILS["rapport_retenu_min"])).mean())
     raisons.append(f"à {libelle_ref} comparable, gradient positif avec rapport ≥ "
-                   f"{criteres.SEUILS["rapport_retenu_min"]} dans {apporte:.0%} des strates")
+                   f"{criteres.SEUILS['rapport_retenu_min']} dans {apporte:.0%} des strates")
     if verdict == "retenu" and apporte < criteres.SEUILS["part_groupes_min"]:
         verdict = "à creuser"
         raisons.append("l'OLD n'apporte pas assez au boisement : plafonné à « à creuser » (README § 3)")
