@@ -160,7 +160,7 @@ class Balises:
                 return f"{_f(100 * float(v), 1)} %"
             if filtre:
                 raise KeyError(f"filtre inconnu : {filtre}")
-            return v if isinstance(v, str) else _f(v)
+            return _f(v)
 
         def brut(b):
             if b.startswith("fig:"):
