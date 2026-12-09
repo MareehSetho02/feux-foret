@@ -38,4 +38,4 @@ Le niveau est déjà discret : utiliser `stats.resume(..., discret=True)` (une c
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Statut du sous-KPI** : Retenu : J1 ≥ 2 pour la décision, J2 ≥ 2 pour la pré-alerte. Niveau 3 à creuser (trop peu de jours, 2 saisons).
