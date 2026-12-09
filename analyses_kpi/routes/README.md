@@ -35,10 +35,10 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 | Script | Ce qu'il teste | Paramètres utiles |
 | --- | --- | --- |
-| [`scripts/trafic_feux.py`](scripts/trafic_feux.py) | Trafic en zone forestière (ou TMJA d'une route) et feux par commune-saison | `--route A64`, `--millesime 2019\|2024`, `--deps 33`, `--classes 5` |
+| [`scripts/trafic_feux.py`](scripts/trafic_feux.py) | Trafic en zone forestière (ou TMJA d'une route) et feux par commune-saison | `--mesure trafic\|routes\|chemins\|sentiers`, `--route A64`, `--millesime 2019\|2024`, `--deps 33`, `--classes 5` |
 
 ## 6. Analyses
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Statut du sous-KPI** : premières analyses le 2026-12-09 (trafic, routes, chemins, sentiers en forêt, A63, A64) ; verdicts proposés, à relire par l'équipe.
