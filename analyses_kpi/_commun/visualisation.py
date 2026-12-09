@@ -157,7 +157,11 @@ def _justification(fiche: str) -> str:
 
 def _chiffres(fiche: str) -> dict[str, str]:
     bloc = re.search(r"## Chiffres(.*?)(?=^## )", fiche, re.S | re.M)
-    return dict(re.findall(r"^\| (\S.*?) \| (.+?) \|$", bloc.group(1), re.M)) if bloc else {}
+    if not bloc:
+        return {}
+    lignes = re.findall(r"^\| (\S.*?) \| (.+?) \|$", bloc.group(1), re.M)
+    # ni l'en-tête « Mesure | Valeur » ni la ligne de séparation du tableau
+    return {k: v for k, v in lignes if k != "Mesure" and not re.fullmatch(r":?-+:?", k)}
 
 
 def verdict(fiche: str) -> tuple[str, str, str]:
