@@ -1,0 +1,360 @@
+{
+ "capturee_le": "2026-12-09T11:04:05",
+ "tables": {
+  "silver_commune": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "nom": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1164
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "population": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 2457665.0
+    },
+    "surface_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 2512478.57
+    }
+   },
+   "md5": "74d367cc1ca0687e68b6f344ebe896e2"
+  },
+  "silver_feu": {
+   "lignes": 5948,
+   "colonnes": {
+    "id_feu": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 5948
+    },
+    "annee": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 11980351.0
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "code_insee_source": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 767
+    },
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 758
+    },
+    "commune_issue_scission": {
+     "type": "BOOLEAN",
+     "nuls": 0,
+     "distincts": 2
+    },
+    "alerte_paris": {
+     "type": "TIMESTAMP",
+     "nuls": 0,
+     "distincts": 5879
+    },
+    "date": {
+     "type": "DATE",
+     "nuls": 0,
+     "distincts": 2410
+    },
+    "en_saison": {
+     "type": "BOOLEAN",
+     "nuls": 0,
+     "distincts": 2
+    },
+    "surface_m2": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 404772892.0
+    },
+    "surface_foret_m2": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 391826333.0
+    },
+    "precision_surfaces": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "nature": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    },
+    "certitude_cause": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 11145.0
+    },
+    "precision_donnee": {
+     "type": "VARCHAR",
+     "nuls": 5938,
+     "distincts": 1
+    }
+   },
+   "md5": "7dc71ba281ec6bbf77c11a50ad1a562e"
+  },
+  "silver_foret": {
+   "lignes": 121983,
+   "colonnes": {
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "code_tfv": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 30
+    },
+    "tfv": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 33
+    },
+    "tfv_g11": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 11
+    },
+    "essence": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 19
+    },
+    "surface_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 1319130.795713
+    }
+   },
+   "md5": "50db867600bb3d766dc2113a89f00f64"
+  },
+  "silver_logement": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "annee": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 2387140.0
+    },
+    "population": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 2457665.0
+    },
+    "residences_secondaires": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 155499.48972
+    }
+   },
+   "md5": "891f23b80096783e5c972ddbbdc54f70"
+  },
+  "silver_niveau_mdf": {
+   "lignes": 2226,
+   "colonnes": {
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "date_emission": {
+     "type": "DATE",
+     "nuls": 0,
+     "distincts": 371
+    },
+    "echeance": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 2
+    },
+    "date_validite": {
+     "type": "DATE",
+     "nuls": 0,
+     "distincts": 374
+    },
+    "niveau": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 2918.0
+    }
+   },
+   "md5": "6bdaab81ce172202c655c5b468dfc5cf"
+  },
+  "silver_passage_commune": {
+   "lignes": 36714,
+   "colonnes": {
+    "code_insee_historique": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 36714
+    },
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 34875
+    },
+    "issu_scission": {
+     "type": "BOOLEAN",
+     "nuls": 0,
+     "distincts": 2
+    }
+   },
+   "md5": "d582c077d58c0f3dee34887ec6f246ef"
+  },
+  "silver_ref_cause": {
+   "lignes": 6,
+   "colonnes": {
+    "nature": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    },
+    "cause_groupe": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "famille_causalite": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    }
+   },
+   "md5": "0660b51e18a452de2d76e73eb7b7164e"
+  },
+  "silver_route": {
+   "lignes": 985055,
+   "colonnes": {
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "id_troncon": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 923709
+    },
+    "nature": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 9
+    },
+    "importance": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    },
+    "insee_commune_gauche": {
+     "type": "VARCHAR",
+     "nuls": 13469,
+     "distincts": 1482
+    },
+    "insee_commune_droite": {
+     "type": "VARCHAR",
+     "nuls": 13488,
+     "distincts": 1483
+    },
+    "classe": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "longueur_m": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 161150276.558189
+    }
+   },
+   "md5": "c331c81099d65b764032e3b2e20ea07d"
+  },
+  "silver_tmja": {
+   "lignes": 136,
+   "colonnes": {
+    "route": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 19
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "tmja": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 4277714.0
+    },
+    "ratio_pl": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 8081.61
+    },
+    "annee_mesure": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 238242.0
+    },
+    "longueur_m": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 804240.992799
+    }
+   },
+   "md5": "38d39334c0d74dffa88fda93e16ce38a"
+  },
+  "silver_tourisme": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "chambres_hotel": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 20618.0
+    },
+    "emplacements_camping": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 74170.0
+    },
+    "lits_autres_hebergements": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 58325.0
+    }
+   },
+   "md5": "ab0b6d53846bafdc786e373f2fcbf5df"
+  }
+ }
+}
