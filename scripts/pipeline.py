@@ -1,13 +1,14 @@
 """Orchestrateur : Bronze → Silver → consolidation → étoile → marts → qualité → indicateurs
-→ non-régression.
+→ non-régression → gouvernance (dictionnaire, lignage, licences générés).
 
 Usage :
     python -m scripts.pipeline            # tout, dans l'ordre
-    python -m scripts.pipeline silver consolidation etoile marts qualite indicateurs non_regression
+    python -m scripts.pipeline silver consolidation etoile marts qualite indicateurs non_regression gouvernance
                                           # sans retélécharger
 
 Portes : un contrôle de non-perte en échec (consolidation, étoile), un contrôle qualité
-bloquant en échec ou un écart non expliqué à la base précédente arrête le pipeline.
+bloquant en échec, un écart non expliqué à la base précédente ou une colonne non
+documentée arrête le pipeline.
 """
 from __future__ import annotations
 
@@ -17,12 +18,13 @@ from scripts.analysis import indicateurs
 from scripts.config import ROOT
 from scripts.consolidation import run as consolidation
 from scripts.extract import bronze
+from scripts.gouvernance import documenter
 from scripts.modele import etoile, marts
 from scripts.quality import controles, non_regression
 from scripts.transform import silver
 
 ETAPES = ["bronze", "silver", "consolidation", "etoile", "marts", "qualite", "indicateurs",
-          "non_regression"]
+          "non_regression", "gouvernance"]
 REFERENCE_GOLD = ROOT / "docs" / "resultats" / "reference" / "gold_databreak.json"
 
 
@@ -52,6 +54,9 @@ def _etape(e: str) -> str | None:
     elif e == "non_regression":
         if non_regression.main(["comparer", str(REFERENCE_GOLD)]):
             return "écart non expliqué à la base précédente (docs/resultats/non_regression.md)"
+    elif e == "gouvernance":
+        if documenter.main():
+            return "colonne non documentée ou table sans responsable (docs/gouvernance/)"
     return None
 
 

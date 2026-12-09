@@ -4,6 +4,12 @@ from __future__ import annotations
 from scripts import meta
 
 
+def temp(con, nom: str, sql: str):
+    """Table temporaire de travail ; ses sources sont reportées dans le lignage."""
+    con.sql(f"CREATE OR REPLACE TEMP TABLE {nom} AS {sql}")
+    meta.lineage_temp(con, nom, sql)
+
+
 def creer(con, table: str, sql: str, producteur: str, couche: str = "int"):
     """Crée (ou remplace) une table à partir d'un SELECT et relève son lineage."""
     con.sql(f"CREATE OR REPLACE TABLE {table} AS {sql}")

@@ -18,7 +18,7 @@ from __future__ import annotations
 from scripts import meta, registre
 from scripts.config import connect
 from scripts.consolidation import survivance
-from scripts.consolidation.cadre import creer, existe, valeur
+from scripts.consolidation.cadre import creer, existe, temp, valeur
 
 DATE_MIN, DATE_MAX = "2006-01-01", "2027-12-31"
 FIN_OUVERTE = "9999-12-31"
@@ -41,8 +41,7 @@ def date_sk(expr: str) -> str:
 
 # ============================================================== dimensions
 def dim_date(con):
-    con.sql("""CREATE OR REPLACE TEMP TABLE _vac AS
-        SELECT date_debut, date_reprise, description FROM silver_vacances_scolaires
+    temp(con, "_vac", """SELECT date_debut, date_reprise, description FROM silver_vacances_scolaires
         WHERE population IN ('-', 'Élèves')""")
     # couverture : à partir du 1er septembre de la première année scolaire publiée
     debut_cal = valeur(con, "SELECT min(left(annee_scolaire, 4)) || '-09-01' FROM silver_vacances_scolaires")
@@ -289,7 +288,7 @@ def fct_facteur_commune(con):
     Les attributs à plusieurs sources passent par la survivance (source retenue
     tracée) ; les autres ont une source unique."""
     base = "SELECT code_insee FROM int_commune"
-    con.sql(f"CREATE OR REPLACE TEMP TABLE _surv AS {survivance.appliquer(con, 'commune', base, SURVIVANTS)}")
+    temp(con, "_surv", f"{survivance.appliquer(con, 'commune', base, SURVIVANTS)}")
     parts = []
     for f in SURVIVANTS:
         parts.append(f"""SELECT code_insee, '{f}' AS facteur, {f}_source AS source_code,
@@ -299,7 +298,7 @@ def fct_facteur_commune(con):
         mill_expr = f"'{mill}'" if mill.isdigit() else f"{mill}::VARCHAR"
         parts.append(f"""SELECT code_insee, '{f}', {source_expr}, {mill_expr}, {col}::DOUBLE
                          FROM {table} WHERE code_insee IN (SELECT code_insee FROM int_commune)""")
-    con.sql(f"CREATE OR REPLACE TEMP TABLE _fac AS {' UNION ALL '.join(parts)}")
+    temp(con, "_fac", f"{' UNION ALL '.join(parts)}")
     # millésime des valeurs survivantes : celui de la règle effectivement appliquée, soit la
     # règle de meilleur rang de cette source dont la table existe (une source peut avoir
     # plusieurs règles, une par millésime : TMJA 2019 au rang 1, TMJA 2024 au rang 2)
@@ -362,7 +361,7 @@ def fct_commune_jour(con):
     a0, a1 = registre.emprise()["annees"]
     base = f"""SELECT c.code_insee, d.date FROM dim_commune c, dim_date d
                WHERE c.courante AND c.commune_sk <> -1 AND d.en_saison AND d.annee BETWEEN {a0} AND {a1} + 1"""
-    con.sql(f"CREATE OR REPLACE TEMP TABLE _cj AS {survivance.appliquer(con, 'commune_jour', base)}")
+    temp(con, "_cj", f"{survivance.appliquer(con, 'commune_jour', base)}")
     creer(con, "fct_commune_jour", f"""
         WITH f AS (SELECT c.code_insee_2026 AS code_insee, d.date, count(*) AS nb_feux,
                           sum(x.surface_m2) AS surface_m2

@@ -1,0 +1,12 @@
+motif,proprietaire,intendant,sensibilite,justification
+silver_*,Responsable sources,Responsable qualité et conformité,publique (données ouvertes),copie nettoyée des sources ouvertes du registre ; chaque licence s'applique (licences.md)
+int_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),consolidation de sources ouvertes ; aucune donnée personnelle
+dim_source,Responsable sources,Responsable qualité et conformité,publique,état du registre des sources
+dim_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),référentiels issus de sources ouvertes
+fct_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),faits issus de sources ouvertes ; un feu est localisé à la commune sans donnée personnelle
+pont_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),pont de surfaces
+gold_indice_causalite,Chef·fe de projet,Responsable qualité et conformité,interne (résultat non validé),indice issu d'un modèle ; sensible aux colinéarités (D-CONSO-98) ; diffusion après validation avec le SDIS 33
+gold_evaluation_regles,Chef·fe de projet,Responsable qualité et conformité,interne (résultat non validé),évaluation de règles d'alerte ; diffusion après validation avec le SDIS 33
+gold_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),marts dérivés de l'étoile
+meta_*,Responsable qualité et conformité,Responsable pipeline et modèle,interne,journal technique du pipeline
+v_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),vues de l'étoile

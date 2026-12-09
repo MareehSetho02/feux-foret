@@ -54,14 +54,37 @@ def chargement(con, couche, source, fichier=None, *, sha256=None, octets=None, l
                  inserees, rejetees, hors_perimetre, agregees, statut, message])
 
 
-_IDENT = re.compile(r"\b((?:silver|int|dim|fct|gold|rejet|bridge|v)_[a-z0-9_]+|_[a-z][a-z0-9_]+)\b")
+_IDENT = re.compile(r"\b((?:silver|int|dim|fct|pont|gold|rejet|bridge|meta|v)_[a-z0-9_]+|_[a-z][a-z0-9_]+)\b")
+# Tables temporaires : nom → (connexion qui l'a créée, tables permanentes lues). Une table
+# temporaire ne vit que dans sa connexion : un même nom dans une autre connexion est une
+# autre table (garder la connexion évite aussi la réutilisation de son id).
+_TEMP: dict[str, tuple] = {}
+
+
+def _lues(con, sql: str, existantes: set[str], table: str) -> set[str]:
+    """Tables permanentes lues par sql ; une table temporaire est remplacée par ses sources."""
+    out = set()
+    for m in set(_IDENT.findall(sql)):
+        if m == table:
+            continue
+        if m in _TEMP and _TEMP[m][0] is con:
+            out |= _TEMP[m][1]
+        elif m in existantes and not m.startswith("_"):
+            out.add(m)
+    return out
+
+
+def lineage_temp(con, nom: str, sql: str):
+    """Mémorise les sources d'une table temporaire pour le lignage des tables qui la lisent."""
+    existantes = {r[0] for r in con.sql("SELECT table_name FROM information_schema.tables").fetchall()}
+    _TEMP[nom] = (con, _lues(con, sql, existantes, nom))
 
 
 def lineage(con, table: str, couche: str, sql: str, producteur: str):
     """Relève les tables lues par `sql` parmi celles qui existent dans l'entrepôt."""
     preparer(con)
     existantes = {r[0] for r in con.sql("SELECT table_name FROM information_schema.tables").fetchall()}
-    lues = sorted({m for m in _IDENT.findall(sql) if m in existantes and m != table})
+    lues = sorted(_lues(con, sql, existantes, table))
     con.execute("DELETE FROM meta_lineage WHERE table_produite = ?", [table])
     for t in lues or [None]:
         con.execute("INSERT INTO meta_lineage VALUES (?, ?, ?, ?, ?)",

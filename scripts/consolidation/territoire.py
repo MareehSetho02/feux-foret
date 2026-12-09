@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from scripts import registre
 from scripts.consolidation import survivance
-from scripts.consolidation.cadre import creer, valeur
+from scripts.consolidation.cadre import creer, temp, valeur
 from scripts.config import connect
 
 DEBUT_COG = "2003-01-01"   # première géographie de la table de passage
@@ -29,8 +29,7 @@ FIN_OUVERTE = "9999-12-31"
 
 def versions(con):
     deps = "(" + ", ".join(f"'{d}'" for d in registre.emprise()["departements"]) + ")"
-    con.sql("""CREATE OR REPLACE TEMP TABLE _ev AS
-        SELECT e.*, EXISTS (SELECT 1 FROM silver_evenement_commune s
+    temp(con, "_ev", """SELECT e.*, EXISTS (SELECT 1 FROM silver_evenement_commune s
                             WHERE s.type_evenement = e.type_evenement AND s.annee_cog = e.annee_cog
                               AND s.code_insee_initial = e.code_insee_final
                               AND s.code_insee_final = e.code_insee_final) AS fin_garde_code,

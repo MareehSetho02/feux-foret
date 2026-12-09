@@ -11,7 +11,7 @@ NULL = non couvert) : la survivance ne doit pas prendre un zéro pour un vide.
 from __future__ import annotations
 
 from scripts import meta
-from scripts.consolidation.cadre import creer, existe, valeur
+from scripts.consolidation.cadre import creer, existe, temp, valeur
 from scripts.config import connect
 
 TAMPON_FORET_M = 50
@@ -48,20 +48,18 @@ def repartir(con, candidat: str, source_sql: str, pieces: str, tolerance: float 
     Non-perte : surface source = surface des morceaux + surface rejetée.
     """
     _rejets(con)
-    con.sql(f"CREATE OR REPLACE TEMP TABLE _src AS {source_sql}")
+    temp(con, "_src", f"{source_sql}")
     creer(con, pieces, """
         SELECT s.* EXCLUDE (geom), c.code_insee, ST_Intersection(s.geom, c.contour) AS geom
         FROM _src s JOIN int_commune c
           ON ST_Intersects(s.geom, c.contour) AND (s.num_dep IS NULL OR c.num_dep = s.num_dep)""",
           "foret")
-    con.sql(f"""CREATE OR REPLACE TEMP TABLE _reste AS
-        SELECT s.cle, s.num_dep, s.geom,
+    temp(con, "_reste", f"""SELECT s.cle, s.num_dep, s.geom,
                ST_Area(s.geom) - coalesce(p.m2, 0) AS reste
         FROM _src s LEFT JOIN (SELECT cle, sum(ST_Area(geom)) AS m2 FROM {pieces} GROUP BY 1) p
              USING (cle)
         WHERE ST_Area(s.geom) - coalesce(p.m2, 0) > 1e-3""")
-    con.sql("""CREATE OR REPLACE TEMP TABLE _reste_g AS
-        WITH u AS (
+    temp(con, "_reste_g", """WITH u AS (
             SELECT r.cle, ST_Union_Agg(c.contour) AS g
             FROM _reste r JOIN int_commune c
               ON ST_Intersects(r.geom, c.contour) AND (r.num_dep IS NULL OR c.num_dep = r.num_dep)
@@ -69,8 +67,7 @@ def repartir(con, candidat: str, source_sql: str, pieces: str, tolerance: float 
         SELECT r.cle, r.num_dep, r.reste,
                CASE WHEN u.g IS NULL THEN r.geom ELSE ST_Difference(r.geom, u.g) END AS g
         FROM _reste r LEFT JOIN u USING (cle)""")
-    con.sql("""CREATE OR REPLACE TEMP TABLE _ventile AS
-        WITH d AS (
+    temp(con, "_ventile", """WITH d AS (
             SELECT r.cle, sum(ST_Area(ST_Intersection(r.g, d.geom))) FILTER (NOT d.dans_etude) AS voisin,
                    sum(ST_Area(ST_Intersection(r.g, d.geom)))
                        FILTER (d.dans_etude AND (r.num_dep IS NULL OR d.num_dep = r.num_dep)) AS etude,
@@ -192,14 +189,12 @@ def reseau(con):
     # Zone découpée par le carroyage DFCI (les carreaux partitionnent le plan) : les
     # intersections portent sur de petits morceaux au lieu d'un multipolygone communal
     # géant. Même longueur, à la mesure près des tronçons posés sur un bord de carreau.
-    con.sql("""CREATE OR REPLACE TEMP TABLE _zone_morceau AS
-        SELECT z.code_insee, ST_Intersection(z.geom, k.geom) AS geom
+    temp(con, "_zone_morceau", """SELECT z.code_insee, ST_Intersection(z.geom, k.geom) AS geom
         FROM int_zone_foret_commune z JOIN silver_carreau_dfci k ON ST_Intersects(z.geom, k.geom)""")
     meta.non_perte(con, "zone forêt × carreau", "surface (m²)",
                    valeur(con, "SELECT sum(ST_Area(geom)) FROM int_zone_foret_commune"),
                    valeur(con, "SELECT sum(ST_Area(geom)) FROM _zone_morceau"), 0, tolerance=1e-6)
-    con.sql("""CREATE OR REPLACE TEMP TABLE _route_foret AS
-        SELECT z.code_insee, r.classe, ST_Length(ST_Intersection(r.geom, z.geom)) AS m
+    temp(con, "_route_foret", """SELECT z.code_insee, r.classe, ST_Length(ST_Intersection(r.geom, z.geom)) AS m
         FROM silver_route r JOIN _zone_morceau z ON ST_Intersects(r.geom, z.geom)
         WHERE r.classe <> 'autre'""")
     creer(con, "int_route_foret_commune", """

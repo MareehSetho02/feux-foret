@@ -2,7 +2,7 @@
 
 Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 7 terminée.
+Dernière mise à jour : 2026-12-09, étape 8 terminée.
 
 ## 0. Cadre fixé
 
@@ -33,7 +33,8 @@ Réponses de l'utilisateur, à respecter :
 | 3879c8d | fix(consolidation) : chaque édition forestière coupée à son département, masque EFFIS prouvé |
 | 09194b2 | feat(modele) : étoile, marts gold dérivés, non-régression expliquée (étape 5) |
 | 41bf9d9 | feat(historisation) : SCD 2 contrôlé, territoire courant, millésimes (étape 6) |
-| (ce commit) | feat(qualite) : contrôles génériques dérivés du schéma (étape 7) |
+| 0109c5f | feat(qualite) : contrôles génériques dérivés du schéma (étape 7) |
+| (ce commit) | feat(gouvernance) : dictionnaire, lignage et licences générés (étape 8) |
 
 ## 2. Bronze (étape 2)
 
@@ -206,14 +207,30 @@ Journal § 6.7 (D-CONSO-110 à 112).
 - Essai d'application automatique, sur une base en mémoire : une table `fct_nouveau` non déclarée déclenche 5 échecs (grain, NULL, deux orphelines, année manquante).
 - `qualite.md` présente une synthèse par origine, puis une section par origine.
 
-## 8. Reste à faire
+## 8. Gouvernance (étape 8)
 
-- Étape 8 Gouvernance :
-  - dictionnaire généré ;
-  - propriétaires ;
-  - lignage ;
-  - licences ;
-  - mise à jour de `uml-super-bdd.md` et de `data/README.md`.
+Journal § 6.8 (D-CONSO-113 à 116). Fichiers générés dans `docs/gouvernance/` par `python -m scripts.gouvernance.documenter`, désormais étape `gouvernance` du pipeline.
+
+- **`dictionnaire.md`** : 29 tables, 288 colonnes.
+  - Par table : propriétaire, intendant, sensibilité, grain, producteur et tables lues.
+  - Par colonne : type réel, définition, unité, source et colonne d'origine, règle.
+  - L'origine est déduite automatiquement : tables Silver en amont × contrat Silver.
+  - Une colonne non documentée arrête le pipeline. Au premier passage, 4 colonnes l'étaient, puis 0.
+- **Entrées déclaratives :**
+  - `definitions.csv` (166 définitions) ;
+  - `responsabilites.csv` : par rôle de l'équipe, pas par personne. C'est une proposition à valider. Les indicateurs (`gold_indice_causalite`, `gold_evaluation_regles`) sont classés « interne (résultat non validé) ».
+- **`lignage.md`** : relevé dans le SQL exécuté (schéma Mermaid et table complète). Trois défauts corrigés :
+  - les tables temporaires coupaient le lignage (corrigé par `cadre.temp()`) ;
+  - une collision de nom `_src` entre consolidation et étoile rendait EFFIS « amont » de tout (corrigé en rattachant chaque temporaire à sa connexion) ;
+  - les préfixes `pont_` et `meta_` n'étaient pas détectés.
+  - Le lignage des tables d'indicateurs est désormais enregistré.
+- **`licences.md`** : licence, millésime, tables Silver et tables Gold dépendantes de chaque source intégrée. Les licences « à confirmer » du registre (ADMIN, EFFIS, FIRMS) sont reprises telles quelles.
+- **`uml-super-bdd.md`** : encart « Implémentation » (classe de conception → table construite, statut).
+- **`data/README.md`** : couches de l'entrepôt, documentation générée, registre qui fait foi.
+- Passage complet consolidation → gouvernance : 8 min 40, exit 0, 192 contrôles conformes, non-régression sans écart non expliqué.
+
+## 9. Reste à faire
+
 - Étape 9 Nouvelles sources :
   - contrat de module ;
   - règles d'évolution de schéma ;

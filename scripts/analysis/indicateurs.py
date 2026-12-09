@@ -32,6 +32,7 @@ import numpy as np
 from sklearn.linear_model import PoissonRegressor
 from sklearn.preprocessing import StandardScaler
 
+from scripts import meta
 from scripts.config import GOLD, RESULTATS, connect
 
 FAMILLES = {
@@ -269,6 +270,7 @@ def section_causalite(con):
         (str(codes[i]), str(d["num_dep"][cible][i]), float(mu_c[i]), float(indice[i]), int(classe[i]),
          float(sous["combustible"][i]), float(sous["routes_trafic"][i]), float(sous["tourisme_population"][i]),
          float(sous["malveillance"][i]), str(dom[i])) for i in range(len(codes))])
+    meta.lineage(con, "gold_indice_causalite", "gold", FRAME_SQL, "indicateurs")
     GOLD.mkdir(parents=True, exist_ok=True)
     con.sql(f"COPY gold_indice_causalite TO '{(GOLD / 'gold_indice_causalite').as_posix()}.parquet' (FORMAT parquet)")
 
@@ -358,6 +360,8 @@ def section_regles(con):
                fausses_alertes / nullif(commune_jours_declenches, 0) AS part_fausses_alertes
         FROM ({unions})
     """)
+    # classes hors échantillon : modèle entraîné sur les tables de FRAME_SQL
+    meta.lineage(con, "gold_evaluation_regles", "gold", "gold_commune_jour " + FRAME_SQL, "indicateurs")
     con.sql(f"COPY gold_evaluation_regles TO '{(GOLD / 'gold_evaluation_regles').as_posix()}.parquet' (FORMAT parquet)")
     rows = con.sql("""
         SELECT regle, num_dep, feux, coalesce(feux_couverts, 0), round(100 * rappel, 1),

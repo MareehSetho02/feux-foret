@@ -1,6 +1,6 @@
 # Non-régression des marts
 
-Généré par `python -m scripts.quality.non_regression comparer` le 09/12/2026 à 16:56. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.non_regression comparer` le 09/12/2026 à 17:18. Ne pas modifier à la main.
 
 Référence : `docs/resultats/reference/gold_databreak.json` (capturée le 2026-12-09T11:04:03). Empreinte = nombre de lignes, nuls et sommes par colonne, md5 de l'ensemble des lignes (flottants arrondis à 6 décimales).
 

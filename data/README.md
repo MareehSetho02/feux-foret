@@ -3,7 +3,7 @@
 Les données ne sont **pas versionnées** (voir `.gitignore`). Elles se reconstruisent toutes par le pipeline :
 
 ```bash
-python -m scripts.pipeline            # Bronze → Silver → Gold → qualité → indicateurs
+python -m scripts.pipeline            # Bronze → Silver → consolidation → étoile → marts → qualité → indicateurs → non-régression → gouvernance
 ```
 
 Le catalogue complet des sources du projet se trouve au § 1 de [`docs/sources/indicateurs-x-donnees.md`](../docs/sources/indicateurs-x-donnees.md).
@@ -15,10 +15,16 @@ Le catalogue complet des sources du projet se trouve au § 1 de [`docs/sources/i
 | `raw/<source>/<AAAAMMJJ-HHMM>/` | Bronze | Fichiers tels que téléchargés, jamais modifiés. Chaque fichier a son `<fichier>.manifest.json` (URL, paramètres, date, taille, `sha256`, licence). |
 | `raw/_registre.jsonl` | Bronze | Journal de tous les téléchargements, une ligne par fichier. |
 | `silver/*.parquet` | Silver | Une table propre par source (clés harmonisées). |
-| `gold/*.parquet` | Gold | Tables d'analyse et indicateurs. |
-| `warehouse/feux.duckdb` | Silver + Gold | Entrepôt DuckDB qui contient les mêmes tables, géométries comprises. |
+| `gold/*.parquet` | Gold | Marts `gold_*` (dérivés de l'étoile) et indicateurs. |
+| `warehouse/feux.duckdb` | Silver + consolidation + Gold | Entrepôt DuckDB : `silver_*`, `rejet_*`, `int_*` (consolidation), `dim_*` / `fct_*` / `pont_*` (étoile, voir `docs/modelisation/matrice_bus.md`), `gold_*` (marts), vues `v_*`, journaux `meta_*` (chargements, lignage, non-perte, types SCD). |
+
+## Documentation générée
+
+À chaque passage, le pipeline régénère [`docs/gouvernance/dictionnaire.md`](../docs/gouvernance/dictionnaire.md) (chaque colonne Gold : définition, unité, source et colonne d'origine, règle ; propriétaire, intendant et sensibilité de chaque table), [`lignage.md`](../docs/gouvernance/lignage.md) (tables lues, relevées dans le SQL exécuté) et [`licences.md`](../docs/gouvernance/licences.md) (licence de chaque source et tables qui en dépendent). Une colonne non documentée arrête le pipeline.
 
 ## Registre de provenance (Bronze)
+
+Le registre déclaratif [`config/sources.yaml`](../config/sources.yaml) fait foi (statut, licence, millésime, tables Silver de chaque source) ; le tableau ci-dessous décrit l'obtention des principaux fichiers.
 
 | Source (`raw/…`) | Jeu de données | Producteur | Obtention automatique | Remarques |
 | --- | --- | --- | --- | --- |

@@ -26,7 +26,7 @@ EFFIS au feu BDIFF qui l'a probablement produite.
 from __future__ import annotations
 
 from scripts import meta
-from scripts.consolidation.cadre import creer, valeur
+from scripts.consolidation.cadre import creer, temp, valeur
 from scripts.config import connect
 
 SEUIL_HAUT, SEUIL_BAS = 0.75, 0.50
@@ -36,8 +36,7 @@ POIDS = {"proximite": 0.40, "dates": 0.35, "surfaces": 0.25}
 
 
 def effis(con):
-    con.sql(f"""CREATE OR REPLACE TEMP TABLE _cand AS
-        SELECT e.id_effis, f.id_feu,
+    temp(con, "_cand", f"""SELECT e.id_effis, f.id_feu,
                CASE WHEN ST_Intersects(e.geom, c.contour) THEN 1.0 ELSE 0.5 END AS s_proximite,
                abs(datediff('day', f.date, CAST(e.debut_utc AS DATE))) AS ecart_j,
                CASE WHEN ecart_j = 0 THEN 1.0 WHEN ecart_j = 1 THEN 0.8
@@ -52,8 +51,7 @@ def effis(con):
         JOIN int_commune c ON c.code_insee = f.code_insee
                           AND ST_DWithin(e.geom, c.contour,
                                          {DISTANCE_M} + sqrt(coalesce(f.surface_m2, 0)))""")
-    con.sql(f"""CREATE OR REPLACE TEMP TABLE _cand2 AS
-        SELECT *, round({POIDS['proximite']} * s_proximite + {POIDS['dates']} * s_dates
+    temp(con, "_cand2", f"""SELECT *, round({POIDS['proximite']} * s_proximite + {POIDS['dates']} * s_dates
                         + {POIDS['surfaces']} * s_surfaces, 4) AS score
         FROM _cand""")
     # Affectation un pour un par score décroissant (glouton, déterministe).
