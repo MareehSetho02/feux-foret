@@ -1,0 +1,926 @@
+# Registre déclaratif unique des sources de l'entrepôt feux-foret.
+#
+# Une entrée par source du catalogue (docs/sources/indicateurs-x-donnees.md § 1.1 et 1.2),
+# plus les référentiels propres à l'entrepôt (périmètre « entrepôt »).
+# Le pipeline boucle sur ce fichier : aucune source n'est appelée en dur.
+#
+# Champs :
+#   code            identifiant du catalogue (majuscules) ; le module silver est
+#                   scripts/transform/sources/<code en minuscules>.py
+#   statut          intégrée | à ingérer | référence documentaire | écartée
+#   motif           pourquoi ce statut (obligatoire hors « intégrée »)
+#   perimetre       défi | HD (hors défi) | entrepôt (référentiel technique)
+#   indicateurs     indicateurs de l'arbre de KPI servis (codes Pn.m), ou jointure
+#   tables_silver   tables produites par le module silver (contrat : correspondance_colonnes.csv)
+#   depend_de       sources dont les tables silver doivent exister avant
+#   millesime       édition(s) chargée(s) ; un nouveau millésime s'ajoute, il n'écrase pas
+#   bronze          procédure d'obtention :
+#                     dossier   : sous-dossier de data/raw
+#                     fichiers  : [{url, fichier, params, decompresser, membres, annees, departements}]
+#                                 {annee} et {dep} sont remplacés si annees / departements est donné
+#                     wfs       : {url, couche, bbox, srs, page} (pagination automatique)
+#                     fonction  : module:fonction pour une procédure non générique
+#                     env       : variables d'environnement requises (.env) ; absentes → pas de téléchargement
+#
+# Emprise : départements 33, 40, 47 ; marge de 2 km pour les couches spatiales
+# (carreaux DFCI de bordure complets). bbox Lambert 93 (EPSG:2154), calculée le
+# 09/12/2026 sur les contours communaux 2026 + 2 km, arrondie au km.
+emprise:
+  departements: ["33", "40", "47"]
+  marge_m: 2000
+  bbox_l93: [331000, 6272000, 550000, 6510000]
+  saison_mois: [6, 7, 8, 9]
+  annees: [2006, 2025]
+
+sources:
+  # =========================================================== 1.1 Sources du défi
+  - code: BDIFF
+    libelle: Base de données sur les incendies de forêt en France
+    producteur: Ministère de l'Agriculture, IGN
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P1.1, P1.2, P2.6, P3.4, P4.9]
+    licence: "Conditions BDIFF : citer la source et la date d'extraction"
+    format: CSV (export du portail, séparateur ;, 3 lignes de métadonnées)
+    grain_natif: 1 feu de forêt localisé à la commune
+    cle_jointure: Code INSEE + Date de première alerte
+    projection: aucune (commune)
+    frequence_maj: annuelle (année N publiée en N+1)
+    fraicheur: 2006 à 2025
+    millesime: export 2006-2025
+    tables_silver: [silver_feu]
+    depend_de: [COG]
+    bronze:
+      dossier: bdiff
+      fonction: scripts.extract.speciaux:bdiff
+
+  - code: ISDIS
+    libelle: Interventions réalisées par les services d'incendie et de secours
+    producteur: Ministère de l'Intérieur (DGSCGC)
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P5.2, P5.6]
+    licence: Licence Ouverte / Open Licence (fr-lo)
+    format: CSV, un fichier par an
+    grain_natif: département × année
+    cle_jointure: Numéro (département) + Année
+    projection: aucune (département)
+    frequence_maj: annuelle
+    fraicheur: 2008 à 2024
+    millesime: 2008-2024
+    tables_silver: [silver_intervention_sdis]
+    bronze:
+      dossier: isdis
+      fichiers:
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20201021-114500/interventions2008.csv", fichier: interventions2008.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20201021-114254/interventions2009.csv", fichier: interventions2009.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20170509-110128/interventions2010.csv", fichier: interventions2010.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20170509-110050/interventions2011.csv", fichier: interventions2011.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/2f16ac32-c806-4d64-89f3-825d3b2b07b8/20160120-182435/interventions.csv", fichier: interventions2012.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20150120-112936/interventions.csv", fichier: interventions2013.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20151112-114639/interventions2014.csv", fichier: interventions2014.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20170509-105407/interventions2015.csv", fichier: interventions2015.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20180112-143830/interventions2016.csv", fichier: interventions2016.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20181221-100637/interventions2017.csv", fichier: interventions2017.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20200407-114847/interventions2018.csv", fichier: interventions2018.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20201021-115017/interventions2019.csv", fichier: interventions2019.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20220110-100617/interventions2020.csv", fichier: interventions2020.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20230309-084757/interventions2021.csv", fichier: interventions2021.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20240403-145437/interventions2022.csv", fichier: interventions2022.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20250804-085406/interventions2023.csv", fichier: interventions2023.csv}
+        - {url: "https://static.data.gouv.fr/resources/interventions-realisees-par-les-services-d-incendie-et-de-secours/20260702-094350/interventions2024.csv", fichier: interventions2024.csv}
+
+  - code: FIRMS
+    libelle: "NASA FIRMS : points chauds détectés par satellite (MODIS, VIIRS)"
+    producteur: NASA
+    perimetre: défi
+    statut: à ingérer
+    motif: "Compte requis : l'API FIRMS demande une clé MAP_KEY (variable FIRMS_MAP_KEY, vide pour l'instant)."
+    indicateurs: [P1.1]
+    licence: "NASA : données libres, citation demandée (à confirmer sur la page FIRMS)"
+    format: CSV (API area)
+    grain_natif: 1 détection (point de 375 m à 1 km)
+    cle_jointure: latitude, longitude + acq_date (UTC)
+    projection: WGS84 (EPSG:4326)
+    frequence_maj: quotidienne
+    fraicheur: 2000 (MODIS), 2012 (VIIRS) à aujourd'hui
+    tables_silver: [silver_detection_firms]
+    bronze:
+      dossier: firms
+      fonction: scripts.extract.speciaux:firms
+      env: [FIRMS_MAP_KEY]
+
+  - code: EFFIS
+    libelle: "EFFIS : surfaces brûlées cartographiées (couche modis.ba.poly)"
+    producteur: Commission européenne (JRC)
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P1.1, P3.2]
+    licence: "Réutilisation avec mention « © European Union, EFFIS » (politique de réutilisation de la Commission) : à confirmer sur la page Data & services"
+    format: Shapefile zippé (WFS, sortie SHAPEZIP)
+    grain_natif: 1 surface brûlée cartographiée (≈ 30 ha et plus)
+    cle_jointure: géométrie + FIREDATE
+    projection: WGS84 (EPSG:4326)
+    frequence_maj: continue (instantané à la date de téléchargement)
+    fraicheur: 2000 à aujourd'hui
+    millesime: instantané du téléchargement
+    tables_silver: [silver_surface_brulee_effis]
+    depend_de: [ADMIN]
+    bronze:
+      dossier: effis
+      fichiers:
+        - url: "https://maps.effis.emergency.copernicus.eu/effis?service=WFS&request=getfeature&typename=ms:modis.ba.poly&version=1.1.0&outputformat=SHAPEZIP"
+          fichier: effis_modis_ba_poly.zip
+          decompresser: true
+
+  - code: EWDS
+    libelle: "Indices de danger feu historiques Copernicus EMS (cems-fire-historical-v1)"
+    producteur: Copernicus (ECMWF)
+    perimetre: défi
+    statut: à ingérer
+    motif: "Compte requis : l'API EWDS (cdsapi) demande une clé (variables EWDS_API_URL, EWDS_API_KEY, vides pour l'instant)."
+    indicateurs: [P3.1]
+    licence: CC-BY 4.0 (catalogue)
+    format: NetCDF
+    grain_natif: grille 0,25° × jour
+    cle_jointure: latitude, longitude + date
+    projection: WGS84 (EPSG:4326)
+    frequence_maj: quotidienne
+    fraicheur: 1940 à aujourd'hui
+    tables_silver: [silver_meteo_ewds]
+    bronze:
+      dossier: ewds
+      fonction: scripts.extract.speciaux:ewds
+      env: [EWDS_API_URL, EWDS_API_KEY]
+
+  - code: MDF
+    libelle: "Météo des forêts : archives quotidiennes"
+    producteur: Météo-France
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P1.3, P3.1]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: CSV.gz (schéma variable selon l'année)
+    grain_natif: département × jour d'émission × échéance (J1, J2)
+    cle_jointure: num_dep + date (+1 jour pour J1, +2 pour J2)
+    projection: aucune (département)
+    frequence_maj: quotidienne en saison
+    fraicheur: saisons 2024, 2025, 2026
+    millesime: 2024-2026
+    tables_silver: [silver_niveau_mdf]
+    bronze:
+      dossier: mdf
+      procedure: "Suivi en direct : API DonneesPubliquesMeteoForets (python3 scripts/extract/meteo_forets_api.py, clé MF_API_KEY)"
+      fichiers:
+        - {url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/BULLETIN/MDF/mdf_{annee}.csv.gz", fichier: "mdf_{annee}.csv.gz", annees: [2024, 2026]}
+
+  - code: AROME
+    libelle: Paquets AROME 0,01°
+    producteur: Météo-France
+    perimetre: défi
+    statut: écartée
+    motif: "Prévisions sans archive : aucun historique pour caler un seuil. À reconsidérer pour le calcul opérationnel de 2027."
+    indicateurs: []
+    licence: Licence Ouverte 2.0 (à vérifier, API data.gouv indisponible)
+    format: GRIB2
+    grain_natif: maille 1,3 km × heure
+    cle_jointure: latitude, longitude + heure
+    projection: WGS84
+    frequence_maj: plusieurs fois par jour
+    fraicheur: prévisions récentes
+
+  - code: ARPEGE
+    libelle: Paquets ARPEGE 0,1°
+    producteur: Météo-France
+    perimetre: défi
+    statut: écartée
+    motif: "Prévisions sans archive, maille de 11 km : aucun historique pour caler un seuil."
+    indicateurs: []
+    licence: Licence Ouverte 2.0 (à vérifier, API data.gouv indisponible)
+    format: GRIB2
+    grain_natif: maille 11 km × heure
+    cle_jointure: latitude, longitude + heure
+    projection: WGS84
+    frequence_maj: plusieurs fois par jour
+    fraicheur: prévisions récentes
+
+  - code: ERA5
+    libelle: Réanalyse ERA5 (Copernicus Climate Data Store)
+    producteur: Copernicus (ECMWF)
+    perimetre: défi
+    statut: écartée
+    motif: "Aucun indicateur servi : pas de variable de foudre dans « ERA5 single levels » ; le FWI dérivé d'ERA5 est déjà publié par EWDS."
+    indicateurs: []
+    licence: Licence Copernicus (compte requis)
+    format: NetCDF, GRIB
+    grain_natif: maille 0,25° × heure
+    cle_jointure: latitude, longitude + heure
+    projection: WGS84
+    frequence_maj: quotidienne
+    fraicheur: 1940 à aujourd'hui
+
+  - code: SIM2
+    libelle: "Données changement climatique – SIM quotidienne (réanalyse Safran-Isba)"
+    producteur: Météo-France
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P1.3, P3.1]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: CSV.gz, un fichier par an, séparateur ;
+    grain_natif: maille 8 km × jour
+    cle_jointure: LAMBX, LAMBY (Lambert II étendu, hm) + DATE (AAAAMMJJ)
+    projection: Lambert II étendu (EPSG:27572), coordonnées en hectomètres
+    frequence_maj: quotidienne (fichier de l'année en cours mis à jour)
+    fraicheur: 1958 à aujourd'hui ; chargé 2006 à 2026
+    millesime: 2006-2026
+    tables_silver: [silver_maille_sim2, silver_meteo_sim2]
+    depend_de: [ADMIN]
+    bronze:
+      dossier: sim2
+      fichiers:
+        - {url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/REF_CC/SIM/QUOT_SIM2_{annee}.csv.gz", fichier: "QUOT_SIM2_{annee}.csv.gz", annees: [2006, 2026]}
+
+  - code: SNSDIS
+    libelle: Statistiques nationales des SDIS (rapports annuels)
+    producteur: DGSCGC
+    perimetre: défi
+    statut: référence documentaire
+    motif: "Rapports PDF : chiffres (budget, effectifs) à reporter à la main comme paramètres, pas de table exploitable."
+    indicateurs: [P5.5]
+    licence: à vérifier (publication officielle)
+    format: PDF
+    grain_natif: SDIS × année
+    cle_jointure: département + année
+    projection: aucune
+    frequence_maj: annuelle
+    fraicheur: éditions 2014 à 2025
+
+  - code: PYRO
+    libelle: Images de départs de feux, SDIS 2024 (Pyronear)
+    producteur: Pyronear
+    perimetre: défi
+    statut: écartée
+    motif: "Aucune géolocalisation exploitable (images annotées) ; P2.1 écarté."
+    indicateurs: []
+    licence: Licence Ouverte 2.0
+    format: images annotées
+    grain_natif: 1 image
+    cle_jointure: aucune
+    projection: aucune
+    frequence_maj: ponctuelle
+    fraicheur: "2024"
+
+  - code: DOC
+    libelle: Stratégie nationale DFCI ; PPFCI et PDPFCI ; PPRIF
+    producteur: Ministère de l'Agriculture, préfectures
+    perimetre: défi
+    statut: référence documentaire
+    motif: "Documents (doctrine, seuils prévus) : règles à saisir à la main, sans géolocalisation ni série."
+    indicateurs: [P1.3, P2.4]
+    licence: documents publics
+    format: PDF, arrêtés
+    grain_natif: document
+    cle_jointure: aucune
+    projection: aucune
+    frequence_maj: révisions ponctuelles
+    fraicheur: version en vigueur
+
+  - code: BDTOPO
+    libelle: BD TOPO v3 (tronçons de route)
+    producteur: IGN
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P4.1, P4.5, P5.1, P5.3, P5.4]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab, IGN)
+    format: GPKG (archives 7z par département)
+    grain_natif: objet vectoriel (tronçon de route)
+    cle_jointure: géométrie ; insee_commune_gauche / _droite
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: trimestrielle
+    fraicheur: édition du 15/09/2026
+    millesime: "2026-09-15"
+    tables_silver: [silver_route]
+    bronze:
+      dossier: bdtopo
+      fichiers:
+        - url: "https://data.geopf.fr/telechargement/download/BDTOPO/BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D0{dep}_2026-09-15/BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D0{dep}_2026-09-15.7z"
+          fichier: "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D0{dep}_2026-09-15.7z"
+          departements: true
+          decompresser: true
+          membres: [".gpkg"]
+
+  - code: BDORTHO
+    libelle: BD ORTHO
+    producteur: IGN
+    perimetre: défi
+    statut: écartée
+    motif: "Aucun indicateur servi : orthophotographie (pixel de 20 cm) sans traitement d'image prévu."
+    indicateurs: []
+    licence: Licence Ouverte 2.0
+    format: JPEG2000
+    grain_natif: pixel 20 cm
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: tous les 3 ans environ
+    fraicheur: millésimes successifs
+
+  - code: LIDAR
+    libelle: MNS LiDAR HD
+    producteur: IGN
+    perimetre: défi
+    statut: à ingérer
+    motif: "Volume : dalles de 50 cm sur trois départements ; à agréger hors pipeline (hauteur de végétation par carreau) avant ingestion."
+    indicateurs: [P3.2, P3.3]
+    licence: Licence Ouverte 2.0
+    format: GeoTIFF
+    grain_natif: pixel 50 cm
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: acquisitions successives
+    fraicheur: 2021 à aujourd'hui
+
+  - code: FORPUB
+    libelle: Forêts publiques (diffusion publique)
+    producteur: ONF
+    perimetre: défi
+    statut: à ingérer
+    motif: "Non prioritaire aujourd'hui (P3.2, P4.3 en complément) ; WFS ONF disponible."
+    indicateurs: [P3.2, P4.3]
+    licence: Licence Ouverte 2.0
+    format: WFS
+    grain_natif: forêt ou parcelle publique
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: non précisée
+    fraicheur: état actuel
+
+  - code: BDFORET
+    libelle: BD Forêt V2 (formations végétales)
+    producteur: IGN
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P1.1, P3.2, P4.1]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab, IGN)
+    format: SHP (archives 7z par département)
+    grain_natif: polygone d'au moins 0,5 ha
+    cle_jointure: géométrie
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: irrégulière
+    fraicheur: "33 : 10/05/2017 ; 40 et 47 : 01/10/2018 (antérieures aux feux de 2022)"
+    millesime: "33 : 2017 ; 40, 47 : 2018"
+    tables_silver: [silver_foret]
+    bronze:
+      dossier: bdforet
+      fichiers:
+        - {url: "https://data.geopf.fr/telechargement/download/BDFORET/BDFORET_2-0__SHP_LAMB93_D033_2017-05-10/BDFORET_2-0__SHP_LAMB93_D033_2017-05-10.7z", fichier: BDFORET_2-0__SHP_LAMB93_D033_2017-05-10.7z, decompresser: true, membres: [FORMATION_VEGETALE]}
+        - {url: "https://data.geopf.fr/telechargement/download/BDFORET/BDFORET_2-0__SHP_LAMB93_D040_2018-10-01/BDFORET_2-0__SHP_LAMB93_D040_2018-10-01.7z", fichier: BDFORET_2-0__SHP_LAMB93_D040_2018-10-01.7z, decompresser: true, membres: [FORMATION_VEGETALE]}
+        - {url: "https://data.geopf.fr/telechargement/download/BDFORET/BDFORET_2-0__SHP_LAMB93_D047_2018-10-01/BDFORET_2-0__SHP_LAMB93_D047_2018-10-01.7z", fichier: BDFORET_2-0__SHP_LAMB93_D047_2018-10-01.7z, decompresser: true, membres: [FORMATION_VEGETALE]}
+
+  - code: CLC
+    libelle: Corine Land Cover 2018
+    producteur: SDES, Copernicus
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P3.2]
+    licence: Licence Ouverte / Open Licence (fr-lo)
+    format: GeoJSON (WFS Géoplateforme LANDCOVER.CLC18_FR, emprise + 2 km)
+    grain_natif: polygone d'au moins 25 ha
+    cle_jointure: géométrie
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: tous les 6 ans
+    fraicheur: millésime 2018
+    millesime: "2018"
+    tables_silver: [silver_clc]
+    depend_de: [ADMIN]
+    bronze:
+      dossier: clc
+      procedure: "Pas de fichier national sans compte (Copernicus) et répertoire SDES fermé (403) : extraction WFS sur la bbox de l'emprise."
+      wfs:
+        url: "https://data.geopf.fr/wfs/ows"
+        couche: "LANDCOVER.CLC18_FR:clc18_fr"
+        srs: "EPSG:2154"
+        page: 5000
+        fichier: clc18_emprise
+
+  - code: RPG
+    libelle: Registre parcellaire graphique
+    producteur: IGN, ASP
+    perimetre: défi
+    statut: écartée
+    motif: "P4.6 écarté : les causes « travaux » ne font que 3,4 % des feux d'été en Gironde."
+    indicateurs: []
+    licence: Licence Ouverte 2.0
+    format: GPKG, SHP
+    grain_natif: parcelle × année
+    cle_jointure: géométrie + année
+    projection: Lambert 93
+    frequence_maj: annuelle
+    fraicheur: 2007 à aujourd'hui
+
+  - code: RESBIO
+    libelle: Réserves biologiques
+    producteur: ONF
+    perimetre: défi
+    statut: écartée
+    motif: "Aucun indicateur servi ; licence non précisée sur data.gouv."
+    indicateurs: []
+    licence: non précisée (notspecified)
+    format: WFS
+    grain_natif: réserve
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: trimestrielle
+    fraicheur: état actuel
+
+  - code: ARTIF
+    libelle: Artificialisation des sols (Mon diagnostic artificialisation)
+    producteur: Cerema
+    perimetre: défi
+    statut: à ingérer
+    motif: "Non prioritaire aujourd'hui (P4.1 en complément de la BD TOPO et des OLD)."
+    indicateurs: [P4.1]
+    licence: Licence Ouverte 2.0
+    format: CSV, GPKG
+    grain_natif: commune × période
+    cle_jointure: code INSEE
+    projection: aucune (commune)
+    frequence_maj: biennale
+    fraicheur: 2009 à 2023 (fichiers fonciers)
+
+  - code: ONFNAT
+    libelle: Données naturalistes de l'ONF
+    producteur: ONF
+    perimetre: défi
+    statut: écartée
+    motif: "Aucun indicateur servi."
+    indicateurs: []
+    licence: Licence Ouverte 2.0
+    format: CSV, WFS
+    grain_natif: observation
+    cle_jointure: géométrie
+    projection: variable
+    frequence_maj: annuelle
+    fraicheur: variable
+
+  - code: OCSGE
+    libelle: OCS GE (occupation du sol à grande échelle), version 2.0
+    producteur: IGN
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P3.2, P4.1]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab, IGN)
+    format: GPKG (archives 7z par département et millésime)
+    grain_natif: polygone (couverture × usage)
+    cle_jointure: géométrie
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: triennale
+    fraicheur: "33 et 40 : 2018, 2021, 2024 ; 47 : 2017, 2021, 2024 (premier et dernier millésimes chargés)"
+    millesime: "2017-2018 et 2024"
+    tables_silver: [silver_ocsge]
+    depend_de: [ADMIN]
+    bronze:
+      dossier: ocsge
+      fichiers:
+        - {url: "https://data.geopf.fr/telechargement/download/OCSGE/OCS-GE_2-0__GPKG_LAMB93_D033_2018-01-01/OCS-GE_2-0__GPKG_LAMB93_D033_2018-01-01.7z", fichier: OCS-GE_2-0__GPKG_LAMB93_D033_2018-01-01.7z, decompresser: true, membres: [".gpkg"]}
+        - {url: "https://data.geopf.fr/telechargement/download/OCSGE/OCS-GE_2-0__GPKG_LAMB93_D033_2024-01-01/OCS-GE_2-0__GPKG_LAMB93_D033_2024-01-01.7z", fichier: OCS-GE_2-0__GPKG_LAMB93_D033_2024-01-01.7z, decompresser: true, membres: [".gpkg"]}
+        - {url: "https://data.geopf.fr/telechargement/download/OCSGE/OCS-GE_2-0__GPKG_LAMB93_D040_2018-01-01/OCS-GE_2-0__GPKG_LAMB93_D040_2018-01-01.7z", fichier: OCS-GE_2-0__GPKG_LAMB93_D040_2018-01-01.7z, decompresser: true, membres: [".gpkg"]}
+        - {url: "https://data.geopf.fr/telechargement/download/OCSGE/OCS-GE_2-0__GPKG_LAMB93_D040_2024-01-01/OCS-GE_2-0__GPKG_LAMB93_D040_2024-01-01.7z", fichier: OCS-GE_2-0__GPKG_LAMB93_D040_2024-01-01.7z, decompresser: true, membres: [".gpkg"]}
+        - {url: "https://data.geopf.fr/telechargement/download/OCSGE/OCS-GE_2-0__GPKG_LAMB93_D047_2017-01-01/OCS-GE_2-0__GPKG_LAMB93_D047_2017-01-01.7z", fichier: OCS-GE_2-0__GPKG_LAMB93_D047_2017-01-01.7z, decompresser: true, membres: [".gpkg"]}
+        - {url: "https://data.geopf.fr/telechargement/download/OCSGE/OCS-GE_2-0__GPKG_LAMB93_D047_2024-01-01/OCS-GE_2-0__GPKG_LAMB93_D047_2024-01-01.7z", fichier: OCS-GE_2-0__GPKG_LAMB93_D047_2024-01-01.7z, decompresser: true, membres: [".gpkg"]}
+
+  - code: DFCI
+    libelle: Carroyage DFCI 2 km
+    producteur: IGN, DFCI
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P5.3, P5.4, cartographie au carreau]
+    licence: Licence Ouverte / Open Licence (fr-lo)
+    format: SHP (archive 7z, France)
+    grain_natif: carreau de 2 km × 2 km
+    cle_jointure: identifiant à 6 caractères (ex. KD42F7)
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: stable
+    fraicheur: publication du 07/06/2016
+    millesime: "2016"
+    tables_silver: [silver_carreau_dfci]
+    depend_de: [ADMIN]
+    bronze:
+      dossier: dfci
+      fichiers:
+        - {url: "https://static.data.gouv.fr/resources/carroyage-dfci-france-2-km/20160607-104129/CARRO_DFCI_2x2_L93.7z", fichier: CARRO_DFCI_2x2_L93.7z, decompresser: true}
+
+  - code: PRS
+    libelle: Points de rencontre des secours et couverture téléphonique
+    producteur: ONF
+    perimetre: défi
+    statut: à ingérer
+    motif: "Non prioritaire aujourd'hui (P5.1) ; licence non précisée sur data.gouv, à confirmer avant ingestion."
+    indicateurs: [P5.1]
+    licence: non précisée (notspecified)
+    format: WFS
+    grain_natif: point
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: non précisée
+    fraicheur: état actuel
+
+  - code: ADMIN
+    libelle: ADMIN EXPRESS COG (communes, départements), édition 2026
+    producteur: IGN
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [jointure communale, contours]
+    licence: Licence Ouverte 2.0 (IGN ; API data.gouv indisponible le 09/12/2026, à confirmer)
+    format: GPKG (archive 7z, France métropolitaine)
+    grain_natif: commune ; département
+    cle_jointure: code INSEE ; numéro de département
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: annuelle (COG au 1er janvier)
+    fraicheur: COG 2026
+    millesime: "2026"
+    tables_silver: [silver_admin_commune, silver_admin_departement, silver_emprise]
+    bronze:
+      dossier: admin
+      fichiers:
+        - {url: "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG/ADMIN-EXPRESS-COG_4-0__GPKG_LAMB93_FXX_2026-01-01/ADMIN-EXPRESS-COG_4-0__GPKG_LAMB93_FXX_2026-01-01.7z", fichier: ADMIN-EXPRESS-COG_4-0__GPKG_LAMB93_FXX_2026-01-01.7z, decompresser: true, membres: [".gpkg"]}
+
+  - code: GEOFLA
+    libelle: GEOFLA (limites administratives anciennes)
+    producteur: IGN
+    perimetre: défi
+    statut: écartée
+    motif: "Remplacée par ADMIN EXPRESS COG (contours) et la table de passage du COG (historique des codes) ; dernière édition 2016."
+    indicateurs: []
+    licence: Licence Ouverte (fr-lo)
+    format: SHP
+    grain_natif: commune
+    cle_jointure: code INSEE
+    projection: Lambert 93
+    frequence_maj: arrêtée
+    fraicheur: 1997 à 2016
+
+  - code: OSM
+    libelle: OpenStreetMap France métropolitaine
+    producteur: OpenStreetMap
+    perimetre: défi
+    statut: à ingérer
+    motif: "Volume (PBF national de plusieurs Go) et licence ODbL à partage à l'identique : extrait régional et décision de licence de l'entrepôt à prendre avant ingestion."
+    indicateurs: [P4.3, P4.5, P5.1, P5.3, P5.4]
+    licence: ODbL (odc-odbl)
+    format: PBF
+    grain_natif: objet (nœud, chemin) avec tags
+    cle_jointure: géométrie
+    projection: WGS84
+    frequence_maj: continue
+    fraicheur: état actuel
+
+  - code: EGM
+    libelle: EuroGlobalMap 1/1 000 000
+    producteur: EuroGeographics
+    perimetre: défi
+    statut: écartée
+    motif: "Aucun indicateur servi : échelle 1/1 000 000 trop grossière."
+    indicateurs: []
+    licence: à vérifier (API data.gouv indisponible)
+    format: SHP
+    grain_natif: objet à petite échelle
+    cle_jointure: géométrie
+    projection: ETRS89
+    frequence_maj: annuelle
+    fraicheur: annuelle
+
+  - code: S1
+    libelle: Copernicus Sentinel-1A (radar)
+    producteur: ESA, Copernicus
+    perimetre: défi
+    statut: écartée
+    motif: "Traitement d'images radar trop lourd pour l'apport attendu (coupes, P4.6 écarté)."
+    indicateurs: []
+    licence: Licence Ouverte (fr-lo)
+    format: SAFE, GeoTIFF
+    grain_natif: pixel 10 m × passage
+    cle_jointure: géométrie + date
+    projection: WGS84
+    frequence_maj: 6 à 12 jours
+    fraicheur: 2014 à aujourd'hui
+
+  - code: TMJA
+    libelle: Trafic moyen journalier annuel du réseau routier national
+    producteur: Ministère de la Transition écologique
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P4.5]
+    licence: Licence Ouverte / Open Licence (fr-lo)
+    format: SHP (zip)
+    grain_natif: section de route nationale × année
+    cle_jointure: route + prD/prF ; géométrie
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: annuelle
+    fraicheur: millésimes 2019 et 2024
+    millesime: "2019, 2024"
+    tables_silver: [silver_tmja]
+    bronze:
+      dossier: tmja
+      fichiers:
+        - {url: "https://static.data.gouv.fr/resources/trafic-moyen-journalier-annuel-sur-le-reseau-routier-national/20250818-100425/tmja-rrnc-2024-shp.zip", fichier: tmja-rrnc-2024-shp.zip, decompresser: true}
+        - {url: "https://static.data.gouv.fr/resources/trafic-moyen-journalier-annuel-sur-le-reseau-routier-national/20211222-170254/tmja2019-shp.zip", fichier: tmja2019-shp.zip, decompresser: true}
+
+  - code: R500
+    libelle: ROUTE 500
+    producteur: IGN
+    perimetre: défi
+    statut: écartée
+    motif: "Doublon simplifié de la BD TOPO (réseau principal seulement)."
+    indicateurs: []
+    licence: à vérifier (API data.gouv indisponible)
+    format: SHP
+    grain_natif: tronçon du réseau principal
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: arrêtée
+    fraicheur: dernier millésime
+
+  - code: OLD
+    libelle: "Obligations légales de débroussaillement : zonage informatif (version allégée)"
+    producteur: IGN, ministère de l'Agriculture
+    perimetre: défi
+    statut: intégrée
+    indicateurs: [P4.1]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab, IGN)
+    format: GPKG (archive 7z, France)
+    grain_natif: zone soumise aux OLD (massif + tampon de 200 m)
+    cle_jointure: géométrie ; numéro de département
+    projection: Lambert 93 (EPSG:2154)
+    frequence_maj: irrégulière
+    fraicheur: édition du 01/03/2026
+    millesime: "2026-03-01"
+    tables_silver: [silver_zone_old]
+    depend_de: [ADMIN]
+    bronze:
+      dossier: old
+      fichiers:
+        - {url: "https://data.geopf.fr/telechargement/download/DEBROUSSAILLEMENT/DEBROUSSAILLEMENT_1-0_LIGHT_GPKG_RGF93LAMB93_FXX_2026-03-01/DEBROUSSAILLEMENT_1-0_LIGHT_GPKG_RGF93LAMB93_FXX_2026-03-01.7z", fichier: DEBROUSSAILLEMENT_1-0_LIGHT_GPKG_RGF93LAMB93_FXX_2026-03-01.7z, decompresser: true, membres: [".gpkg"]}
+
+  - code: GASPAR
+    libelle: Base GASPAR (risques et procédures par commune)
+    producteur: Ministère de la Transition écologique
+    perimetre: défi
+    statut: écartée
+    motif: "Aucun indicateur servi (P4.7 fusionné dans P4.1) ; grain communal redondant avec les OLD et la BD Forêt."
+    indicateurs: []
+    licence: Licence Ouverte (fr-lo)
+    format: CSV
+    grain_natif: commune × risque ou procédure
+    cle_jointure: code INSEE
+    projection: aucune
+    frequence_maj: quotidienne
+    fraicheur: mise à jour continue
+
+  - code: FEST
+    libelle: Liste des festivals en France
+    producteur: Ministère de la Culture
+    perimetre: défi
+    statut: écartée
+    motif: "Référence 2019 sans dates exactes de déroulement : inutilisable au grain jour."
+    indicateurs: []
+    licence: Licence Ouverte 2.0
+    format: CSV, GPKG
+    grain_natif: 1 festival
+    cle_jointure: code INSEE ; géocodage xy
+    projection: WGS84
+    frequence_maj: irrégulière
+    fraicheur: référence 2019
+
+  # ========================================================= 1.2 Sources hors défi
+  - code: BDALTI
+    libelle: BD ALTI 25 m (MNT)
+    producteur: IGN
+    perimetre: HD
+    statut: à ingérer
+    motif: "Non prioritaire aujourd'hui (P3.3, poids attendu faible dans les Landes de Gascogne) ; raster à agréger par carreau."
+    indicateurs: [P3.2, P3.3]
+    licence: Licence Ouverte 2.0 (IGN)
+    format: ASC, GeoTIFF
+    grain_natif: pixel 25 m
+    cle_jointure: géométrie
+    projection: Lambert 93
+    frequence_maj: stable
+    fraicheur: stable
+
+  - code: FILO
+    libelle: Filosofi, données carroyées à 200 m
+    producteur: INSEE
+    perimetre: HD
+    statut: à ingérer
+    motif: "Non prioritaire aujourd'hui : la population communale vient de geo.api et du RP ; Filosofi garde son rang 3 dans la règle de survivance de la population."
+    indicateurs: [P4.2]
+    licence: Licence Ouverte 2.0 (INSEE)
+    format: CSV, GPKG
+    grain_natif: carreau de 200 m
+    cle_jointure: identifiant de carreau ; géométrie
+    projection: Lambert 93
+    frequence_maj: millésimes 2015, 2017, 2019
+    fraicheur: "2019"
+
+  - code: TOUR
+    libelle: Capacité des communes en hébergement touristique
+    producteur: INSEE
+    perimetre: HD
+    statut: intégrée
+    indicateurs: [P4.2]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: CSV (SDMX)
+    grain_natif: commune × année
+    cle_jointure: code INSEE (géographie 2025)
+    projection: aucune (commune)
+    frequence_maj: annuelle
+    fraicheur: millésime 2025
+    millesime: "2025"
+    tables_silver: [silver_tourisme]
+    depend_de: [COG]
+    bronze:
+      dossier: tourisme
+      fichiers:
+        - {url: "https://www.insee.fr/fr/statistiques/fichier/2021703/DS_TOUR_CAP_CSV_2025_geo25.zip", fichier: DS_TOUR_CAP_CSV_2025_geo25.zip, decompresser: true}
+
+  - code: RP
+    libelle: "Recensement de la population : population et logements (comparateur de territoires)"
+    producteur: INSEE
+    perimetre: HD
+    statut: intégrée
+    indicateurs: [P4.2]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: Parquet
+    grain_natif: commune × année
+    cle_jointure: code INSEE
+    projection: aucune (commune)
+    frequence_maj: annuelle
+    fraicheur: millésime 2023
+    millesime: "2023"
+    tables_silver: [silver_logement]
+    bronze:
+      dossier: logement
+      fichiers:
+        - {url: "https://www.insee.fr/fr/statistiques/fichier/2521169/comparateur.parquet", fichier: comparateur.parquet}
+
+  - code: BALANCES
+    libelle: Balances comptables des établissements publics locaux
+    producteur: DGFiP
+    perimetre: HD
+    statut: à ingérer
+    motif: "Paramètre budgétaire (P5.5) sans lien avec le grain du seuil ; à charger quand l'analyse de coût sera lancée."
+    indicateurs: [P2.3, P5.5]
+    licence: Licence Ouverte 2.0
+    format: CSV
+    grain_natif: établissement × compte × exercice
+    cle_jointure: SIREN du SDIS + exercice
+    projection: aucune
+    frequence_maj: annuelle
+    fraicheur: 2010 à aujourd'hui
+
+  - code: CARBU
+    libelle: Prix des carburants en France
+    producteur: Ministère de l'Économie
+    perimetre: HD
+    statut: écartée
+    motif: "Aucun lien avec le seuil : grain station × relevé ; une hypothèse de prix suffit comme paramètre de coût (P2.3)."
+    indicateurs: []
+    licence: à vérifier (API data.gouv sans licence renvoyée)
+    format: XML, CSV
+    grain_natif: station × relevé
+    cle_jointure: code postal ; coordonnées
+    projection: WGS84
+    frequence_maj: continue
+    fraicheur: historique annuel
+
+  - code: SPV
+    libelle: Barèmes de l'indemnité horaire des sapeurs-pompiers volontaires
+    producteur: Légifrance (arrêté ministériel)
+    perimetre: HD
+    statut: référence documentaire
+    motif: "Texte réglementaire : barème à reporter comme paramètre de coût (P2.3), sans géolocalisation ni série."
+    indicateurs: [P2.3]
+    licence: texte officiel (réutilisation libre)
+    format: texte
+    grain_natif: grade × date d'effet
+    cle_jointure: grade
+    projection: aucune
+    frequence_maj: révisions successives
+    fraicheur: révisions successives
+
+  - code: SUFOSAT
+    libelle: Suivi des coupes rases par Sentinel-1
+    producteur: Recherche publique (CESBIO, GlobEO)
+    perimetre: HD
+    statut: écartée
+    motif: "Aucune diffusion publique des cartes ; article sous licence CC BY-NC-ND."
+    indicateurs: []
+    licence: CC BY-NC-ND (article), données non diffusées
+    format: raster ou vecteur
+    grain_natif: pixel ou polygone × date
+    cle_jointure: géométrie + date
+    projection: variable
+    frequence_maj: plus d'une fois par mois
+    fraicheur: 2018 à aujourd'hui (à vérifier)
+
+  - code: BLITZ
+    libelle: Blitzortung (impacts de foudre)
+    producteur: Blitzortung.org
+    perimetre: HD
+    statut: écartée
+    motif: "Licence incompatible : données brutes réservées aux participants, usage pour l'analyse de risque et l'alerte exclu."
+    indicateurs: []
+    licence: conditions d'usage restrictives
+    format: archives réservées
+    grain_natif: 1 impact (point, heure)
+    cle_jointure: latitude, longitude + heure
+    projection: WGS84
+    frequence_maj: continue
+    fraicheur: archives réservées
+
+  - code: COG
+    libelle: "Code officiel géographique : table de passage 2003-2026 et mouvements des communes"
+    producteur: INSEE
+    perimetre: HD
+    statut: intégrée
+    indicateurs: [jointure communale, historisation]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: XLSX (zip) ; CSV
+    grain_natif: code commune ayant existé depuis 2003 ; mouvement de commune
+    cle_jointure: code INSEE
+    projection: aucune
+    frequence_maj: annuelle
+    fraicheur: géographie au 01/01/2026
+    millesime: "2026"
+    tables_silver: [silver_passage_commune, silver_evenement_commune, silver_mouvement_commune]
+    bronze:
+      dossier: cog
+      fichiers:
+        - {url: "https://www.insee.fr/fr/statistiques/fichier/7671867/table_passage_geo2003_geo2026.zip", fichier: table_passage_geo2003_geo2026.zip, decompresser: true}
+        - {url: "https://www.insee.fr/fr/statistiques/fichier/8740222/v_mvt_commune_2026.csv", fichier: v_mvt_commune_2026.csv}
+
+  # ================================================ Référentiels propres à l'entrepôt
+  - code: GEOAPI
+    libelle: "API Découpage administratif (geo.api.gouv.fr) : communes 2026"
+    producteur: Etalab (ADMIN EXPRESS COG IGN, populations légales INSEE)
+    perimetre: entrepôt
+    statut: intégrée
+    indicateurs: [P4.2, jointure communale]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: JSON (un fichier par département)
+    grain_natif: commune
+    cle_jointure: code INSEE
+    projection: WGS84 (EPSG:4326)
+    frequence_maj: annuelle
+    fraicheur: COG 2026, population légale en vigueur
+    millesime: "2026"
+    tables_silver: [silver_commune]
+    bronze:
+      dossier: communes
+      fichiers:
+        - url: "https://geo.api.gouv.fr/communes"
+          fichier: "communes_{dep}.json"
+          departements: true
+          params: {codeDepartement: "{dep}", format: json, fields: "nom,code,codeDepartement,population,surface,centre,contour"}
+
+  - code: CALSCOL
+    libelle: Calendrier scolaire (vacances par zone)
+    producteur: Ministère de l'Éducation nationale
+    perimetre: entrepôt
+    statut: intégrée
+    indicateurs: [dim_date (vacances zone A)]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: CSV (export data.education.gouv.fr)
+    grain_natif: période de vacances × zone × population
+    cle_jointure: dates + zone
+    projection: aucune
+    frequence_maj: annuelle
+    fraicheur: années scolaires 2017-2018 et suivantes (zone A, Bordeaux)
+    millesime: export du téléchargement
+    tables_silver: [silver_vacances_scolaires]
+    bronze:
+      dossier: calendrier_scolaire
+      fichiers:
+        - url: "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/exports/csv"
+          fichier: fr-en-calendrier-scolaire.csv
+          params: {delimiter: ";"}
+
+  - code: FERIES
+    libelle: Jours fériés en France métropolitaine
+    producteur: Etalab
+    perimetre: entrepôt
+    statut: intégrée
+    indicateurs: [dim_date (jours fériés)]
+    licence: Licence Ouverte / Open Licence 2.0 (Etalab)
+    format: CSV
+    grain_natif: jour férié
+    cle_jointure: date
+    projection: aucune
+    frequence_maj: stable
+    fraicheur: 2006 à 2031
+    millesime: export du téléchargement
+    tables_silver: [silver_jour_ferie]
+    bronze:
+      dossier: feries
+      fichiers:
+        - {url: "https://etalab.github.io/jours-feries-france-data/csv/jours_feries_metropole.csv", fichier: jours_feries_metropole.csv}
