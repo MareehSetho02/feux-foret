@@ -32,7 +32,9 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 ## 5. Scripts
 
-Aucun pour l'instant. Le premier script se calque sur [`routes/scripts/trafic_feux.py`](../routes/scripts/trafic_feux.py) avec `donnees.facteurs("surface_foret_m2", "surface_commune_m2", …)`.
+| Script | Ce qu'il teste | Paramètres utiles |
+| --- | --- | --- |
+| [`scripts/combustible_feux.py`](scripts/combustible_feux.py) | Une part de combustible (forêt de l'édition BD Forêt) et feux par commune-saison, contrôle à taille comparable | `--mesure taux_boisement\|part_coniferes\|part_pin_maritime\|taux_lande\|part_sans_couvert`, `--sur-pied` (contrôle), `--deps`, `--classes` |
 
 ## 6. Analyses
 
