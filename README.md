@@ -85,10 +85,11 @@ Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une 
 | `scripts/transform/silver.py` | Silver | Une table propre par source : codes INSEE au COG 2026, Lambert 93, heure de Paris. |
 | `scripts/consolidation/run.py` | Consolidation | Territoire, répartition forêt et réseau par commune, carreaux, météo (IFM), rapprochement BDIFF ↔ EFFIS ; non-perte prouvée (`meta_non_perte`). |
 | `scripts/modele/etoile.py` | Gold (étoile) | Dimensions `dim_*`, faits `fct_*`, pont carreau × commune ; grains dans `docs/modelisation/matrice_bus.md`. |
-| `scripts/modele/marts.py` | Gold (marts) | Tables `gold_*` dérivées de l'étoile : commune, commune × saison, commune × jour. |
+| `scripts/modele/marts.py` | Gold (marts) | Tables `gold_*` dérivées de l'étoile : commune, commune × saison, commune × jour ; combustible daté par saison (`gold_commune_combustible_saison` : forêt sur pied au 1er juin, sans fuite du futur). |
 | `scripts/modele/vues.py` | Gold (vues) | Vues dénormalisées `v_feu`, `v_commune_jour`, `v_niveau_mdf` (faits + libellés), exportées en Parquet pour Power BI (`data/gold/vues/`), et fonction `filtrer()`. |
 | `scripts/quality/controles.py` | Qualité | Contrôles bloquants ou avertissements ; arrête le pipeline en cas d'échec. |
 | `scripts/quality/non_regression.py` | Qualité | Compare chaque table `gold_*` à l'empreinte de la base précédente ; tout écart doit figurer dans `docs/resultats/reference/ecarts_expliques.csv`. |
+| `scripts/quality/recette.py`, `scripts/quality/plan_branche.py` | Qualité | Recette (deux reconstructions identiques, chiffres de référence, combustible sans fuite du futur) ; contrôle du plan de la branche en tête du récapitulatif, à lancer après chaque commit. |
 | `scripts/analysis/indicateurs.py` | Analyse | Indicateur MDF, causes, indicateur de causalité, évaluation de règles de déclenchement. |
 
 ### Filtrer l'entrepôt

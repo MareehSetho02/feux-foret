@@ -111,7 +111,7 @@ num_dep,*,Numéro du département,2 caractères,
 num_version,*,Numéro de version de la commune,entier,1 pour la plus ancienne
 part_coniferes,*,Part des conifères dans la forêt,fraction 0-1,surface_coniferes_ha / surface_foret_ha
 part_fausses_alertes,*,Part des alertes sans feu,fraction 0-1,fausses_alertes / commune_jours_declenches
-part_sans_couvert,*,Part de forêt sans couvert,fraction 0-1,surface_sans_couvert_ha / surface_foret_ha
+part_sans_couvert,*,Part de forêt sans couvert,fraction 0-1,surface_sans_couvert_ha / surface_foret_ha (deux surfaces sur pied ; D-CONSO-123)
 pas_m,*,Pas de la grille,m,
 perimetre,*,Périmètre de la source dans le registre,texte,
 point_interieur,*,Point garanti à l'intérieur du contour,point Lambert 93 (EPSG:2154),ST_PointOnSurface
@@ -139,19 +139,19 @@ sswi_10j,*,Indice standardisé d'humidité des sols sur 10 jours,sans unité,SIM
 statut,*,Statut de la source dans le registre,intégrée / à ingérer / écartée / référence documentaire,
 statut_rapprochement,*,Résultat du rapprochement avec la BDIFF,texte,"rapproché, revue, distinct, sans candidat (D-CONSO-86)"
 surface_commune_ha,*,Surface de la commune,ha,aire du contour (D-CONSO-96)
-surface_coniferes_ha,*,Surface de forêt de conifères sur pied,ha,"BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123)"
+surface_coniferes_ha,*,Surface de forêt de conifères sur pied,ha,"BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible)"
 surface_contour_m2,*,Surface du contour EFFIS,m²,ST_Area
-surface_foret_ha,*,Surface boisée sur pied,ha,"BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123)"
+surface_foret_ha,*,Surface boisée sur pied,ha,"BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible)"
 surface_foret_edition_ha,*,Surface boisée de l'édition BD Forêt (avant soustraction des feux),ha,BD Forêt coupée par édition (D-CONSO-89)
-surface_foret_brulee_ha,*,Forêt brûlée depuis l'édition BD Forêt,ha,masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition (D-CONSO-123)
+surface_foret_brulee_ha,*,Forêt brûlée depuis l'édition BD Forêt,ha,masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition et antérieur au 1er juin de la saison (saison du score dans gold_commune_combustible ; D-CONSO-123)
 surface_foret_m2,fct_feu,Surface de forêt parcourue par le feu,m²,BDIFF « Surface forêt (m2) »
 surface_foret_m2,*,Surface boisée,m²,
 surface_lande_ha,*,Surface de lande,ha,BD Forêt coupée par édition
 surface_m2,fct_feu,Surface parcourue par le feu,m²,BDIFF « Surface parcourue (m2) »
 surface_m2,fct_detection_satellite,Surface brûlée du contour EFFIS,m²,EFFIS AREA_HA × 10 000
 surface_m2,*,Surface,m²,
-surface_pin_maritime_ha,*,Surface de pin maritime sur pied,ha,"BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123)"
-surface_sans_couvert_ha,*,Surface de forêt sans couvert (coupe ou incendie),ha,BD Forêt coupée par édition
+surface_pin_maritime_ha,*,Surface de pin maritime sur pied,ha,"BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible)"
+surface_sans_couvert_ha,*,Surface de forêt sans couvert (coupe ou incendie) non brûlée depuis l'édition,ha,BD Forêt coupée par édition moins le masque EFFIS (au 1er juin de la saison pour gold_commune_combustible_saison ; D-CONSO-123)
 swi,*,Indice d'humidité des sols,sans unité,SIM2 SWI
 t_moy_c,*,Température moyenne,°C,SIM2 T
 taux_boisement,*,Part de la commune couverte de forêt,fraction 0-1,surface_foret_ha / surface_commune_ha

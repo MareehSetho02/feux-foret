@@ -1,6 +1,6 @@
 # Lignage des tables
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 22:24. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
 
 ## Vue d'ensemble : étoile et marts
 
@@ -24,8 +24,9 @@ flowchart LR
     int_trafic_foret_commune_2019 --> fct_facteur_commune
     silver_commune --> fct_facteur_commune
     silver_logement --> fct_facteur_commune
-    silver_surface_brulee_effis --> fct_facteur_commune
     silver_tourisme --> fct_facteur_commune
+    fct_facteur_commune --> fct_facteur_commune_saison
+    int_foret_brulee_commune_saison_effis --> fct_facteur_commune_saison
     int_commune_version --> fct_feu
     silver_feu --> fct_feu
     silver_intervention_sdis --> fct_intervention_sdis
@@ -33,18 +34,20 @@ flowchart LR
     silver_meteo_sim2 --> fct_meteo_maille_jour
     silver_niveau_mdf --> fct_niveau_mdf
     fct_facteur_commune --> gold_commune_combustible
+    fct_facteur_commune --> gold_commune_combustible_saison
+    fct_facteur_commune_saison --> gold_commune_combustible_saison
     fct_commune_jour --> gold_commune_jour
     fct_feu --> gold_commune_jour
     fct_facteur_commune --> gold_commune_route
     fct_commune_saison --> gold_commune_saison
     fct_facteur_commune --> gold_commune_tourisme
-    gold_commune_combustible --> gold_evaluation_regles
+    gold_commune_combustible_saison --> gold_evaluation_regles
     gold_commune_jour --> gold_evaluation_regles
     gold_commune_route --> gold_evaluation_regles
     gold_commune_saison --> gold_evaluation_regles
     gold_commune_tourisme --> gold_evaluation_regles
     fct_feu --> gold_feu_cause
-    gold_commune_combustible --> gold_indice_causalite
+    gold_commune_combustible_saison --> gold_indice_causalite
     gold_commune_route --> gold_indice_causalite
     gold_commune_saison --> gold_indice_causalite
     gold_commune_tourisme --> gold_indice_causalite
@@ -67,26 +70,29 @@ flowchart LR
 | `fct_commune_jour` | gold | `etoile` | `dim_commune`, `dim_date`, `dim_departement`, `dim_source`, `fct_feu`, `fct_niveau_mdf`, `int_ifm_commune_jour`, `int_niveau_mdf_commune_jour` |
 | `fct_commune_saison` | gold | `etoile` | `dim_cause`, `dim_commune`, `dim_date`, `dim_source`, `fct_feu` |
 | `fct_detection_satellite` | gold | `etoile` | `dim_commune`, `dim_source`, `int_commune`, `int_detection_effis`, `silver_surface_brulee_effis` |
-| `fct_facteur_commune` | gold | `etoile` | `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_surface_brulee_effis`, `silver_tourisme` |
+| `fct_facteur_commune` | gold | `etoile` | `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_tourisme` |
+| `fct_facteur_commune_saison` | gold | `etoile` | `dim_commune`, `dim_facteur`, `dim_source`, `fct_facteur_commune`, `int_foret_brulee_commune_saison_effis` |
 | `fct_feu` | gold | `etoile` | `dim_cause`, `dim_departement`, `dim_source`, `int_commune_version`, `silver_feu` |
 | `fct_intervention_sdis` | gold | `etoile` | `dim_departement`, `dim_source`, `silver_intervention_sdis` |
 | `fct_meteo_maille_jour` | gold | `etoile` | `dim_maille_meteo`, `dim_source`, `int_ifm_maille_jour`, `silver_meteo_sim2` |
 | `fct_niveau_mdf` | gold | `etoile` | `dim_departement`, `dim_source`, `silver_niveau_mdf` |
 | `gold_commune_combustible` | gold | `marts` | `dim_commune`, `dim_facteur`, `fct_facteur_commune` |
+| `gold_commune_combustible_saison` | gold | `marts` | `dim_commune`, `dim_facteur`, `fct_facteur_commune`, `fct_facteur_commune_saison` |
 | `gold_commune_jour` | gold | `marts` | `dim_commune`, `dim_date`, `fct_commune_jour`, `fct_feu` |
 | `gold_commune_route` | gold | `marts` | `dim_commune`, `dim_facteur`, `fct_facteur_commune` |
 | `gold_commune_saison` | gold | `marts` | `dim_commune`, `fct_commune_saison` |
 | `gold_commune_tourisme` | gold | `marts` | `dim_commune`, `dim_facteur`, `fct_facteur_commune` |
-| `gold_evaluation_regles` | gold | `indicateurs` | `gold_commune_combustible`, `gold_commune_jour`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme` |
+| `gold_evaluation_regles` | gold | `indicateurs` | `gold_commune_combustible_saison`, `gold_commune_jour`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme` |
 | `gold_feu_cause` | gold | `marts` | `dim_cause`, `dim_commune`, `dim_date`, `dim_departement`, `fct_feu` |
-| `gold_indice_causalite` | gold | `indicateurs` | `gold_commune_combustible`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme` |
+| `gold_indice_causalite` | gold | `indicateurs` | `gold_commune_combustible_saison`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme` |
 | `gold_mdf_jour` | gold | `marts` | `dim_date`, `dim_departement`, `fct_niveau_mdf` |
 | `int_carreau_commune` | int | `carreau` | `int_commune`, `int_foret_commune`, `silver_carreau_dfci` |
 | `int_commune` | int | `territoire` | `silver_admin_commune`, `silver_commune`, `silver_logement` |
 | `int_commune_maille` | int | `meteo` | `int_commune`, `int_foret_commune`, `silver_maille_sim2` |
 | `int_commune_version` | int | `territoire` | `silver_evenement_commune`, `silver_passage_commune` |
 | `int_detection_effis` | int | `rapprochement` | `int_rapprochement_feu_effis`, `silver_surface_brulee_effis` |
-| `int_foret_brulee_commune_effis` | int | `foret` | `int_commune`, `int_foret_brulee_morceau_effis`, `silver_foret` |
+| `int_foret_brulee_commune_effis` | int | `foret` | `int_commune`, `int_foret_brulee_commune_saison_effis` |
+| `int_foret_brulee_commune_saison_effis` | int | `foret` | `int_foret_brulee_morceau_effis`, `silver_foret` |
 | `int_foret_brulee_morceau_effis` | int | `foret` | `int_commune`, `silver_foret`, `silver_surface_brulee_effis` |
 | `int_foret_commune` | int | `foret` | `int_commune`, `silver_foret` |
 | `int_foret_commune_bdforet` | int | `foret` | `int_commune`, `int_foret_commune`, `silver_foret` |

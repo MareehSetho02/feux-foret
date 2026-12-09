@@ -1,6 +1,6 @@
 # Rapport de contrôle qualité
 
-Généré par `python -m scripts.quality.controles` le 09/12/2026 à 19:43. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.controles` le 09/12/2026 à 22:23. Ne pas modifier à la main.
 
 Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant arrête le pipeline.
 
@@ -9,7 +9,7 @@ Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/co
 | Origine | Contrôles | Conformes | Avertissements | Échecs bloquants | Non exécutés |
 | --- | --: | --: | --: | --: | --: |
 | déclaré | 30 | 30 | 0 | 0 | 0 |
-| générique | 161 | 161 | 0 | 0 | 0 |
+| générique | 178 | 178 | 0 | 0 | 0 |
 | actualité | 17 | 15 | 2 | 0 | 0 |
 
 ## Contrôles déclarés
@@ -130,6 +130,21 @@ Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/co
 | `fct_facteur_commune` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
 | `fct_facteur_commune` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
 | `fct_facteur_commune` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Unicité | Grain (commune_sk, facteur_sk, date_debut_saison_sk) unique | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Complétude | Grille complète (commune_sk × facteur_sk × date_debut_saison_sk) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Complétude | `commune_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Cohérence | Intégrité référentielle `commune_sk` → `dim_commune` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Exactitude | Part de `commune_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Complétude | `facteur_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Cohérence | Intégrité référentielle `facteur_sk` → `dim_facteur` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Exactitude | Part de `facteur_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Complétude | `date_debut_saison_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Cohérence | Intégrité référentielle `date_debut_saison_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Exactitude | Part de `date_debut_saison_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Actualité | Couverture `date_debut_saison_sk` : années sans ligne entre la première et la dernière | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Complétude | `source_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Cohérence | Intégrité référentielle `source_sk` → `dim_source` | 0 | `v == 0` | ✅ conforme |
+| `fct_facteur_commune_saison` | Exactitude | Part de `source_sk` = -1 (%) | 0.0 | `v <= 5.0` | ✅ conforme |
 | `fct_feu` | Unicité | Grain (id_feu) unique | 0 | `v == 0` | ✅ conforme |
 | `fct_feu` | Complétude | `date_sk` jamais NULL (-1 si inconnu) | 0 | `v == 0` | ✅ conforme |
 | `fct_feu` | Cohérence | Intégrité référentielle `date_sk` → `dim_date` | 0 | `v == 0` | ✅ conforme |
@@ -201,6 +216,8 @@ Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/co
 | `meta_non_perte` | Cohérence | Non-perte : fct_commune_saison — feux de saison | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : fct_detection_satellite — contours EFFIS | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : fct_facteur_commune — commune × facteur | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_facteur_commune_saison — commune × facteur × saison | 0 | `v == 0` | ✅ conforme |
+| `meta_non_perte` | Cohérence | Non-perte : fct_facteur_commune_saison — écart à fct_facteur_commune (saison 2027, m²) | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : fct_feu — feux | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : fct_feu — surface (m²) | 0 | `v == 0` | ✅ conforme |
 | `meta_non_perte` | Cohérence | Non-perte : fct_meteo_maille_jour — maille-jours | 0 | `v == 0` | ✅ conforme |

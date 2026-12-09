@@ -6,7 +6,7 @@ Décisions : journal [§ 6.5 et 6.6](../cadrage/journal_de_decisions.md), D-CONS
 
 ## 1. Matrice
 
-✔ : le fait porte la clé de la dimension. Le fait `fct_facteur_commune` porte aussi un `millesime` (texte) ; le pont `pont_carreau_commune` relie deux dimensions et n'est pas un fait.
+✔ : le fait porte la clé de la dimension. Les faits `fct_facteur_commune` et `fct_facteur_commune_saison` portent aussi un `millesime` (texte ; pour le second, « forêt sur pied au 1er juin S ») ; le pont `pont_carreau_commune` relie deux dimensions et n'est pas un fait.
 
 | Fait ↓ / Dimension → | `dim_date` | `dim_commune` | `dim_departement` | `dim_cause` | `dim_carreau` | `dim_maille_meteo` | `dim_facteur` | `dim_source` |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -17,6 +17,7 @@ Décisions : journal [§ 6.5 et 6.6](../cadrage/journal_de_decisions.md), D-CONS
 | `fct_intervention_sdis` | ✔ (1er janvier) | | ✔ | | | | | ✔ |
 | `fct_facteur_commune` | | ✔ (territoire 2026) | | | | | ✔ | ✔ |
 | `fct_commune_saison` | ✔ (1er juin) | ✔ (territoire 2026) | | | | | | ✔ |
+| `fct_facteur_commune_saison` | ✔ (1er juin) | ✔ (territoire 2026) | | | | | ✔ | ✔ |
 | `fct_commune_jour` | ✔ | ✔ (territoire 2026) | | | | | | ✔ ×3 |
 | `pont_carreau_commune` | | ✔ (territoire 2026) | | | ✔ | | | ✔ |
 
@@ -31,8 +32,9 @@ Décisions : journal [§ 6.5 et 6.6](../cadrage/journal_de_decisions.md), D-CONS
 | `fct_meteo_maille_jour` | instantané périodique | Une ligne par maille SIM2 × jour. | 3 621 360 |
 | `fct_detection_satellite` | transaction | Une ligne par contour de feu EFFIS. | 129 |
 | `fct_intervention_sdis` | instantané périodique | Une ligne par département × année × nature d'intervention × catégorie de SDIS. | 2 649 |
-| `fct_facteur_commune` | instantané (état) | Une ligne par commune du territoire 2026 × facteur. | 20 060 |
+| `fct_facteur_commune` | instantané (état) | Une ligne par commune du territoire 2026 × facteur. | 24 780 |
 | `fct_commune_saison` | instantané périodique | Une ligne par commune du territoire 2026 × saison (2006 à 2026). | 24 780 |
+| `fct_facteur_commune_saison` | instantané périodique | Une ligne par commune du territoire 2026 × facteur combustible × saison (2006 à la saison du score  valeur au 1er juin ; D-CONSO-123). | 129 800 |
 | `fct_commune_jour` | instantané périodique | Une ligne par commune du territoire 2026 × jour de saison (juin à septembre). | 3 023 160 |
 | `pont_carreau_commune` | pont | Une ligne par intersection non vide d'un carreau DFCI avec une commune. | 14 604 |
 | `dim_date` | dimension | Une ligne par jour du calendrier 2006-2027. | 8 036 |

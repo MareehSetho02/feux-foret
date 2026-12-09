@@ -26,6 +26,7 @@ FACTEURS = """(
            max(f.valeur) FILTER (fa.code = 'surface_foret_brulee_m2')   AS surface_foret_brulee_m2,
            max(f.valeur) FILTER (fa.code = 'surface_coniferes_nette_m2') AS surface_coniferes_nette_m2,
            max(f.valeur) FILTER (fa.code = 'surface_pin_maritime_nette_m2') AS surface_pin_maritime_nette_m2,
+           max(f.valeur) FILTER (fa.code = 'surface_sans_couvert_nette_m2') AS surface_sans_couvert_nette_m2,
            max(f.valeur) FILTER (fa.code = 'surface_coniferes_m2')      AS surface_coniferes_m2,
            max(f.valeur) FILTER (fa.code = 'surface_pin_maritime_m2')   AS surface_pin_maritime_m2,
            max(f.valeur) FILTER (fa.code = 'surface_lande_m2')          AS surface_lande_m2,
@@ -78,7 +79,7 @@ def feu_cause(con):
 
 
 def commune_combustible(con):
-    # Forêt, conifères et pin maritime SUR PIED : nets de la forêt brûlée depuis l'édition
+    # Forêt, conifères, pin maritime et forêt sans couvert SUR PIED : nets de la forêt brûlée depuis l'édition
     # BD Forêt (masque EFFIS, D-CONSO-123). La surface de l'édition reste en
     # surface_foret_edition_ha, la part brûlée en surface_foret_brulee_ha.
     creer(con, "gold_commune_combustible", f"""
@@ -87,13 +88,39 @@ def commune_combustible(con):
                surface_coniferes_nette_m2 / 1e4 AS surface_coniferes_ha,
                surface_pin_maritime_nette_m2 / 1e4 AS surface_pin_maritime_ha,
                surface_lande_m2 / 1e4 AS surface_lande_ha,
-               surface_sans_couvert_m2 / 1e4 AS surface_sans_couvert_ha,
+               surface_sans_couvert_nette_m2 / 1e4 AS surface_sans_couvert_ha,
                surface_foret_nette_m2 / nullif(surface_commune_m2, 0) AS taux_boisement,
                surface_coniferes_nette_m2 / nullif(surface_foret_nette_m2, 0) AS part_coniferes,
-               surface_sans_couvert_m2 / nullif(surface_foret_nette_m2, 0) AS part_sans_couvert,
+               surface_sans_couvert_nette_m2 / nullif(surface_foret_nette_m2, 0) AS part_sans_couvert,
                surface_foret_m2 / 1e4 AS surface_foret_edition_ha,
                surface_foret_brulee_m2 / 1e4 AS surface_foret_brulee_ha
         FROM {FACTEURS}""", "marts", couche="gold")
+
+
+def commune_combustible_saison(con):
+    """Combustible daté par saison (D-CONSO-123) : forêt, conifères et pin maritime sur
+    pied au 1er juin de la saison (contours EFFIS antérieurs à cette date seulement).
+    La forêt sans couvert arboré, sous-ensemble de la forêt, est elle aussi nette du
+    masque ; les landes (hors masque, limité aux formations « Forêt… ») restent celles
+    de l'édition."""
+    creer(con, "gold_commune_combustible_saison", f"""
+        WITH s AS (SELECT c.code_insee, f.saison,
+                          max(f.valeur) FILTER (fa.code = 'surface_foret_nette_m2') AS foret,
+                          max(f.valeur) FILTER (fa.code = 'surface_coniferes_nette_m2') AS coniferes,
+                          max(f.valeur) FILTER (fa.code = 'surface_pin_maritime_nette_m2') AS pin,
+                          max(f.valeur) FILTER (fa.code = 'surface_foret_brulee_m2') AS brulee,
+                          max(f.valeur) FILTER (fa.code = 'surface_sans_couvert_nette_m2') AS sans_couvert
+                   FROM fct_facteur_commune_saison f JOIN dim_commune c USING (commune_sk)
+                   JOIN dim_facteur fa USING (facteur_sk) WHERE c.courante GROUP BY ALL)
+        SELECT s.code_insee, s.saison, s.foret / 1e4 AS surface_foret_ha,
+               s.coniferes / 1e4 AS surface_coniferes_ha, s.pin / 1e4 AS surface_pin_maritime_ha,
+               k.surface_lande_m2 / 1e4 AS surface_lande_ha,
+               s.sans_couvert / 1e4 AS surface_sans_couvert_ha,
+               s.foret / nullif(k.surface_commune_m2, 0) AS taux_boisement,
+               s.coniferes / nullif(s.foret, 0) AS part_coniferes,
+               s.sans_couvert / nullif(s.foret, 0) AS part_sans_couvert,
+               s.brulee / 1e4 AS surface_foret_brulee_ha
+        FROM s JOIN {FACTEURS} k USING (code_insee)""", "marts", couche="gold")
 
 
 def commune_route(con):
@@ -144,7 +171,7 @@ def commune_jour(con):
           "marts", couche="gold")
 
 
-MARTS = [mdf_jour, feu_cause, commune_combustible, commune_route, commune_tourisme, commune_saison,
+MARTS = [mdf_jour, feu_cause, commune_combustible, commune_combustible_saison, commune_route, commune_tourisme, commune_saison,
          commune_jour]
 
 

@@ -163,29 +163,56 @@ def foret_clc(con):
 def masque_effis(con):
     if not existe(con, "silver_surface_brulee_effis"):
         return
-    # Par polygone de forêt BD Forêt : union des contours EFFIS postérieurs à
-    # l'édition de son département (deux feux sur le même bois ne comptent qu'une
-    # fois), puis répartition par commune comme les autres candidats.
+    # Masque daté par saison (C8, version en vigueur à la date ; D-CONSO-123) : un contour
+    # EFFIS compte pour la saison S s'il est postérieur à l'édition BD Forêt de son
+    # département ET antérieur au 1er juin de S. Sa « saison d'effet » est donc la
+    # première saison dont le 1er juin le suit : année du contour s'il précède le
+    # 1er juin, année suivante sinon. Par polygone de forêt et par saison d'effet :
+    # union des contours de saison d'effet ≤ S (deux feux sur le même bois ne comptent
+    # qu'une fois), puis répartition par commune comme les autres candidats.
     repartir(con, "EFFIS", """
-        SELECT f.id_foret AS cle, f.num_dep,
-               ST_Intersection(f.geom, ST_Union_Agg(e.geom)) AS geom
-        FROM silver_foret f
-        JOIN silver_surface_brulee_effis e
-          ON ST_Intersects(f.geom, e.geom) AND CAST(e.debut_utc AS DATE) > f.date_edition
-        WHERE f.tfv ILIKE 'Forêt%'
-        GROUP BY f.id_foret, f.num_dep, f.geom""", "int_foret_brulee_morceau_effis")
-    # par essence aussi : la forêt brûlée est soustraite de la forêt, des conifères et
-    # du pin maritime sur pied (D-CONSO-123)
+        WITH e AS (SELECT geom, CAST(debut_utc AS DATE) AS d,
+                          CASE WHEN CAST(debut_utc AS DATE) < make_date(year(debut_utc), 6, 1)
+                               THEN year(debut_utc) ELSE year(debut_utc) + 1 END AS saison_effet
+                   FROM silver_surface_brulee_effis),
+        fe AS (SELECT f.id_foret, f.num_dep, f.geom AS fgeom, e.geom AS egeom, e.saison_effet
+               FROM silver_foret f JOIN e ON ST_Intersects(f.geom, e.geom) AND e.d > f.date_edition
+               WHERE f.tfv ILIKE 'Forêt%'),
+        b AS (SELECT DISTINCT id_foret, saison_effet FROM fe)
+        SELECT b.id_foret || '|' || b.saison_effet AS cle, b.id_foret, b.saison_effet,
+               any_value(fe.num_dep) AS num_dep,
+               ST_Intersection(any_value(fe.fgeom), ST_Union_Agg(fe.egeom)) AS geom
+        FROM b JOIN fe ON fe.id_foret = b.id_foret AND fe.saison_effet <= b.saison_effet
+        GROUP BY b.id_foret, b.saison_effet""", "int_foret_brulee_morceau_effis")
+    # Incrément de forêt brûlée par commune et saison d'effet (cumul du polygone à cette
+    # saison moins son cumul à la saison d'effet précédente) : additif, la forêt brûlée
+    # au 1er juin de S est la somme des incréments de saison d'effet ≤ S. Par essence
+    # aussi : forêt, conifères et pin maritime sur pied.
     conif = " OR ".join(f"f.essence ILIKE '{p}'" for p in CONIFERES)
+    creer(con, "int_foret_brulee_commune_saison_effis", f"""
+        WITH m AS (SELECT b.code_insee, b.id_foret, b.saison_effet, sum(ST_Area(b.geom)) AS m2
+                   FROM int_foret_brulee_morceau_effis b GROUP BY ALL),
+        d AS (SELECT code_insee, id_foret, saison_effet,
+                     m2 - coalesce(lag(m2) OVER (PARTITION BY code_insee, id_foret ORDER BY saison_effet), 0)
+                       AS dm2
+              FROM m)
+        SELECT d.code_insee, d.saison_effet, sum(d.dm2) AS surface_foret_brulee_m2,
+               coalesce(sum(d.dm2) FILTER ({conif}), 0) AS surface_coniferes_brulee_m2,
+               coalesce(sum(d.dm2) FILTER (f.essence ILIKE '%pin maritime%'), 0) AS surface_pin_maritime_brulee_m2,
+               coalesce(sum(d.dm2) FILTER (f.tfv ILIKE '%sans couvert%'), 0) AS surface_sans_couvert_brulee_m2
+        FROM d JOIN silver_foret f ON f.id_foret = d.id_foret
+        GROUP BY ALL""", "foret")
+    # Forêt brûlée depuis l'édition, tous contours connus (forêt sur pied « aujourd'hui »)
     creer(con, "int_foret_brulee_commune_effis", f"""
-        WITH agg AS (SELECT b.code_insee, sum(ST_Area(b.geom)) AS m2,
-                            sum(ST_Area(b.geom)) FILTER ({conif}) AS m2_coniferes,
-                            sum(ST_Area(b.geom)) FILTER (f.essence ILIKE '%pin maritime%') AS m2_pin
-                     FROM int_foret_brulee_morceau_effis b JOIN silver_foret f ON f.id_foret = b.cle
-                     GROUP BY 1)
+        WITH agg AS (SELECT code_insee, sum(surface_foret_brulee_m2) AS m2,
+                            sum(surface_coniferes_brulee_m2) AS m2_coniferes,
+                            sum(surface_pin_maritime_brulee_m2) AS m2_pin,
+                            sum(surface_sans_couvert_brulee_m2) AS m2_sans_couvert
+                     FROM int_foret_brulee_commune_saison_effis GROUP BY 1)
         SELECT c.code_insee, coalesce(a.m2, 0) AS surface_foret_brulee_m2,
                coalesce(a.m2_coniferes, 0) AS surface_coniferes_brulee_m2,
-               coalesce(a.m2_pin, 0) AS surface_pin_maritime_brulee_m2
+               coalesce(a.m2_pin, 0) AS surface_pin_maritime_brulee_m2,
+               coalesce(a.m2_sans_couvert, 0) AS surface_sans_couvert_brulee_m2
         FROM int_commune c LEFT JOIN agg a USING (code_insee)""", "foret")
 
 

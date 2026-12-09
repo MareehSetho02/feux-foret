@@ -1,8 +1,8 @@
 # Dictionnaire de données Gold
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 22:24 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
 
-32 tables, 348 colonnes. « Source et colonne » : colonne du fichier source, retrouvée par le contrat Silver dans les tables en amont ; « calculée » sinon.
+34 tables, 366 colonnes. « Source et colonne » : colonne du fichier source, retrouvée par le contrat Silver dans les tables en amont ; « calculée » sinon.
 
 ### `dim_carreau`
 
@@ -214,12 +214,29 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43 
 - Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
 - Sensibilité : publique (données ouvertes) (faits issus de sources ouvertes ; un feu est localisé à la commune sans donnée personnelle)
 - Grain : commune_sk, facteur_sk (grille)
-- Produite par : `etoile` ; lit : `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_surface_brulee_effis`, `silver_tourisme`
+- Produite par : `etoile` ; lit : `dim_commune`, `dim_facteur`, `dim_source`, `int_commune`, `int_foret_brulee_commune_effis`, `int_foret_commune_bdforet`, `int_foret_commune_clc`, `int_foret_commune_ocsge`, `int_old_commune`, `int_route_foret_commune`, `int_trafic_foret_commune_2019`, `silver_commune`, `silver_logement`, `silver_tourisme`
 
 | Colonne | Type | Définition | Unité | Source et colonne | Règle |
 | --- | --- | --- | --- | --- | --- |
 | `commune_sk` | BIGINT | Clé de substitution de la version de commune | identifiant | calculée (voir règle) | md5 du code INSEE et du début de validité ; -1 si inconnue |
 | `facteur_sk` | BIGINT | Clé de substitution du facteur | identifiant | calculée (voir règle) | md5 du code ; -1 si inconnu |
+| `source_sk` | BIGINT | Source de la ligne | identifiant | calculée (voir règle) | clé de dim_source ; -1 si inconnue |
+| `millesime` | VARCHAR | Édition de la donnée | texte | GEOAPI « (registre) » (silver_commune) ; BDFORET « (nom de l'archive) » (silver_foret) ; BDTOPO « (nom de l'archive) » (silver_route) | registre ou règle de survivance appliquée (D-CONSO-106) |
+| `valeur` | DOUBLE | Valeur du facteur pour la commune | unité de dim_facteur | calculée (voir règle) |  |
+
+### `fct_facteur_commune_saison`
+
+- Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
+- Sensibilité : publique (données ouvertes) (faits issus de sources ouvertes ; un feu est localisé à la commune sans donnée personnelle)
+- Grain : commune_sk, facteur_sk, date_debut_saison_sk (grille)
+- Produite par : `etoile` ; lit : `dim_commune`, `dim_facteur`, `dim_source`, `fct_facteur_commune`, `int_foret_brulee_commune_saison_effis`
+
+| Colonne | Type | Définition | Unité | Source et colonne | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `commune_sk` | BIGINT | Clé de substitution de la version de commune | identifiant | calculée (voir règle) | md5 du code INSEE et du début de validité ; -1 si inconnue |
+| `facteur_sk` | BIGINT | Clé de substitution du facteur | identifiant | calculée (voir règle) | md5 du code ; -1 si inconnu |
+| `date_debut_saison_sk` | INTEGER | Clé de date du 1er juin de la saison | AAAAMMJJ | calculée (voir règle) |  |
+| `saison` | BIGINT | Année de la saison (juin à septembre) | année | calculée (voir règle) |  |
 | `source_sk` | BIGINT | Source de la ligne | identifiant | calculée (voir règle) | clé de dim_source ; -1 si inconnue |
 | `millesime` | VARCHAR | Édition de la donnée | texte | GEOAPI « (registre) » (silver_commune) ; BDFORET « (nom de l'archive) » (silver_foret) ; BDTOPO « (nom de l'archive) » (silver_route) | registre ou règle de survivance appliquée (D-CONSO-106) |
 | `valeur` | DOUBLE | Valeur du facteur pour la commune | unité de dim_facteur | calculée (voir règle) |  |
@@ -320,16 +337,36 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43 
 | --- | --- | --- | --- | --- | --- |
 | `code_insee` | VARCHAR | Code INSEE de la commune (géographie 2026) | code INSEE | COG « CODGEO_2026 » (silver_passage_commune) ; GEOAPI « code » (silver_commune) ; TOUR « GEO » (silver_tourisme) |  |
 | `surface_commune_ha` | DOUBLE | Surface de la commune | ha | calculée (voir règle) | aire du contour (D-CONSO-96) |
-| `surface_foret_ha` | DOUBLE | Surface boisée sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123) |
-| `surface_coniferes_ha` | DOUBLE | Surface de forêt de conifères sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123) |
-| `surface_pin_maritime_ha` | DOUBLE | Surface de pin maritime sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123) |
+| `surface_foret_ha` | DOUBLE | Surface boisée sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible) |
+| `surface_coniferes_ha` | DOUBLE | Surface de forêt de conifères sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible) |
+| `surface_pin_maritime_ha` | DOUBLE | Surface de pin maritime sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible) |
 | `surface_lande_ha` | DOUBLE | Surface de lande | ha | calculée (voir règle) | BD Forêt coupée par édition |
-| `surface_sans_couvert_ha` | DOUBLE | Surface de forêt sans couvert (coupe ou incendie) | ha | calculée (voir règle) | BD Forêt coupée par édition |
+| `surface_sans_couvert_ha` | DOUBLE | Surface de forêt sans couvert (coupe ou incendie) non brûlée depuis l'édition | ha | calculée (voir règle) | BD Forêt coupée par édition moins le masque EFFIS (au 1er juin de la saison pour gold_commune_combustible_saison ; D-CONSO-123) |
 | `taux_boisement` | DOUBLE | Part de la commune couverte de forêt | fraction 0-1 | calculée (voir règle) | surface_foret_ha / surface_commune_ha |
 | `part_coniferes` | DOUBLE | Part des conifères dans la forêt | fraction 0-1 | calculée (voir règle) | surface_coniferes_ha / surface_foret_ha |
-| `part_sans_couvert` | DOUBLE | Part de forêt sans couvert | fraction 0-1 | calculée (voir règle) | surface_sans_couvert_ha / surface_foret_ha |
+| `part_sans_couvert` | DOUBLE | Part de forêt sans couvert | fraction 0-1 | calculée (voir règle) | surface_sans_couvert_ha / surface_foret_ha (deux surfaces sur pied ; D-CONSO-123) |
 | `surface_foret_edition_ha` | DOUBLE | Surface boisée de l'édition BD Forêt (avant soustraction des feux) | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89) |
-| `surface_foret_brulee_ha` | DOUBLE | Forêt brûlée depuis l'édition BD Forêt | ha | calculée (voir règle) | masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition (D-CONSO-123) |
+| `surface_foret_brulee_ha` | DOUBLE | Forêt brûlée depuis l'édition BD Forêt | ha | calculée (voir règle) | masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition et antérieur au 1er juin de la saison (saison du score dans gold_commune_combustible ; D-CONSO-123) |
+
+### `gold_commune_combustible_saison`
+
+- Propriétaire : Responsable pipeline et modèle ; intendant : Responsable qualité et conformité
+- Sensibilité : publique (données ouvertes) (marts dérivés de l'étoile)
+- Produite par : `marts` ; lit : `dim_commune`, `dim_facteur`, `fct_facteur_commune`, `fct_facteur_commune_saison`
+
+| Colonne | Type | Définition | Unité | Source et colonne | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `code_insee` | VARCHAR | Code INSEE de la commune (géographie 2026) | code INSEE | COG « CODGEO_2026 » (silver_passage_commune) ; GEOAPI « code » (silver_commune) ; TOUR « GEO » (silver_tourisme) |  |
+| `saison` | BIGINT | Année de la saison (juin à septembre) | année | calculée (voir règle) |  |
+| `surface_foret_ha` | DOUBLE | Surface boisée sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition (D-CONSO-89), moins la forêt brûlée depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible) |
+| `surface_coniferes_ha` | DOUBLE | Surface de forêt de conifères sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins les conifères brûlés depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible) |
+| `surface_pin_maritime_ha` | DOUBLE | Surface de pin maritime sur pied | ha | calculée (voir règle) | BD Forêt coupée par édition, moins le pin maritime brûlé depuis l'édition (masque EFFIS, D-CONSO-123 ; contours antérieurs au 1er juin de la saison dans gold_commune_combustible_saison, au 1er juin de la saison du score dans gold_commune_combustible) |
+| `surface_lande_ha` | DOUBLE | Surface de lande | ha | calculée (voir règle) | BD Forêt coupée par édition |
+| `surface_sans_couvert_ha` | DOUBLE | Surface de forêt sans couvert (coupe ou incendie) non brûlée depuis l'édition | ha | calculée (voir règle) | BD Forêt coupée par édition moins le masque EFFIS (au 1er juin de la saison pour gold_commune_combustible_saison ; D-CONSO-123) |
+| `taux_boisement` | DOUBLE | Part de la commune couverte de forêt | fraction 0-1 | calculée (voir règle) | surface_foret_ha / surface_commune_ha |
+| `part_coniferes` | DOUBLE | Part des conifères dans la forêt | fraction 0-1 | calculée (voir règle) | surface_coniferes_ha / surface_foret_ha |
+| `part_sans_couvert` | DOUBLE | Part de forêt sans couvert | fraction 0-1 | calculée (voir règle) | surface_sans_couvert_ha / surface_foret_ha (deux surfaces sur pied ; D-CONSO-123) |
+| `surface_foret_brulee_ha` | DOUBLE | Forêt brûlée depuis l'édition BD Forêt | ha | calculée (voir règle) | masque EFFIS : forêt BD Forêt incluse dans un contour EFFIS postérieur à l'édition et antérieur au 1er juin de la saison (saison du score dans gold_commune_combustible ; D-CONSO-123) |
 
 ### `gold_commune_jour`
 
@@ -409,7 +446,7 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43 
 
 - Propriétaire : Chef·fe de projet ; intendant : Responsable qualité et conformité
 - Sensibilité : interne (résultat non validé) (évaluation de règles d'alerte ; diffusion après validation avec le SDIS 33)
-- Produite par : `indicateurs` ; lit : `gold_commune_combustible`, `gold_commune_jour`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme`
+- Produite par : `indicateurs` ; lit : `gold_commune_combustible_saison`, `gold_commune_jour`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme`
 
 | Colonne | Type | Définition | Unité | Source et colonne | Règle |
 | --- | --- | --- | --- | --- | --- |
@@ -449,7 +486,7 @@ Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43 
 
 - Propriétaire : Chef·fe de projet ; intendant : Responsable qualité et conformité
 - Sensibilité : interne (résultat non validé) (indice issu d'un modèle ; sensible aux colinéarités (D-CONSO-98) ; diffusion après validation avec le SDIS 33)
-- Produite par : `indicateurs` ; lit : `gold_commune_combustible`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme`
+- Produite par : `indicateurs` ; lit : `gold_commune_combustible_saison`, `gold_commune_route`, `gold_commune_saison`, `gold_commune_tourisme`
 
 | Colonne | Type | Définition | Unité | Source et colonne | Règle |
 | --- | --- | --- | --- | --- | --- |

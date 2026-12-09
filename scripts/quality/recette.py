@@ -8,6 +8,11 @@
    jours par niveau J1 en Gironde sur la campagne de publication MDF (gold_mdf_jour) :
    2024 106/13/1, 2025 79/37/4, 2026 56/61/14.
 4. Tous les contrôles de non-perte conformes.
+5. Combustible daté sans fuite du futur (D-CONSO-123) : la forêt brûlée retenue pour la
+   saison S ne croît que d'une saison à l'autre, et seulement s'il existe un contour
+   EFFIS daté entre le 1er juin de S-1 et le 1er juin de S (contrôle temporel
+   indépendant du calcul géométrique) ; elle est nulle avant le premier contour.
+6. Plan de la branche en tête du récapitulatif, à jour du dernier commit (D-CONSO-126).
 
 Rapport : docs/resultats/recette.md. Usage : python -m scripts.quality.recette (≈ 25 min).
 """
@@ -19,6 +24,7 @@ import time
 
 from scripts import pipeline
 from scripts.config import RESULTATS, connect
+from scripts.quality import plan_branche
 from scripts.quality.non_regression import empreinte, identiques
 
 ETAPES = ["silver", "consolidation", "etoile", "marts", "qualite", "indicateurs", "non_regression",
@@ -46,6 +52,28 @@ def _etat():
     return {"comptes": comptes, "empreintes": empr, "feux": feux, "mdf": mdf, "non_perte": non_perte}
 
 
+def _sans_fuite() -> tuple[bool, str]:
+    """Forêt brûlée par saison (fct_facteur_commune_saison) confrontée aux dates des contours."""
+    con = connect()
+    brule = dict(con.sql("""SELECT f.saison, sum(f.valeur) FROM fct_facteur_commune_saison f
+        JOIN dim_facteur fa USING (facteur_sk) WHERE fa.code = 'surface_foret_brulee_m2'
+        GROUP BY 1 ORDER BY 1""").fetchall())
+    dates = [r[0] for r in con.sql(
+        "SELECT CAST(debut_utc AS DATE) FROM silver_surface_brulee_effis").fetchall()]
+    con.close()
+    defauts = []
+    for s_ in sorted(brule):
+        prec = brule.get(s_ - 1, 0.0)
+        nouveau = any(dt.date(s_ - 1, 6, 1) <= d < dt.date(s_, 6, 1) for d in dates)
+        if brule[s_] < prec - 1e-3:
+            defauts.append(f"{s_} décroît")
+        if brule[s_] > prec + 1e-3 and not nouveau:
+            defauts.append(f"{s_} croît sans contour antérieur à son 1er juin")
+    premiere = min((s_ for s_, v in brule.items() if v > 1e-3), default=None)
+    return not defauts, (f"saisons {min(brule)}-{max(brule)}, première forêt retirée en {premiere}"
+                         + (f" ; {', '.join(defauts)}" if defauts else ""))
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
     passages, etats = [], []
@@ -59,6 +87,8 @@ def main() -> int:
                           if t not in JOURNAUX and a["comptes"].get(t) != b["comptes"].get(t))
     journaux_ok = all(b["comptes"].get(t, 0) > a["comptes"].get(t, 0) for t in JOURNAUX)
     residus = sorted(t for t in b["comptes"] if t.startswith("_"))
+    fuite_ok, fuite_detail = _sans_fuite()
+    plan = plan_branche.verifier()
     diff_empr = sorted(t for t in a["empreintes"]
                        if t not in b["empreintes"] or not identiques(a["empreintes"][t], b["empreintes"][t]))
     verifs = [
@@ -78,6 +108,9 @@ def main() -> int:
          " ; ".join(f"{k} : {'/'.join(map(str, b['mdf'].get(k, ())))}" for k in REF_MDF)),
         ("Non-perte : tous les contrôles conformes", b["non_perte"][1] == 0,
          f"{b['non_perte'][0]} contrôles, {b['non_perte'][1]} en écart"),
+        ("Combustible daté sans fuite du futur", fuite_ok, fuite_detail),
+        ("Plan de la branche en tête du récapitulatif, à jour du dernier commit", not plan,
+         "; ".join(plan) or "conforme"),
     ]
     md = ["# Recette de la base consolidée", "",
           f"Générée par `python -m scripts.quality.recette` le {dt.datetime.now():%d/%m/%Y à %H:%M}. "

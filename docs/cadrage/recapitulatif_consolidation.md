@@ -2,7 +2,23 @@
 
 Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 9 terminée ; reste la recette.
+Dernière mise à jour : 2026-12-09, étape 10 bis (combustible daté par saison).
+
+## Plan de la branche
+
+Mis à jour dans chaque commit de la branche (D-CONSO-126). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit ; la recette l'exécute aussi.
+
+- **Étape en cours** : 10 bis, combustible daté par saison (D-CONSO-123 révisé), puis nouvelle recette.
+- **Dernier commit** : « fix(combustible): facteur daté par saison, sans fuite du futur » (commit précédent : 4f0f3a6).
+- **Étapes restantes** :
+  1. recette complète (deux reconstructions, 11 vérifications) et commit de son résultat ;
+  2. revue de la branche par l'utilisateur, puis `git push` / merge **sur son accord seulement** ;
+  3. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
+- **Points bloqués** :
+  - BDIFF 2026 non publiée (avertissement d'actualité : 346 j > 180) : la saison la plus extrême manque au modèle ; l'indice 2027 garde les antécédents 2021-2025 ;
+  - EWDS et FIRMS « à ingérer » (compte requis, variables dans `.env.example`) ;
+  - saisons antérieures à l'édition BD Forêt (2006-2016 en Gironde, 2006-2018 dans les Landes et le Lot-et-Garonne) : forêt d'une édition postérieure, aucune édition antérieure au registre (limite notée, D-CONSO-123) ;
+  - densité de routes calculée sur la forêt d'édition (`int_zone_foret_commune`), pas sur la forêt sur pied.
 
 ## 0. Cadre fixé
 
@@ -37,7 +53,9 @@ Réponses de l'utilisateur, à respecter :
 | 2faeab0 | feat(gouvernance) : dictionnaire, lignage et licences générés (étape 8) |
 | bd97b34 | feat(evolutivite) : guide d'ajout d'une source, test d'évolutivité (étape 9) |
 | 10fe80e | test(recette) : deux reconstructions complètes, base identique |
-| (ce commit) | feat(periodicite) : chargement par périodicité, forêt sur pied, vues de filtrage (étape 10) |
+| 6fa7a02 | feat(periodicite) : chargement par périodicité, forêt sur pied, vues de filtrage (étape 10) |
+| 4f0f3a6 | test(recette) : recette après l'étape 10, 9 vérifications conformes |
+| (ce commit) | fix(combustible) : facteur daté par saison, sans fuite du futur (étape 10 bis) |
 
 ## 2. Bronze (étape 2)
 
@@ -274,7 +292,20 @@ Journal § 6.10 (D-CONSO-120 à 125).
 - `python -m scripts.quality.recette` : **9 / 9 vérifications ✅**, code 0 (passages de 18,1 et 22,4 min).
 - 98 tables de même nombre de lignes ; `meta_chargement` en croissance (278 → 321) ; aucune table résiduelle ; 26 tables dim/fct/pont/gold d'empreinte identique ; 5 948 feux dont 3 555 en Gironde ; MDF Gironde inchangé ; 17 contrôles de non-perte conformes.
 
-## 13. Reste à faire
+## 13. Combustible daté par saison (étape 10 bis, D-CONSO-123 révisé, D-CONSO-126)
+
+- **Anachronisme corrigé** : le masque statique de l'étape 10 retirait les feux de 2026 dès les saisons 2011-2025 (fuite du futur). Désormais, forêt sur pied au 1er juin de S = BD Forêt − contours EFFIS postérieurs à l'édition et antérieurs au 1er juin de S ; score 2027 sur la forêt du 1er juin 2027.
+- **Code** : `foret.masque_effis` (union par polygone et par « saison d'effet », incréments additifs dans `int_foret_brulee_commune_saison_effis` ; `int_foret_brulee_commune_effis` = leur somme, 716,73 km², inchangé) ; `etoile.fct_facteur_commune_saison` (nouveau fait, commune × facteur × saison 2006-2027, 5 facteurs, 129 800 lignes, grain déclaré en grille, non-perte du nombre de lignes et cohérence nulle avec `fct_facteur_commune` à la saison du score) ; `marts.commune_combustible_saison` (`gold_commune_combustible_saison`, 25 960 lignes) ; `indicateurs.FRAME_SQL` joint ce mart sur la saison (la ligne non publiée lit la saison du score).
+- **Pourquoi un fait à part** : le grain de `fct_facteur_commune` (commune × facteur, grille complète) reste vrai pour ses 16 facteurs non datés ; une saison NULL aurait cassé le contrôle de grille.
+- **Forêt sur pied (km²)** : 12 629,68 de 2006 à 2019 ; 12 625,20 en 2020 ; 12 616,26 en 2022 ; 12 320,15 en 2023 (feux 2022) ; 12 319,46 en 2026 ; 11 912,95 en 2027 (feux 2026).
+- **Défaut de l'étape 10 trouvé et corrigé** : la forêt « sans couvert arboré » (sous-ensemble de la forêt) n'était pas retirée, d'où `part_sans_couvert` jusqu'à 21,7 (Saumos, forêt brûlée à 98,7 %). Premier essai du modèle daté : Saumos à 1 520 feux attendus (valeur hors du domaine appris). Facteur `surface_sans_couvert_nette_m2` ajouté (222,44 km² de forêt sans couvert brûlée) ; `part_sans_couvert` ≤ 1 (max 0,977).
+- **Effet** (édition brute → étape 10 → daté) : D² 0,326 → 0,325 → **0,327** ; top 20 % 79,0 → 78,4 → **79,0** ; référence 5 saisons 72,3 → 72,0 ; RR `l_surface_foret` 1,08 → 1,30 → 1,20 ; feux attendus 2027 172,90 → 172,85 → 169,96. Règles (vs étape 10) : Gironde classe ≥ 4 108 → 107, J1 ≥ 2 et classe ≥ 3 76 → 75, J1 ≥ 2 et classe ≥ 4 69 → 68, J1 ≥ 3 ou classe 5 58 → 59 ; Landes J1 ≥ 3 ou classe 5 37 → 38 ; Lot-et-Garonne classe ≥ 4 8 → 9, J1 ≥ 2 et classe ≥ 4 3 → 4, J1 ≥ 3 ou classe 5 5 → 4. Somme du rappel revenue à la référence.
+- **Documentation** : `ecarts_expliques.csv` (sans couvert, indice, règles, rappel), `definitions.csv` (forêt, conifères, pin, sans couvert, forêt brûlée : règle datée), `matrice_bus.md` (nouveau fait ; `fct_facteur_commune` 24 780 lignes), rapport `indicateurs.md` (méthode datée).
+- **Recette** : deux vérifications ajoutées : « combustible daté sans fuite du futur » (la forêt brûlée d'une saison ne croît que s'il existe un contour EFFIS entre le 1er juin de S-1 et celui de S ; contrôle temporel indépendant de la géométrie) et « plan de la branche à jour » (`scripts/quality/plan_branche.py`).
+- **Plan de la branche** : la section n'existait pas (le récapitulatif commençait par le cadre fixé) ; ajoutée en tête, avec son contrôle (D-CONSO-126).
+- **État avant recette** : 225 contrôles qualité, 223 conformes, 2 avertissements d'actualité, 0 échec ; non-régression sans écart non expliqué ; gouvernance 0 colonne non documentée.
+
+## 14. Reste à faire
 
 - Ré-extraction BDIFF dès publication de la saison 2026.
 - Aucun `git push` ni merge sans accord.

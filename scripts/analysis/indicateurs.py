@@ -76,9 +76,14 @@ SELECT s.code_insee, s.num_dep, s.saison, s.saison_non_publiee,
        ln(1 + coalesce(s.malveillance_10_saisons_prec, 0)) AS l_malveillance_10,
        (s.num_dep = '40')::INT AS dep_40, (s.num_dep = '47')::INT AS dep_47
 FROM gold_commune_saison s
-JOIN gold_commune_combustible k USING (code_insee)
-JOIN gold_commune_route r USING (code_insee)
-JOIN gold_commune_tourisme t USING (code_insee)
+-- combustible daté par saison (D-CONSO-123) : forêt sur pied au 1er juin de la saison,
+-- sans fuite du futur. La ligne de la saison en cours non publiée porte le score de la
+-- saison suivante : sa forêt est celle du 1er juin de cette saison du score.
+JOIN gold_commune_combustible_saison k
+  ON k.code_insee = s.code_insee
+ AND k.saison = CASE WHEN s.saison_non_publiee THEN s.saison + 1 ELSE s.saison END
+JOIN gold_commune_route r ON r.code_insee = s.code_insee
+JOIN gold_commune_tourisme t ON t.code_insee = s.code_insee
 WHERE s.saison >= 2011
 ORDER BY s.code_insee, s.saison
 """
@@ -323,7 +328,12 @@ def section_causalite(con):
         "**combustible** (P3.2, BD Forêt), **routes et trafic** (P4.5, BD TOPO et TMJA), "
         "**tourisme et population** (P4.2, INSEE : capacité touristique, taux de fonction touristique, population résidente) et **antécédents de malveillance** (P4.9, BDIFF). "
         f"Méthode : régression de Poisson sur commune × saison, apprentissage {TRAIN[0]}-{TRAIN[1]}, "
-        f"test {TEST_DEBUT}-{P["derniere"]}. Les effets fixes département (40, 47) servent de contrôle.",
+        f"test {TEST_DEBUT}-{P["derniere"]}. Les effets fixes département (40, 47) servent de contrôle. "
+        "Le combustible est daté par saison : forêt sur pied au 1er juin de la saison (BD Forêt "
+        "moins les contours EFFIS postérieurs à l'édition et antérieurs à cette date), et au "
+        f"1er juin {P['cible']} pour l'indice {P['cible']} (D-CONSO-123). Aucune saison ne voit "
+        "un feu postérieur à son début ; les saisons antérieures à l'édition BD Forêt de leur "
+        "département gardent la forêt de l'édition (limite notée au journal).",
         "> Il s'agit d'une **association statistique**, pas d'une preuve de causalité : une "
         "commune touristique a plus de feux, mais le modèle ne dit pas que le tourisme en est "
         "la cause. Le lien causal est éclairé par la matrice 3.3, qui confronte les facteurs "

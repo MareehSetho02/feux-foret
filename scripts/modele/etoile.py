@@ -275,6 +275,8 @@ FACTEURS_DEF = [
      "m²", "numérateur", "P3.2"),
     ("surface_pin_maritime_nette_m2", "Pin maritime sur pied : pin maritime − pin brûlé (masque EFFIS)",
      "m²", "numérateur", "P3.2"),
+    ("surface_sans_couvert_nette_m2", "Forêt sans couvert arboré non brûlée : sans couvert − sans couvert brûlé "
+     "(masque EFFIS ; sous-ensemble de la forêt)", "m²", "numérateur", "P3.2"),
     ("longueur_routes_foret_m", "Routes revêtues à moins de 50 m de la forêt", "m", "numérateur", "P4.5"),
     ("longueur_chemins_foret_m", "Chemins carrossables à moins de 50 m de la forêt", "m", "numérateur", "P4.5"),
     ("longueur_sentiers_foret_m", "Sentiers à moins de 50 m de la forêt", "m", "numérateur", "P4.5"),
@@ -320,19 +322,19 @@ def fct_facteur_commune(con):
         mill_expr = f"'{mill}'" if mill.isdigit() else f"{mill}::VARCHAR"
         parts.append(f"""SELECT code_insee, '{f}', {source_expr}, {mill_expr}, {col}::DOUBLE
                          FROM {table} WHERE code_insee IN (SELECT code_insee FROM int_commune)""")
-    # Forêt sur pied (D-CONSO-123) : la forêt brûlée du masque EFFIS (postérieure à
-    # l'édition BD Forêt) est soustraite quand la surface survivante vient de la BD Forêt ;
+    # Forêt sur pied au 1er juin de la saison du score (D-CONSO-123) : la forêt brûlée
+    # du masque EFFIS (tous les contours postérieurs à l'édition BD Forêt) est soustraite quand la surface survivante vient de la BD Forêt ;
     # une surface OCS GE ou CLC, d'une autre géométrie, est gardée telle quelle (source
     # tracée). Conifères et pin maritime (BD Forêt seule) : soustraction par essence.
     brule = "int_foret_brulee_commune_effis"
     if existe(con, brule):
-        mill = "'masque EFFIS ≤ ' || (SELECT max(year(debut_utc)) FROM silver_surface_brulee_effis)"
+        mill = f"'forêt sur pied au 1er juin {saison_score(con)}'"
         parts.append(f"""SELECT s.code_insee, 'surface_foret_nette_m2', s.surface_foret_m2_source, {mill},
                 CASE WHEN s.surface_foret_m2_source = 'BDFORET'
                      THEN greatest(s.surface_foret_m2 - b.surface_foret_brulee_m2, 0)
                      ELSE s.surface_foret_m2 END::DOUBLE
             FROM _surv s JOIN {brule} b USING (code_insee)""")
-        for f in ("coniferes", "pin_maritime"):
+        for f in ("coniferes", "pin_maritime", "sans_couvert"):
             parts.append(f"""SELECT k.code_insee, 'surface_{f}_nette_m2', 'BDFORET', {mill},
                     greatest(k.surface_{f}_m2 - b.surface_{f}_brulee_m2, 0)::DOUBLE
                 FROM int_foret_commune_bdforet k JOIN {brule} b USING (code_insee)
@@ -340,7 +342,7 @@ def fct_facteur_commune(con):
     else:   # pas de masque : la forêt sur pied est la forêt de l'édition
         parts.append("""SELECT code_insee, 'surface_foret_nette_m2', surface_foret_m2_source, NULL,
                                 surface_foret_m2::DOUBLE FROM _surv""")
-        for f in ("coniferes", "pin_maritime"):
+        for f in ("coniferes", "pin_maritime", "sans_couvert"):
             parts.append(f"""SELECT code_insee, 'surface_{f}_nette_m2', 'BDFORET', NULL,
                     surface_{f}_m2::DOUBLE FROM int_foret_commune_bdforet
                 WHERE code_insee IN (SELECT code_insee FROM int_commune)""")
@@ -399,6 +401,87 @@ def fct_commune_saison(con):
     meta.non_perte(con, "fct_commune_saison", "feux de saison",
                    valeur(con, "SELECT count(*) FROM fct_feu JOIN dim_date USING (date_sk) WHERE en_saison"),
                    valeur(con, "SELECT sum(nb_feux) FROM fct_commune_saison"), 0, tolerance=0)
+
+
+FACTEURS_SAISON = ["surface_foret_brulee_m2", "surface_foret_nette_m2", "surface_coniferes_nette_m2",
+                   "surface_pin_maritime_nette_m2", "surface_sans_couvert_nette_m2"]
+
+
+def saison_score(con) -> int:
+    """Saison du score : celle qui suit la dernière ligne de fct_commune_saison (saison
+    en cours non publiée), soit la dernière saison BDIFF + 2."""
+    return periode(con)[1] + 2
+
+
+def fct_facteur_commune_saison(con):
+    """Facteur combustible daté par saison (C8, version en vigueur à la date ; D-CONSO-123) :
+    une commune 2026 × un facteur × une saison S, valeur au 1er juin de S. Forêt sur pied
+    au 1er juin de S = forêt de l'édition BD Forêt − forêt couverte par les contours EFFIS
+    postérieurs à l'édition et antérieurs au 1er juin de S. Saisons : de la première saison
+    à la saison du score (aucune fuite du futur : une saison d'apprentissage ou de test ne
+    voit que les feux déjà connus à son 1er juin). Même règle de source que
+    fct_facteur_commune : soustraction quand la forêt survivante vient de la BD Forêt."""
+    a0, s1 = periode(con)[0], saison_score(con)
+    brule = "int_foret_brulee_commune_saison_effis"
+    if existe(con, brule):
+        cumul = f"""SELECT g.code_insee, g.saison,
+                           coalesce(sum(b.surface_foret_brulee_m2), 0) AS foret,
+                           coalesce(sum(b.surface_coniferes_brulee_m2), 0) AS coniferes,
+                           coalesce(sum(b.surface_pin_maritime_brulee_m2), 0) AS pin_maritime,
+                           coalesce(sum(b.surface_sans_couvert_brulee_m2), 0) AS sans_couvert
+                    FROM _g g LEFT JOIN {brule} b ON b.code_insee = g.code_insee AND b.saison_effet <= g.saison
+                    GROUP BY ALL"""
+    else:
+        cumul = ("SELECT code_insee, saison, 0.0 AS foret, 0.0 AS coniferes, 0.0 AS pin_maritime, "
+                 "0.0 AS sans_couvert FROM _g")
+    temp(con, "_g", f"""SELECT c.code_insee, s.range AS saison FROM int_commune c, range({a0}, {s1} + 1) s""")
+    temp(con, "_cumul", cumul)
+    temp(con, "_fs", """
+        WITH e AS (SELECT c.code_insee,
+                          max(x.valeur) FILTER (fa.code = 'surface_foret_m2') AS foret,
+                          max(x.valeur) FILTER (fa.code = 'surface_coniferes_m2') AS coniferes,
+                          max(x.valeur) FILTER (fa.code = 'surface_pin_maritime_m2') AS pin_maritime,
+                          max(x.valeur) FILTER (fa.code = 'surface_sans_couvert_m2') AS sans_couvert,
+                          max(s.code) FILTER (fa.code = 'surface_foret_m2') AS source_foret
+                   FROM fct_facteur_commune x JOIN dim_commune c USING (commune_sk)
+                   JOIN dim_facteur fa USING (facteur_sk) LEFT JOIN dim_source s USING (source_sk)
+                   WHERE c.courante GROUP BY 1)
+        SELECT k.code_insee, k.saison, 'surface_foret_brulee_m2' AS facteur, 'EFFIS' AS source_code,
+               k.foret AS valeur FROM _cumul k
+        UNION ALL
+        SELECT k.code_insee, k.saison, 'surface_foret_nette_m2', e.source_foret,
+               CASE WHEN e.source_foret = 'BDFORET' THEN greatest(e.foret - k.foret, 0) ELSE e.foret END
+        FROM _cumul k JOIN e USING (code_insee)
+        UNION ALL
+        SELECT k.code_insee, k.saison, 'surface_coniferes_nette_m2', 'BDFORET', greatest(e.coniferes - k.coniferes, 0)
+        FROM _cumul k JOIN e USING (code_insee)
+        UNION ALL
+        SELECT k.code_insee, k.saison, 'surface_pin_maritime_nette_m2', 'BDFORET',
+               greatest(e.pin_maritime - k.pin_maritime, 0)
+        FROM _cumul k JOIN e USING (code_insee)
+        UNION ALL
+        SELECT k.code_insee, k.saison, 'surface_sans_couvert_nette_m2', 'BDFORET',
+               greatest(e.sans_couvert - k.sans_couvert, 0)
+        FROM _cumul k JOIN e USING (code_insee)""")
+    creer(con, "fct_facteur_commune_saison", f"""
+        SELECT coalesce(c.commune_sk, -1) AS commune_sk, coalesce(fa.facteur_sk, -1) AS facteur_sk,
+               {date_sk("make_date(x.saison, 6, 1)")} AS date_debut_saison_sk,
+               CAST(x.saison AS BIGINT) AS saison, coalesce(s.source_sk, -1) AS source_sk,
+               'forêt sur pied au 1er juin ' || x.saison AS millesime, x.valeur::DOUBLE AS valeur
+        FROM _fs x
+        LEFT JOIN dim_commune c ON c.code_insee = x.code_insee AND c.courante
+        LEFT JOIN dim_facteur fa ON fa.code = x.facteur
+        LEFT JOIN dim_source s ON s.code = x.source_code""", "etoile", couche="gold")
+    attendu = valeur(con, "SELECT count(*) FROM int_commune") * len(FACTEURS_SAISON) * (s1 - a0 + 1)
+    meta.non_perte(con, "fct_facteur_commune_saison", "commune × facteur × saison", attendu,
+                   valeur(con, "SELECT count(*) FROM fct_facteur_commune_saison"), 0, tolerance=0)
+    # cohérence : à la saison du score, la forêt sur pied est celle de fct_facteur_commune
+    # (tous les contours connus sont antérieurs à son 1er juin)
+    ecart = valeur(con, f"""SELECT coalesce(sum(abs(a.valeur - b.valeur)), 0)
+        FROM fct_facteur_commune_saison a JOIN fct_facteur_commune b USING (commune_sk, facteur_sk)
+        WHERE a.saison = {s1}""")
+    meta.non_perte(con, "fct_facteur_commune_saison", f"écart à fct_facteur_commune (saison {s1}, m²)",
+                   0, ecart, 0, tolerance=1e-4)
 
 
 def fct_commune_jour(con):
@@ -495,6 +578,7 @@ GRAINS = {
                               "instantané"),
     "fct_facteur_commune": (["commune_sk", "facteur_sk"], "grille"),
     "fct_commune_saison": (["commune_sk", "date_debut_saison_sk"], "grille"),
+    "fct_facteur_commune_saison": (["commune_sk", "facteur_sk", "date_debut_saison_sk"], "grille"),
     "fct_commune_jour": (["commune_sk", "date_sk"], "grille"),
     "pont_carreau_commune": (["carreau_sk", "commune_sk"], "pont"),
 }
@@ -503,7 +587,7 @@ GRAINS = {
 DIMENSIONS = [dim_date, dim_departement, dim_commune, dim_cause, dim_maille_meteo, dim_carreau,
               dim_facteur, dim_source]
 FAITS = [fct_feu, fct_niveau_mdf, fct_meteo_maille_jour, fct_detection_satellite, fct_intervention_sdis,
-         fct_facteur_commune, fct_commune_saison, fct_commune_jour, pont_carreau_commune,
+         fct_facteur_commune, fct_commune_saison, fct_facteur_commune_saison, fct_commune_jour, pont_carreau_commune,
          historisation]
 
 
