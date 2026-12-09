@@ -157,7 +157,7 @@ def _justification(fiche: str) -> str:
 
 def _chiffres(fiche: str) -> dict[str, str]:
     bloc = re.search(r"## Chiffres(.*?)(?=^## )", fiche, re.S | re.M)
-    return dict(re.findall(r"^\| (\S+) \| (.+?) \|$", bloc.group(1), re.M)) if bloc else {}
+    return dict(re.findall(r"^\| (\S.*?) \| (.+?) \|$", bloc.group(1), re.M)) if bloc else {}
 
 
 def verdict(fiche: str) -> tuple[str, str, str]:
