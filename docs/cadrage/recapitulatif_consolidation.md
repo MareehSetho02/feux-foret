@@ -269,8 +269,12 @@ Journal § 6.10 (D-CONSO-120 à 125).
 - **État** : 208 contrôles, 206 conformes, 2 avertissements d'actualité, 0 échec ; non-régression sans écart non expliqué ; gouvernance 0 colonne non documentée.
 - **Incidents** : `fetchone()` absent de DuckDB et reste de `TEST` dans `indicateurs.py` (corrigés) ; non-régression arrêtée sur `rappel` (expliqué, D-CONSO-123) ; 16 colonnes de vues non documentées (ajoutées à `definitions.csv`).
 
-## 12. Reste à faire
+## 12. Recette après l'étape 10
 
-- Recette relancée après l'étape 10 (résultat dans `docs/resultats/recette.md`).
+- `python -m scripts.quality.recette` : **9 / 9 vérifications ✅**, code 0 (passages de 18,1 et 22,4 min).
+- 98 tables de même nombre de lignes ; `meta_chargement` en croissance (278 → 321) ; aucune table résiduelle ; 26 tables dim/fct/pont/gold d'empreinte identique ; 5 948 feux dont 3 555 en Gironde ; MDF Gironde inchangé ; 17 contrôles de non-perte conformes.
+
+## 13. Reste à faire
+
 - Ré-extraction BDIFF dès publication de la saison 2026.
 - Aucun `git push` ni merge sans accord.

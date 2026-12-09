@@ -1,12 +1,14 @@
 # Recette de la base consolidée
 
-Générée par `python -m scripts.quality.recette` le 09/12/2026 à 18:16. Deux reconstructions complètes sans retéléchargement (étapes : silver, consolidation, etoile, marts, qualite, indicateurs, non_regression, gouvernance).
+Générée par `python -m scripts.quality.recette` le 09/12/2026 à 19:44. Deux reconstructions complètes sans retéléchargement (étapes : silver, consolidation, etoile, marts, qualite, indicateurs, non_regression, gouvernance).
 
 | Vérification | Résultat | Détail |
 | --- | --- | --- |
-| Passage 1 terminé en code 0 | ✅ | code 0, 20.8 min |
-| Passage 2 terminé en code 0 | ✅ | code 0, 26.9 min |
-| Même nombre de lignes dans chaque table | ❌ | 103 tables ; différentes : meta_chargement |
+| Passage 1 terminé en code 0 | ✅ | code 0, 18.1 min |
+| Passage 2 terminé en code 0 | ✅ | code 0, 22.4 min |
+| Même nombre de lignes dans chaque table (hors journaux) | ✅ | 98 tables |
+| Journaux en ajout seul : le passage 2 ajoute ses lignes | ✅ | meta_chargement 278 → 321 |
+| Aucune table résiduelle (nom en _…, hors tables temporaires) | ✅ | aucune |
 | Empreintes dim_*, fct_*, pont_*, gold_* identiques | ✅ | 26 tables |
 | Feux : 5 948 dont 3 555 en Gironde | ✅ | 5948 dont 3555 |
 | MDF Gironde, jours par niveau J1 (campagne de publication) | ✅ | 2024 : 106/13/1 ; 2025 : 79/37/4 ; 2026 : 56/61/14 |
@@ -16,22 +18,18 @@ Générée par `python -m scripts.quality.recette` le 09/12/2026 à 18:16. Deux 
 
 | Table | Lignes |
 | --- | --: |
-| `_foret_commune` | 140 125 |
-| `_route_foret` | 614 688 |
-| `_tmja_foret` | 200 |
-| `_zone_foret` | 1 180 |
 | `dim_carreau` | 7 100 |
 | `dim_cause` | 7 |
 | `dim_commune` | 1 203 |
 | `dim_date` | 8 036 |
 | `dim_departement` | 4 |
-| `dim_facteur` | 18 |
+| `dim_facteur` | 21 |
 | `dim_maille_meteo` | 475 |
 | `dim_source` | 50 |
 | `fct_commune_jour` | 3 023 160 |
 | `fct_commune_saison` | 24 780 |
 | `fct_detection_satellite` | 129 |
-| `fct_facteur_commune` | 20 060 |
+| `fct_facteur_commune` | 23 600 |
 | `fct_feu` | 5 948 |
 | `fct_intervention_sdis` | 2 649 |
 | `fct_meteo_maille_jour` | 3 621 360 |
@@ -67,9 +65,9 @@ Générée par `python -m scripts.quality.recette` le 09/12/2026 à 18:16. Deux 
 | `int_trafic_foret_commune_2019` | 1 180 |
 | `int_trafic_foret_commune_2024` | 1 180 |
 | `int_zone_foret_commune` | 1 180 |
-| `meta_chargement` | 191 |
+| `meta_chargement` | 321 |
 | `meta_comptage_bronze` | 21 |
-| `meta_lineage` | 179 |
+| `meta_lineage` | 197 |
 | `meta_non_perte` | 17 |
 | `meta_scd_attribut` | 13 |
 | `pont_carreau_commune` | 14 604 |

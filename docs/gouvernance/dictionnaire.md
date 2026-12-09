@@ -1,6 +1,6 @@
 # Dictionnaire de données Gold
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:01 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
+Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 19:43 depuis la base, le lignage relevé à l'exécution et les fichiers `definitions.csv` et `responsabilites.csv`. Ne pas modifier à la main.
 
 32 tables, 348 colonnes. « Source et colonne » : colonne du fichier source, retrouvée par le contrat Silver dans les tables en amont ; « calculée » sinon.
 
