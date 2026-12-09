@@ -1,6 +1,6 @@
 # Validation des sous-KPI
 
-Notre KPI de pilotage est un **indice de risque** calculé à partir de sous-KPI. Ce dossier sert à justifier la place de chacun : on revient dans l'historique (2006-2025) et on vérifie, graphiques à l'appui, que le sous-KPI est bien lié aux départs de feu.
+Notre KPI de pilotage est un **indice de risque** calculé à partir de sous-KPI. Ce dossier sert à justifier la place de chacun : on revient dans l'historique (depuis 2006, jusqu'à la dernière saison BDIFF publiée) et on vérifie, graphiques à l'appui, que le sous-KPI est bien lié aux départs de feu.
 
 Plusieurs membres de l'équipe font ces vérifications. Le protocole ci-dessous garantit qu'elles sont **uniformes** (mêmes calculs, mêmes graphiques, même fiche), **reproductibles** (une commande refait l'analyse à l'identique) et **traçables** (qui, quand, sur quel commit, avec quelles données, pour quel verdict).
 
@@ -78,7 +78,7 @@ Critères par défaut ([`_commun/criteres.py`](_commun/criteres.py), à valider 
 | **rejeté** | p-value ≥ 0,05 ou rapport < 1,2 |
 | **à creuser** | tous les autres cas |
 
-Les cibles sont communes à tous : `donnees.feux_commune_saison()` (commune × saison, juin à septembre, 2006-2025) pour les facteurs fixes, et `donnees.feux_commune_jour()` (commune × jour) pour les facteurs quotidiens (IFM, MDF).
+Les cibles sont communes à tous : `donnees.feux_commune_saison()` (commune × saison, juin à septembre, saisons publiées) pour les facteurs fixes, et `donnees.feux_commune_jour()` (commune × jour) pour les facteurs quotidiens (IFM, MDF).
 
 ## Exemples de requêtes
 

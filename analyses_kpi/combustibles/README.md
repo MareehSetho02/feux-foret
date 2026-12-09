@@ -13,7 +13,8 @@
 | --- | --- | --- | --- | --- |
 | KPI | Surfaces de forêt, conifères, pin maritime, landes, forêt sans couvert | commune | `fct_facteur_commune` | facteurs `surface_foret_m2`, `surface_coniferes_m2`, `surface_pin_maritime_m2`, `surface_lande_m2`, `surface_sans_couvert_m2` |
 | KPI | Forêt brûlée depuis l'édition BD Forêt (masque EFFIS) | commune | `fct_facteur_commune` | facteur `surface_foret_brulee_m2` |
-| KPI | Taux de boisement, part de conifères, part sans couvert | commune | `gold_commune_combustible` | `taux_boisement`, `part_coniferes`, `part_sans_couvert` |
+| KPI | Forêt, conifères et pin maritime **sur pied** (édition − forêt brûlée depuis, masque EFFIS) | commune | `fct_facteur_commune` | facteurs `surface_foret_nette_m2`, `surface_coniferes_nette_m2`, `surface_pin_maritime_nette_m2` |
+| KPI | Taux de boisement, part de conifères, part sans couvert (calculés **sur pied**) ; surface de l'édition et part brûlée | commune | `gold_commune_combustible` | `taux_boisement`, `part_coniferes`, `part_sans_couvert`, `surface_foret_edition_ha`, `surface_foret_brulee_ha` |
 | KPI | Candidats forêt par source (BD Forêt, OCS GE, CLC) | commune | `int_foret_commune_bdforet`, `int_foret_commune_ocsge`, `int_foret_commune_clc` | surfaces |
 | Cible | Départs de feu de juin à septembre | commune × saison | `gold_commune_saison` | `nb_feux`, `nb_feux_naturels` |
 | Normalisation | Surface de la commune | commune | `fct_facteur_commune` | facteur `surface_commune_m2` |
@@ -26,7 +27,7 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 - BD Forêt V2 date de 2017-2018 : elle ignore les feux de 2022 (d'où le masque EFFIS) et est appliquée à 2006-2025.
 - **Sous-bois et biomasse** : aucune source publique exploitable. « Forêt sans couvert » n'est qu'un proxy des coupes récentes.
-- Feux et forêt brûlée : une commune qui a beaucoup brûlé a moins de forêt **après** le feu. Ne pas expliquer les feux d'avant 2022 par le masque post-2022.
+- **Édition ou sur pied ? (D-CONSO-123)** Les facteurs « sur pied » (`*_nette_m2`, et les taux de `gold_commune_combustible`) retirent toute la forêt brûlée depuis l'édition, y compris les feux de 2022 et de 2026 (716,7 km² au total, dont 411,3 km² en 2026). C'est la bonne mesure pour l'indice **2027**, mais pas pour expliquer les feux passés : une commune qui a beaucoup brûlé paraît moins boisée **à cause** de ses feux, ce qui fausse le lien. Pour tester l'historique 2006-2025, utiliser les surfaces de l'édition (`surface_foret_m2`, `surface_coniferes_m2`, `surface_pin_maritime_m2`, ou `surface_foret_edition_ha`), et refaire le test avec les surfaces sur pied seulement à titre de contrôle.
 - Chaque édition forestière est coupée à son département (D-CONSO, commit 3879c8d).
 
 ## 5. Scripts

@@ -5,7 +5,7 @@ description: Protocole commun de validation des sous-KPI du projet feux de forê
 
 # Valider un sous-KPI
 
-Tu aides un membre de l'équipe à vérifier, dans l'historique 2006-2025, qu'un sous-KPI est lié aux départs de feu. Le but est de justifier sa place dans l'indice de risque (KPI de pilotage). Plusieurs membres font ces vérifications : ton travail doit être **uniforme, reproductible et traçable**. Le protocole complet est dans `analyses_kpi/README.md`. Ce skill dit comment l'appliquer.
+Tu aides un membre de l'équipe à vérifier, dans l'historique (depuis 2006, jusqu'à la dernière saison BDIFF publiée), qu'un sous-KPI est lié aux départs de feu. Le but est de justifier sa place dans l'indice de risque (KPI de pilotage). Plusieurs membres font ces vérifications : ton travail doit être **uniforme, reproductible et traçable**. Le protocole complet est dans `analyses_kpi/README.md`. Ce skill dit comment l'appliquer.
 
 ## 1. Identifier le sous-KPI
 
@@ -82,4 +82,4 @@ Propose ensuite de commiter le dossier d'analyse (et le script s'il est nouveau)
 - **Pas de données ligne à ligne versionnées.** Seuls les tableaux agrégés et les graphiques vont dans le dossier d'analyse.
 - **Jamais d'écrasement.** Une nouvelle exécution crée un nouveau dossier. Les fiches passées ne se modifient que par `_commun/verdict.py`.
 - **Association n'est pas causalité.** Ne dis jamais qu'un facteur « cause » les feux ; dis qu'il y est associé, avec quelle force et quelles limites.
-- **Rappels utiles** : facteurs statiques (BD Forêt 2017-2018, TMJA 2019, communes 2026) appliqués à toutes les saisons ; MDF disponible sur 2024-2025 seulement ; IFM approché depuis SIM2 ; 56 % de causes inconnues ; facteurs corrélés entre eux (forêt et routes vont ensemble : contrôler le boisement).
+- **Rappels utiles** : facteurs statiques (BD Forêt 2017-2018, TMJA 2019, communes 2026) appliqués à toutes les saisons ; MDF disponible sur 2024-2025 seulement ; IFM approché depuis SIM2 ; 56 % de causes inconnues ; facteurs corrélés entre eux (forêt et routes vont ensemble : contrôler le boisement) ; pour tester l'historique, prendre la forêt de l'édition BD Forêt (`surface_foret_m2`…), pas la forêt « sur pied » (`*_nette_m2`, taux de `gold_commune_combustible`), qui retire les feux de la période et dépend donc de la cible (D-CONSO-123). Pas d'année en dur : `donnees.periode()` donne la période tirée de la donnée.

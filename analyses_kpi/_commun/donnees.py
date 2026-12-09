@@ -20,7 +20,8 @@ import pathlib
 
 import pandas as pd
 
-from scripts.config import ANNEE_DEBUT, ANNEE_FIN, DEPARTEMENTS, WAREHOUSE
+from scripts import registre
+from scripts.config import DEPARTEMENTS, WAREHOUSE
 
 # FEUX_WAREHOUSE permet de pointer vers une autre copie de l'entrepôt (tests).
 ENTREPOT = pathlib.Path(os.environ.get("FEUX_WAREHOUSE", WAREHOUSE))
@@ -81,22 +82,33 @@ def tables_lues() -> dict[str, int]:
     return dict(_TABLES_LUES)
 
 
+def periode(annee_debut: int | None = None, annee_fin: int | None = None) -> tuple[int, int]:
+    """Période d'historique : début au registre (emprise.annee_debut), fin tirée de
+    la donnée (dernière année de feux BDIFF), comme le pipeline (plus d'année en dur)."""
+    a0 = annee_debut if annee_debut is not None else int(registre.emprise()["annee_debut"])
+    if annee_fin is None:
+        exiger("gold_feu_cause")
+        annee_fin = int(connexion().sql("SELECT max(annee) FROM gold_feu_cause").fetchall()[0][0])
+    return a0, annee_fin
+
+
 def _deps(deps) -> list[str]:
     return list(deps) if deps else list(DEPARTEMENTS)
 
 
 # --------------------------------------------------------------- cibles communes
 def feux(deps=None, saison_seulement: bool = True,
-         annee_debut: int = ANNEE_DEBUT, annee_fin: int = ANNEE_FIN) -> pd.DataFrame:
+         annee_debut: int | None = None, annee_fin: int | None = None) -> pd.DataFrame:
     """Un feu par ligne (mart gold_feu_cause) : id_feu, annee, date, en_saison,
     num_dep, code_insee, surface_m2, nature, cause_groupe, famille_causalite,
     certitude_cause."""
     exiger("gold_feu_cause")
+    a0, a1 = periode(annee_debut, annee_fin)
     filtre = "AND en_saison" if saison_seulement else ""
     return requete(f"""
         SELECT * FROM gold_feu_cause
         WHERE list_contains($deps, num_dep) AND annee BETWEEN $a0 AND $a1 {filtre}""",
-        deps=_deps(deps), a0=annee_debut, a1=annee_fin)
+        deps=_deps(deps), a0=a0, a1=a1)
 
 
 def feux_commune_saison(deps=None) -> pd.DataFrame:
@@ -108,12 +120,13 @@ def feux_commune_saison(deps=None) -> pd.DataFrame:
         WHERE list_contains($deps, num_dep) AND NOT saison_non_publiee""", deps=_deps(deps))
 
 
-def feux_commune_jour(deps=None, annee_debut: int = ANNEE_DEBUT,
-                      annee_fin: int = ANNEE_FIN) -> pd.DataFrame:
+def feux_commune_jour(deps=None, annee_debut: int | None = None,
+                      annee_fin: int | None = None) -> pd.DataFrame:
     """Commune 2026 × jour de saison (fct_commune_jour), jours sans feu compris :
     code_insee, num_dep, date, saison, nb_feux, surface_m2, ifm (indice continu
     SIM2), niveau_mdf_j1, niveau_mdf_j2, mdf_publie, est_weekend, est_ferie."""
     exiger("fct_commune_jour", "dim_commune", "dim_date")
+    a0, a1 = periode(annee_debut, annee_fin)
     return requete("""
         SELECT c.code_insee, c.num_dep, d.date, d.annee AS saison, d.mois,
                d.est_weekend, d.est_ferie,
@@ -122,7 +135,7 @@ def feux_commune_jour(deps=None, annee_debut: int = ANNEE_DEBUT,
         JOIN dim_commune c USING (commune_sk)
         JOIN dim_date d USING (date_sk)
         WHERE list_contains($deps, c.num_dep) AND d.annee BETWEEN $a0 AND $a1""",
-        deps=_deps(deps), a0=annee_debut, a1=annee_fin)
+        deps=_deps(deps), a0=a0, a1=a1)
 
 
 def facteurs(*codes: str, deps=None) -> pd.DataFrame:

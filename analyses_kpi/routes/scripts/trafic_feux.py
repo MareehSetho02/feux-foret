@@ -9,7 +9,7 @@ Deux usages :
     python -m analyses_kpi.routes.scripts.trafic_feux --route A64 --deps 40 \\
         --question "Le trafic de l'A64 a-t-il un impact sur les départs de feu ?"
 
-Cible : feux de juin à septembre par commune × saison (2006-2025).
+Cible : feux de juin à septembre par commune × saison publiée (période tirée de la donnée).
 KPI : véhicules·km/jour en zone forestière (sans --route) ou TMJA moyen de la
 route dans la commune, 0 si elle n'est pas traversée (avec --route).
 Les classes comparent donc, avec --route, les communes non traversées (classe 0)
@@ -64,9 +64,11 @@ def main(argv=None):
         k, libelle = kpi_reseau(args.deps)
         a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
                "n'ont pas de comptage public.")
-    a.note("Couches statiques (trafic 2019, communes 2026) appliquées à toutes les saisons 2006-2025.")
-
     saisons = donnees.feux_commune_saison(args.deps)
+    a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
+    a.note(f"Couches statiques (trafic {args.millesime}, communes 2026) appliquées à toutes les saisons {a0}-{a1}.")
+    # Surface de l'édition BD Forêt, pas la forêt « sur pied » : celle-ci retire la forêt
+    # brûlée pendant la période étudiée et dépend donc des feux eux-mêmes (D-CONSO-123).
     foret = donnees.facteurs("surface_foret_m2", deps=args.deps)[["code_insee", "surface_foret_m2"]]
     df = (saisons.groupby(["code_insee", "num_dep"], as_index=False)
                  .agg(nb_feux=("nb_feux", "sum"), saisons=("saison", "nunique"))
@@ -93,7 +95,7 @@ def main(argv=None):
                                         libelle, "Feux par commune-saison")
     a.graphique(fig, "taux_par_classe", f"Feux par commune-saison selon les classes de {libelle}")
     fig, _ = graphiques.nuage(df, "kpi", "feux_par_saison", f"{libelle} et feux, une commune par point",
-                              libelle, "Feux par saison (moyenne 2006-2025)", couleur_par="num_dep",
+                              libelle, f"Feux par saison (moyenne {a0}-{a1})", couleur_par="num_dep",
                               log_x=True)
     a.graphique(fig, "nuage_communes", f"{libelle} et feux moyens par saison, par commune")
 
