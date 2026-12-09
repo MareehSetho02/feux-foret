@@ -24,6 +24,7 @@ des balises remplacées à partir des fiches, et une balise inconnue arrête le 
     {{taux:3}}                                taux de la classe 3, « X feux pour 10 000 … »
     {{csv:<fichier.csv>:<ligne>:<colonne>}}   cellule d'un CSV de l'analyse (1re colonne = clé)
     {{fig:<fichier.png>}} ou {{fig:<dossier>/<fichier.png>}}   « Figure n.m (p. P) »
+    {{…|%}}                                   proportion (0-1) affichée en pourcentage
 Les recommandations sont toujours présentées à part, avec la mention « Proposition, à
 valider en groupe ».
 """
@@ -153,7 +154,15 @@ class Balises:
 
     def remplacer(self, texte: str, dossier: str | None) -> str:
         def un(m):
-            b = m.group(1).strip()
+            b, _, filtre = m.group(1).strip().partition("|")
+            v = brut(b)
+            if filtre == "%":
+                return f"{_f(100 * float(v), 1)} %"
+            if filtre:
+                raise KeyError(f"filtre inconnu : {filtre}")
+            return v if isinstance(v, str) else _f(v)
+
+        def brut(b):
             if b.startswith("fig:"):
                 ref = b[4:]
                 d, f = ref.rsplit("/", 1) if "/" in ref else (dossier, ref)
@@ -171,12 +180,12 @@ class Balises:
                 ligne = df[df.iloc[:, 0].astype(str) == cle]
                 if ligne.empty or col not in df.columns:
                     raise KeyError(f"cellule absente : {dossier}/{nom} [{cle}, {col}]")
-                return _f(ligne[col].iloc[0])
+                return ligne[col].iloc[0]
             d, cle = b.split(":", 1) if ":" in b else (dossier, b)
             ch = self.analyses[d]["ch"]
             if cle not in ch:
                 raise KeyError(f"chiffre absent de la fiche {d} : {cle}")
-            return _f(ch[cle])
+            return ch[cle]
         return re.sub(r"\{\{(.+?)\}\}", un, texte or "")
 
 
