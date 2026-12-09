@@ -2,18 +2,17 @@
 
 Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 10 bis (combustible daté par saison).
+Dernière mise à jour : 2026-12-09, étape 10 bis terminée et recettée (11 / 11).
 
 ## Plan de la branche
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit ; la recette l'exécute aussi.
 
-- **Étape en cours** : 10 bis, combustible daté par saison (D-CONSO-123 révisé), puis nouvelle recette.
-- **Dernier commit** : « fix(combustible): facteur daté par saison, sans fuite du futur » (commit précédent : 4f0f3a6).
+- **Étape en cours** : aucune ; étape 10 bis (combustible daté par saison) terminée, recette 11 / 11 ✅. En attente de la revue de l'utilisateur.
+- **Dernier commit** : « test(recette): recette après le combustible daté, 11 vérifications conformes » (commit précédent : de00ea9).
 - **Étapes restantes** :
-  1. recette complète (deux reconstructions, 11 vérifications) et commit de son résultat ;
-  2. revue de la branche par l'utilisateur, puis `git push` / merge **sur son accord seulement** ;
-  3. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
+  1. revue de la branche par l'utilisateur, puis `git push` / merge **sur son accord seulement** ;
+  2. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
 - **Points bloqués** :
   - BDIFF 2026 non publiée (avertissement d'actualité : 346 j > 180) : la saison la plus extrême manque au modèle ; l'indice 2027 garde les antécédents 2021-2025 ;
   - EWDS et FIRMS « à ingérer » (compte requis, variables dans `.env.example`) ;
@@ -55,7 +54,8 @@ Réponses de l'utilisateur, à respecter :
 | 10fe80e | test(recette) : deux reconstructions complètes, base identique |
 | 6fa7a02 | feat(periodicite) : chargement par périodicité, forêt sur pied, vues de filtrage (étape 10) |
 | 4f0f3a6 | test(recette) : recette après l'étape 10, 9 vérifications conformes |
-| (ce commit) | fix(combustible) : facteur daté par saison, sans fuite du futur (étape 10 bis) |
+| de00ea9 | fix(combustible) : facteur daté par saison, sans fuite du futur (étape 10 bis) |
+| (ce commit) | test(recette) : recette après le combustible daté, 11 vérifications conformes |
 
 ## 2. Bronze (étape 2)
 
@@ -305,7 +305,15 @@ Journal § 6.10 (D-CONSO-120 à 125).
 - **Plan de la branche** : la section n'existait pas (le récapitulatif commençait par le cadre fixé) ; ajoutée en tête, avec son contrôle (D-CONSO-126).
 - **État avant recette** : 225 contrôles qualité, 223 conformes, 2 avertissements d'actualité, 0 échec ; non-régression sans écart non expliqué ; gouvernance 0 colonne non documentée.
 
-## 14. Reste à faire
+## 14. Recette après l'étape 10 bis
+
+- `python -m scripts.quality.recette` : **11 / 11 vérifications ✅**, code 0 (passages de 19,0 et 23,1 min).
+- 101 tables de même nombre de lignes (98 + `int_foret_brulee_commune_saison_effis`, `fct_facteur_commune_saison`, `gold_commune_combustible_saison`) ; `meta_chargement` en croissance (364 → 407) ; aucune table résiduelle ; 28 tables dim/fct/pont/gold d'empreinte identique ; 5 948 feux dont 3 555 en Gironde ; MDF Gironde 2024 106/13/1, 2025 79/37/4, 2026 56/61/14 ; 19 contrôles de non-perte conformes (17 + les deux de `fct_facteur_commune_saison`).
+- Nouvelles vérifications : combustible daté sans fuite du futur (saisons 2006-2027, première forêt retirée en 2020) ; plan de la branche conforme.
+- Rapports régénérés identiques au commit de00ea9 hors horodatage (indicateurs, qualité, non-régression, gouvernance).
+- Fichier non suivi `docs/sources/Arbre_KPI_SDIS33.pdf` apparu pendant la recette : non créé par cette étape, laissé hors commit.
+
+## 15. Reste à faire
 
 - Ré-extraction BDIFF dès publication de la saison 2026.
 - Aucun `git push` ni merge sans accord.
