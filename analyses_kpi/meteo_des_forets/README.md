@@ -30,7 +30,9 @@ Le niveau est déjà discret : utiliser `stats.resume(..., discret=True)` (une c
 
 ## 5. Scripts
 
-Aucun pour l'instant.
+| Script | Rôle | Paramètres |
+| --- | --- | --- |
+| [`scripts/niveau_feux.py`](scripts/niveau_feux.py) | Taux de feux par commune-jour selon le niveau MDF publié (classes = niveaux), département par département, robustesse au grain département × jour, comparaison à l'IFM des mêmes jours | `--echeance J1/J2`, `--deps`, `--classes` (quintiles de l'IFM) |
 
 ## 6. Analyses
 
