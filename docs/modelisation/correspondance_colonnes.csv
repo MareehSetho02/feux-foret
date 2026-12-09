@@ -50,6 +50,7 @@ MDF,silver_niveau_mdf,date,date_emission,DATE,date locale,"UTC → Europe/Paris,
 MDF,silver_niveau_mdf,niveau_j1 / niveau_j2,echeance,VARCHAR,J1 ou J2,dépivotage des deux colonnes,granularité,oui
 MDF,silver_niveau_mdf,date,date_validite,DATE,date locale,date_emission + 1 (J1) ou + 2 (J2),granularité,oui
 MDF,silver_niveau_mdf,niveau_j1 / niveau_j2,niveau,INTEGER,1 faible à 4 très élevé,entier,type,non
+BDFORET,silver_foret,ID,id_foret,VARCHAR,identifiant BD Forêt,renommé,nom,oui
 BDFORET,silver_foret,(nom de l'archive),num_dep,VARCHAR,2 caractères,D0xx de l'archive,codage,non
 BDFORET,silver_foret,CODE_TFV,code_tfv,VARCHAR,code TFV,renommé (casse),nom,non
 BDFORET,silver_foret,TFV,tfv,VARCHAR,libellé TFV,renommé (casse),nom,non
@@ -158,6 +159,7 @@ ADMIN,silver_admin_commune,(registre),millesime,INTEGER,année du COG,constante 
 ADMIN,silver_admin_departement,code_insee,num_dep,VARCHAR,2 caractères,renommé,nom,oui
 ADMIN,silver_admin_departement,nom_officiel,nom,VARCHAR,texte,renommé,nom,non
 ADMIN,silver_admin_departement,code_insee_de_la_region,code_region,VARCHAR,code INSEE région,renommé,nom,non
+ADMIN,silver_admin_departement,(calculée),dans_etude,BOOLEAN,booléen,vrai pour 33/40/47 ; faux pour un voisin qui touche l'emprise,aucun,non
 ADMIN,silver_admin_departement,geometrie,geom,GEOMETRY,Lambert 93,ST_MakeValid,nom,non
 ADMIN,silver_admin_departement,geometrie,surface_m2,DOUBLE,m²,ST_Area du contour,granularité,non
 ADMIN,silver_admin_departement,(registre),millesime,INTEGER,année du COG,constante 2026,aucun,non

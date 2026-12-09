@@ -14,7 +14,7 @@ def construire(ctx):
                      f"FROM ST_Read('{shp}')")
     src = " UNION ALL ".join(parts)
     ctx.ecrire("silver_foret", f"""
-        SELECT num_dep, CODE_TFV AS code_tfv, TFV AS tfv, TFV_G11 AS tfv_g11, ESSENCE AS essence,
-               ST_MakeValid(geom) AS geom, ST_Area(geom) AS surface_m2,
+        SELECT ID AS id_foret, num_dep, CODE_TFV AS code_tfv, TFV AS tfv, TFV_G11 AS tfv_g11, ESSENCE AS essence,
+               ST_MakeValid(geom) AS geom, ST_Area(ST_MakeValid(geom)) AS surface_m2,
                year(date_edition) AS millesime, date_edition
         FROM ({src})""", lues=src)

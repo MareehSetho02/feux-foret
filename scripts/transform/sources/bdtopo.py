@@ -31,7 +31,7 @@ def construire(ctx):
     # est livré à l'identique dans 2 ou 3 paquets. On garde la copie du département
     # de sa commune de gauche (à défaut de droite, puis le plus petit) ; les autres
     # copies vont en rejet. Sans cela, un tronçon frontalier compte deux fois.
-    ctx.con.sql(f"""CREATE OR REPLACE TEMP TABLE _troncon AS
+    ctx.con.sql("""CREATE OR REPLACE TEMP TABLE _troncon AS
         SELECT *, row_number() OVER (
                    PARTITION BY cleabs
                    ORDER BY num_dep = left(insee_commune_gauche, 2) DESC NULLS LAST,
