@@ -27,9 +27,12 @@ ETAPES = [
 def main(argv=None) -> int:
     import sys
     voulues = (argv if argv is not None else sys.argv[1:]) or [n for n, _ in ETAPES]
+    if inconnues := set(voulues) - {n for n, _ in ETAPES}:
+        print(f"Étapes inconnues : {', '.join(sorted(inconnues))} "
+              f"(choix : {', '.join(n for n, _ in ETAPES)})")
+        return 2
     con = connect()
     meta.preparer(con)
-    con.sql(f"DELETE FROM meta_non_perte WHERE run_id <> '{meta.RUN_ID}'")
     for nom, fonctions in ETAPES:
         if nom not in voulues:
             continue

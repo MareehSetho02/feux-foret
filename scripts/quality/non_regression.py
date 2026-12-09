@@ -12,7 +12,7 @@ Usage :
     python -m scripts.quality.non_regression comparer <fichier.json> [--prefixe gold_]
 
 `comparer` écrit le rapport table par table dans
-docs/resultats/non_regression.md et renvoie 1 si une table diffère. Un écart
+docs/resultats/non_regression.md et renvoie 1 si une table a un écart non expliqué. Un écart
 ne se corrige pas en silence : il s'explique dans le journal de décisions.
 """
 from __future__ import annotations
@@ -69,8 +69,22 @@ def capturer(chemin: pathlib.Path, prefixe: str) -> dict:
     return ref
 
 
+EXPLIQUES = ROOT / "docs" / "resultats" / "reference" / "ecarts_expliques.csv"
+
+
+def _expliques() -> dict:
+    """(table, colonne) → identifiant du journal. Colonne « * » : nombre de lignes."""
+    if not EXPLIQUES.exists():
+        return {}
+    import csv
+    with open(EXPLIQUES, encoding="utf-8", newline="") as f:
+        return {(r["table"], r["colonne"]): r["decision"] for r in csv.DictReader(f)}
+
+
 def comparer(chemin: pathlib.Path, prefixe: str, rapport: bool = True) -> int:
+    """Renvoie 1 si une table a un écart NON expliqué (absent de ecarts_expliques.csv)."""
     ref = json.loads(chemin.read_text(encoding="utf-8"))
+    expl = _expliques()
     con = connect(read_only=True)
     presentes = {r[0] for r in con.sql("SHOW TABLES").fetchall()}
     lignes, ecarts = [], 0
@@ -82,17 +96,28 @@ def comparer(chemin: pathlib.Path, prefixe: str, rapport: bool = True) -> int:
             ecarts += 1
             continue
         e = empreinte(con, t)
-        diff = []
+        diff, cols = [], []
+        if e["lignes"] != r["lignes"]:
+            cols.append("*")
         for c, rc in r["colonnes"].items():
             ec = e["colonnes"].get(c)
             if ec is None:
                 diff.append(f"`{c}` absente")
+                cols.append(c)
             elif ec != rc:
                 diff.append(f"`{c}` : {rc} → {ec}")
-        diff += [f"`{c}` nouvelle" for c in e["colonnes"] if c not in r["colonnes"]]
+                cols.append(c)
+        nouvelles = [c for c in e["colonnes"] if c not in r["colonnes"]]
+        diff += [f"`{c}` nouvelle" for c in nouvelles]
+        cols += nouvelles
         ok = e["lignes"] == r["lignes"] and e["md5"] == r["md5"] and not diff
-        ecarts += not ok
-        lignes.append((t, r["lignes"], e["lignes"], "✅ identique" if ok else "❌ écart",
+        refs = sorted({expl[(t, c)] for c in cols if (t, c) in expl})
+        explique = not ok and bool(cols) and all((t, c) in expl for c in cols)
+        ecarts += not (ok or explique)
+        manquantes = [c for c in cols if (t, c) not in expl]
+        verdict = ("✅ identique" if ok else f"🟡 écart expliqué ({', '.join(refs)})" if explique
+                   else "❌ écart non expliqué : " + ", ".join(f"`{c}`" for c in manquantes))
+        lignes.append((t, r["lignes"], e["lignes"], verdict,
                        "<br>".join(diff[:6]) + (" …" if len(diff) > 6 else "")))
     con.close()
     if rapport:
@@ -105,15 +130,18 @@ def comparer(chemin: pathlib.Path, prefixe: str, rapport: bool = True) -> int:
               "| Table | Lignes (réf.) | Lignes | Verdict | Colonnes en écart |",
               "| --- | --- | --- | --- | --- |"]
         md += [f"| `{t}` | {a} | {b} | {v} | {d} |" for t, a, b, v, d in lignes]
-        md += ["", f"{ecarts} table(s) en écart. Chaque écart est expliqué dans le journal "
-               "de décisions (section « Consolidation de la base »)."]
-        (RESULTATS / "non_regression.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+        md += ["", f"{ecarts} table(s) en écart non expliqué. Un écart est expliqué quand chaque "
+               "colonne en écart figure dans `docs/resultats/reference/ecarts_expliques.csv` avec "
+               "l'entrée du journal de décisions qui le justifie."]
+        nom = "non_regression.md" if prefixe == "gold_" else f"non_regression_{prefixe.rstrip('_')}.md"
+        (RESULTATS / nom).write_text("\n".join(md) + "\n", encoding="utf-8")
     for t, a, b, v, d in lignes:
         print(f"{v:<16} {t:<28} {a} → {b}  {d.replace('<br>', ' ; ')[:200]}")
     return 1 if ecarts else 0
 
 
 def main(argv=None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
     p = argparse.ArgumentParser()
     p.add_argument("action", choices=["capturer", "comparer"])
     p.add_argument("fichier")

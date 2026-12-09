@@ -1,22 +1,58 @@
-"""Orchestrateur : Bronze → Silver → Gold → qualité → indicateurs.
+"""Orchestrateur : Bronze → Silver → consolidation → étoile → marts → qualité → indicateurs
+→ non-régression.
 
 Usage :
     python -m scripts.pipeline            # tout, dans l'ordre
-    python -m scripts.pipeline silver gold qualite indicateurs   # sans retélécharger
+    python -m scripts.pipeline silver consolidation etoile marts qualite indicateurs non_regression
+                                          # sans retélécharger
 
-La qualité est une porte : un contrôle bloquant en échec arrête le pipeline
-avant le calcul des indicateurs.
+Portes : un contrôle de non-perte en échec (consolidation, étoile), un contrôle qualité
+bloquant en échec ou un écart non expliqué à la base précédente arrête le pipeline.
 """
 from __future__ import annotations
 
 import sys
 
 from scripts.analysis import indicateurs
+from scripts.config import ROOT
+from scripts.consolidation import run as consolidation
 from scripts.extract import bronze
-from scripts.quality import controles
-from scripts.transform import gold, silver
+from scripts.modele import etoile, marts
+from scripts.quality import controles, non_regression
+from scripts.transform import silver
 
-ETAPES = ["bronze", "silver", "gold", "qualite", "indicateurs"]
+ETAPES = ["bronze", "silver", "consolidation", "etoile", "marts", "qualite", "indicateurs",
+          "non_regression"]
+REFERENCE_GOLD = ROOT / "docs" / "resultats" / "reference" / "gold_databreak.json"
+
+
+def _etape(e: str) -> str | None:
+    """Exécute une étape ; renvoie le motif d'arrêt, ou None."""
+    if e == "bronze":
+        if bronze.main([]):
+            print("Avertissement : sources Bronze en échec (voir meta_chargement) ; "
+                  "Silver reconstruit avec le dernier instantané disponible.")
+    elif e == "silver":
+        if silver.main([]):
+            return "table Silver non écrite (contrat ou réconciliation)"
+    elif e == "consolidation":
+        if consolidation.main([]):
+            return "non-perte en échec dans la consolidation (meta_non_perte)"
+    elif e == "etoile":
+        if etoile.main([]):
+            return "non-perte en échec dans les faits (meta_non_perte)"
+    elif e == "marts":
+        if marts.main([]):
+            return "mart non construit"
+    elif e == "qualite":
+        if controles.main():
+            return "contrôle qualité bloquant en échec (docs/resultats/qualite.md)"
+    elif e == "indicateurs":
+        indicateurs.main()
+    elif e == "non_regression":
+        if non_regression.main(["comparer", str(REFERENCE_GOLD)]):
+            return "écart non expliqué à la base précédente (docs/resultats/non_regression.md)"
+    return None
 
 
 def main(argv=None) -> int:
@@ -28,20 +64,9 @@ def main(argv=None) -> int:
         if e not in etapes:
             continue
         print(f"\n=== {e} ===")
-        if e == "bronze":
-            if bronze.main([]):
-                print("Avertissement : sources Bronze en échec (voir meta_chargement) ; "
-                      "Silver reconstruit avec le dernier instantané disponible.")
-        elif e == "silver":
-            silver.main([])
-        elif e == "gold":
-            gold.main([])
-        elif e == "qualite":
-            if controles.main():
-                print("Arrêt : contrôle qualité bloquant en échec (docs/resultats/qualite.md).")
-                return 1
-        elif e == "indicateurs":
-            indicateurs.main()
+        if motif := _etape(e):
+            print(f"Arrêt à l'étape {e} : {motif}.")
+            return 1
     return 0
 
 

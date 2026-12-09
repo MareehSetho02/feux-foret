@@ -189,9 +189,18 @@ def reseau(con):
         SELECT code_insee, ST_Buffer(ST_Union_Agg(geom), {TAMPON_FORET_M}) AS geom
         FROM int_foret_commune WHERE tfv ILIKE 'Forêt%' OR tfv ILIKE 'Lande%'
         GROUP BY code_insee""", "foret")
+    # Zone découpée par le carroyage DFCI (les carreaux partitionnent le plan) : les
+    # intersections portent sur de petits morceaux au lieu d'un multipolygone communal
+    # géant. Même longueur, à la mesure près des tronçons posés sur un bord de carreau.
+    con.sql("""CREATE OR REPLACE TEMP TABLE _zone_morceau AS
+        SELECT z.code_insee, ST_Intersection(z.geom, k.geom) AS geom
+        FROM int_zone_foret_commune z JOIN silver_carreau_dfci k ON ST_Intersects(z.geom, k.geom)""")
+    meta.non_perte(con, "zone forêt × carreau", "surface (m²)",
+                   valeur(con, "SELECT sum(ST_Area(geom)) FROM int_zone_foret_commune"),
+                   valeur(con, "SELECT sum(ST_Area(geom)) FROM _zone_morceau"), 0, tolerance=1e-6)
     con.sql("""CREATE OR REPLACE TEMP TABLE _route_foret AS
         SELECT z.code_insee, r.classe, ST_Length(ST_Intersection(r.geom, z.geom)) AS m
-        FROM silver_route r JOIN int_zone_foret_commune z ON ST_Intersects(r.geom, z.geom)
+        FROM silver_route r JOIN _zone_morceau z ON ST_Intersects(r.geom, z.geom)
         WHERE r.classe <> 'autre'""")
     creer(con, "int_route_foret_commune", """
         WITH r AS (
@@ -210,7 +219,7 @@ def reseau(con):
             WITH t AS (
                 SELECT z.code_insee,
                        sum(ST_Length(ST_Intersection(t.geom, z.geom)) / 1000 * t.tmja) AS vkm
-                FROM silver_tmja t JOIN int_zone_foret_commune z ON ST_Intersects(t.geom, z.geom)
+                FROM silver_tmja t JOIN _zone_morceau z ON ST_Intersects(t.geom, z.geom)
                 WHERE t.millesime = {an} AND t.tmja IS NOT NULL GROUP BY 1)
             SELECT c.code_insee, coalesce(t.vkm, 0) AS vehicules_km_jour_foret, {an} AS millesime
             FROM int_commune c LEFT JOIN t USING (code_insee)""", "foret")

@@ -28,7 +28,7 @@ docs/
 cours/                Supports et notes de cours (noms d'origine conservés)
 data/                 Provenance des données (README) ; raw/, silver/, gold/, warehouse/ non versionnés
 scripts/
-  pipeline.py         Orchestrateur Bronze → Silver → Gold → qualité → indicateurs
+  pipeline.py         Orchestrateur Bronze → Silver → consolidation → étoile → marts → qualité → indicateurs → non-régression
   extract/            Extraction depuis les API et portails (Bronze)
   transform/          Silver (nettoyage, alignement) et Gold (tables d'analyse)
   quality/            Contrôles qualité ISO 25012
@@ -64,8 +64,8 @@ Le fichier `.env` contient une clé d'API : il ne doit jamais être commité.
 
 ```bash
 pip install -r requirements.txt
-python -m scripts.pipeline                 # Bronze → Silver → Gold → qualité → indicateurs
-python -m scripts.pipeline silver gold qualite indicateurs   # sans retélécharger
+python -m scripts.pipeline                 # toutes les étapes, dans l'ordre
+python -m scripts.pipeline silver consolidation etoile marts qualite indicateurs non_regression   # sans retélécharger
 ```
 
 Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une dizaine de minutes. Les données ne sont pas versionnées ; les rapports générés le sont :
@@ -78,8 +78,11 @@ Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une 
 | `config/sources.yaml` + `scripts/extract/bronze.py` | Bronze | Registre déclaratif des sources ; téléchargement horodaté et idempotent, manifeste (`sha256`, licence, `retrieved_at`), journal `meta_chargement`. |
 | `scripts/transform/sources/<code>.py` | Silver | Un module par source, contrat de colonnes vérifié avant écriture (`docs/modelisation/correspondance_colonnes.csv`). |
 | `scripts/transform/silver.py` | Silver | Une table propre par source : codes INSEE au COG 2026, Lambert 93, heure de Paris. |
-| `scripts/transform/gold.py` | Gold | Tables d'indicateurs par commune, commune × saison et commune × jour. |
+| `scripts/consolidation/run.py` | Consolidation | Territoire, répartition forêt et réseau par commune, carreaux, météo (IFM), rapprochement BDIFF ↔ EFFIS ; non-perte prouvée (`meta_non_perte`). |
+| `scripts/modele/etoile.py` | Gold (étoile) | Dimensions `dim_*`, faits `fct_*`, pont carreau × commune ; grains dans `docs/modelisation/matrice_bus.md`. |
+| `scripts/modele/marts.py` | Gold (marts) | Tables `gold_*` dérivées de l'étoile : commune, commune × saison, commune × jour. |
 | `scripts/quality/controles.py` | Qualité | Contrôles bloquants ou avertissements ; arrête le pipeline en cas d'échec. |
+| `scripts/quality/non_regression.py` | Qualité | Compare chaque table `gold_*` à l'empreinte de la base précédente ; tout écart doit figurer dans `docs/resultats/reference/ecarts_expliques.csv`. |
 | `scripts/analysis/indicateurs.py` | Analyse | Indicateur MDF, causes, indicateur de causalité, évaluation de règles de déclenchement. |
 
 ## Autres scripts

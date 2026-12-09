@@ -288,7 +288,7 @@ def section_causalite(con):
     top = con.sql("""
         SELECT i.code_insee, c.nom, i.num_dep, round(i.feux_attendus_saison, 2), i.classe,
                i.famille_dominante
-        FROM gold_indice_causalite i JOIN silver_commune c USING (code_insee)
+        FROM gold_indice_causalite i JOIN dim_commune c ON c.code_insee = i.code_insee AND c.courante
         WHERE i.num_dep = '33' ORDER BY i.feux_attendus_saison DESC LIMIT 15
     """).fetchall()
     repart = con.sql("""
