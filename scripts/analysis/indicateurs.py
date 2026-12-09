@@ -177,7 +177,7 @@ def section_causes(con):
         SELECT *, round(100 * n / sum(n) OVER (PARTITION BY num_dep), 1) AS pct FROM (
             SELECT num_dep, nature, famille_causalite, count(*) AS n
             FROM gold_feu_cause WHERE en_saison GROUP BY ALL
-        ) ORDER BY 1, n DESC
+        ) ORDER BY 1, n DESC, nature
     """).fetchall()
     cert = con.sql("""
         SELECT num_dep, certitude_cause, certitude_libelle, count(*) FROM gold_feu_cause
@@ -289,11 +289,11 @@ def section_causalite(con):
         SELECT i.code_insee, c.nom, i.num_dep, round(i.feux_attendus_saison, 2), i.classe,
                i.famille_dominante
         FROM gold_indice_causalite i JOIN dim_commune c ON c.code_insee = i.code_insee AND c.courante
-        WHERE i.num_dep = '33' ORDER BY i.feux_attendus_saison DESC LIMIT 15
+        WHERE i.num_dep = '33' ORDER BY i.feux_attendus_saison DESC, i.code_insee LIMIT 15
     """).fetchall()
     repart = con.sql("""
         SELECT num_dep, famille_dominante, count(*) FROM gold_indice_causalite
-        WHERE classe >= 4 GROUP BY ALL ORDER BY 1, 3 DESC
+        WHERE classe >= 4 GROUP BY ALL ORDER BY 1, 3 DESC, 2
     """).fetchall()
 
     return "\n\n".join([
@@ -362,7 +362,7 @@ def section_regles(con):
     rows = con.sql("""
         SELECT regle, num_dep, feux, coalesce(feux_couverts, 0), round(100 * rappel, 1),
                round(100 * charge, 1), round(100 * part_fausses_alertes, 2)
-        FROM gold_evaluation_regles ORDER BY num_dep, rappel DESC
+        FROM gold_evaluation_regles ORDER BY num_dep, rappel DESC, regle
     """).fetchall()
     return "\n\n".join([
         "## 4. Première évaluation de règles de déclenchement (2024 et 2025)",

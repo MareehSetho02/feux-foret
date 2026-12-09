@@ -8,7 +8,8 @@ Lit uniquement les tables int_* de la consolidation, les silver_* de référence
 - numérateur et dénominateur stockés, jamais un ratio ;
 - source_sk sur chaque ligne de fait ;
 - aucune jointure directe entre faits (les marts passent par les dimensions).
-Grain de chaque table : docs/modelisation/matrice_bus.md.
+Grain de chaque table : docs/modelisation/matrice_bus.md. Historisation (C8) : type SCD
+de chaque attribut dans meta_scd_attribut ; vues du territoire courant v_*_courante.
 
 Usage : python -m scripts.modele.etoile
 """
@@ -17,7 +18,7 @@ from __future__ import annotations
 from scripts import meta, registre
 from scripts.config import connect
 from scripts.consolidation import survivance
-from scripts.consolidation.cadre import creer, valeur
+from scripts.consolidation.cadre import creer, existe, valeur
 
 DATE_MIN, DATE_MAX = "2006-01-01", "2027-12-31"
 FIN_OUVERTE = "9999-12-31"
@@ -26,6 +27,12 @@ FIN_OUVERTE = "9999-12-31"
 def sk(nature: str, cle: str) -> str:
     """Expression SQL d'une clé de substitution stable (BIGINT positif)."""
     return f"('0x' || left(md5('{nature}|' || ({cle})), 15))::BIGINT"
+
+
+def millesime(code: str) -> str:
+    """Millésime déclaré au registre, en littéral SQL (couches statiques)."""
+    m = registre.source(code).get("millesime")
+    return "NULL::VARCHAR" if m is None else "'" + str(m).replace("'", "''") + "'"
 
 
 def date_sk(expr: str) -> str:
@@ -83,14 +90,16 @@ def dim_commune(con):
         SELECT v.commune_sk, v.code_insee, v.code_insee_2026, coalesce(c.nom, lib.nom) AS nom,
                v.num_dep, d.departement_sk, v.valide_du, v.valide_au, v.courante, v.num_version,
                CASE WHEN v.courante THEN c.contour END AS contour,
-               CASE WHEN v.courante THEN c.point_interieur END AS point_interieur
+               CASE WHEN v.courante THEN c.point_interieur END AS point_interieur,
+               CASE WHEN v.courante THEN c.contour_source END AS contour_source,
+               CASE WHEN v.courante THEN {millesime('ADMIN')} END AS millesime_contour
         FROM int_commune_version v
         LEFT JOIN int_commune c ON c.code_insee = v.code_insee
         LEFT JOIN lib ON lib.code = v.code_insee
         LEFT JOIN dim_departement d ON d.num_dep = v.num_dep
         UNION ALL
         SELECT -1, '-1', '-1', 'Inconnue', '-1', -1, DATE '0001-01-01', DATE '{FIN_OUVERTE}',
-               true, 1, NULL, NULL""", "etoile", couche="gold")
+               true, 1, NULL, NULL, NULL, NULL""", "etoile", couche="gold")
 
 
 def dim_cause(con):
@@ -104,11 +113,12 @@ def dim_carreau(con):
     # Maille SIM2 qui contient le centroïde du carreau (lien prévu par uml-super-bdd.md)
     creer(con, "dim_carreau", f"""
         SELECT {sk('carreau', 'k.code_dfci')} AS carreau_sk, k.code_dfci,
-               coalesce(min(m.maille_sk), -1) AS maille_sk, k.surface_m2, k.centre, k.geom
+               coalesce(min(m.maille_sk), -1) AS maille_sk, {millesime('DFCI')} AS millesime,
+               k.surface_m2, k.centre, k.geom
         FROM silver_carreau_dfci k
         LEFT JOIN dim_maille_meteo m ON m.grille = 'SIM2' AND ST_Within(k.centre, m.geom)
         GROUP BY k.code_dfci, k.surface_m2, k.centre, k.geom
-        UNION ALL SELECT -1, '-1', -1, NULL, NULL, NULL""", "etoile", couche="gold")
+        UNION ALL SELECT -1, '-1', -1, NULL, NULL, NULL, NULL""", "etoile", couche="gold")
 
 
 def dim_maille_meteo(con):
@@ -290,8 +300,13 @@ def fct_facteur_commune(con):
         parts.append(f"""SELECT code_insee, '{f}', {source_expr}, {mill_expr}, {col}::DOUBLE
                          FROM {table} WHERE code_insee IN (SELECT code_insee FROM int_commune)""")
     con.sql(f"CREATE OR REPLACE TEMP TABLE _fac AS {' UNION ALL '.join(parts)}")
-    # millésime des valeurs survivantes : celui déclaré dans la règle de la source retenue
-    regles = {(r["attribut"], r["source"]): r["millesime"] for r in survivance.regles()}
+    # millésime des valeurs survivantes : celui de la règle effectivement appliquée, soit la
+    # règle de meilleur rang de cette source dont la table existe (une source peut avoir
+    # plusieurs règles, une par millésime : TMJA 2019 au rang 1, TMJA 2024 au rang 2)
+    regles = {}
+    for r in sorted(survivance.regles(), key=lambda r: r["rang"]):
+        if existe(con, r["table"]):
+            regles.setdefault((r["attribut"], r["source"]), r["millesime"])
     con.sql("CREATE OR REPLACE TEMP TABLE _mill (facteur VARCHAR, source_code VARCHAR, millesime VARCHAR)")
     con.executemany("INSERT INTO _mill VALUES (?, ?, ?)", [(a, s, m) for (a, s), m in regles.items()])
     creer(con, "fct_facteur_commune", """
@@ -378,16 +393,55 @@ def fct_commune_jour(con):
 def pont_carreau_commune(con):
     creer(con, "pont_carreau_commune", f"""
         SELECT coalesce(k.carreau_sk, -1) AS carreau_sk, coalesce(c.commune_sk, -1) AS commune_sk,
-               {src('DFCI')} AS source_sk, x.surface_m2, x.surface_foret_m2
+               {src('DFCI')} AS source_sk, {millesime('DFCI')} AS millesime_carreau,
+               {millesime('ADMIN')} AS millesime_commune, x.surface_m2, x.surface_foret_m2
         FROM int_carreau_commune x
         LEFT JOIN dim_carreau k ON k.code_dfci = x.code_dfci
         LEFT JOIN dim_commune c ON c.code_insee = x.code_insee AND c.courante""", "etoile", couche="gold")
 
 
+# ============================================================== historisation (C8)
+
+# Type SCD de chaque attribut des dimensions : 0 = figé, 1 = écrasé, 2 = versionné.
+SCD_ATTRIBUTS = [
+    ("dim_commune", "code_insee", 0, "clé naturelle d'une version ; un changement de code crée une autre commune"),
+    ("dim_commune", "valide_du, valide_au", 2, "période de validité [du, au[ ; fusion, scission ou rétablissement = nouvelle version"),
+    ("dim_commune", "num_dep", 0, "porté par le code INSEE"),
+    ("dim_commune", "code_insee_2026", 1, "rattachement au territoire courant, réécrit à chaque COG"),
+    ("dim_commune", "nom", 1, "nom officiel courant ; dernier libellé connu pour un code disparu (D-CONSO-56)"),
+    ("dim_commune", "contour, point_interieur", 1, "contour ADMIN EXPRESS courant, version courante seulement"),
+    ("dim_departement", "nom, code_region", 1, "libellés courants"),
+    ("dim_cause", "cause_groupe, famille_causalite", 1, "nomenclature BDIFF courante"),
+    ("dim_carreau", "geom, maille_sk", 0, "carroyage DFCI figé (millésime 2016) ; un nouveau carroyage = nouvelles clés"),
+    ("dim_maille_meteo", "geom", 0, "grille SAFRAN figée"),
+    ("dim_facteur", "libelle, unite, role", 1, "définition courante ; la valeur datée est dans fct_facteur_commune.millesime"),
+    ("dim_source", "statut, licence, millesime, date_chargement", 1, "état courant du registre ; l'historique des chargements est dans meta_chargement"),
+    ("dim_date", "*", 0, "calendrier"),
+]
+
+
+def historisation(con):
+    con.sql("CREATE OR REPLACE TEMP TABLE _scd (table_dim VARCHAR, attribut VARCHAR, type_scd INTEGER, regle VARCHAR)")
+    con.executemany("INSERT INTO _scd VALUES (?, ?, ?, ?)", SCD_ATTRIBUTS)
+    creer(con, "meta_scd_attribut", "SELECT * FROM _scd", "etoile", couche="meta")
+    # Territoire courant : versions en vigueur seulement
+    con.sql("""CREATE OR REPLACE VIEW v_commune_courante AS
+        SELECT * FROM dim_commune WHERE courante AND commune_sk <> -1""")
+    # Faits transactionnels ramenés au territoire courant (la version d'origine reste dans commune_sk)
+    for fait in ("fct_feu", "fct_detection_satellite"):
+        con.sql(f"""CREATE OR REPLACE VIEW v_{fait.removeprefix('fct_')}_courante AS
+            SELECT f.*, coalesce(cc.commune_sk, -1) AS commune_courante_sk
+            FROM {fait} f
+            JOIN dim_commune c USING (commune_sk)
+            LEFT JOIN v_commune_courante cc ON cc.code_insee = c.code_insee_2026""")
+    print("  vues v_commune_courante, v_feu_courante, v_detection_satellite_courante")
+
+
 DIMENSIONS = [dim_date, dim_departement, dim_commune, dim_cause, dim_maille_meteo, dim_carreau,
               dim_facteur, dim_source]
 FAITS = [fct_feu, fct_niveau_mdf, fct_meteo_maille_jour, fct_detection_satellite, fct_intervention_sdis,
-         fct_facteur_commune, fct_commune_saison, fct_commune_jour, pont_carreau_commune]
+         fct_facteur_commune, fct_commune_saison, fct_commune_jour, pont_carreau_commune,
+         historisation]
 
 
 def main(argv=None) -> int:

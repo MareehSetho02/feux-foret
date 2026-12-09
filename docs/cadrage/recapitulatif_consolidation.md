@@ -1,0 +1,212 @@
+# Récapitulatif : consolidation de la base `feux.duckdb`
+
+Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
+
+Dernière mise à jour : 2026-12-09, étape 6 terminée.
+
+## 0. Cadre fixé
+
+| Point | Décision |
+| --- | --- |
+| Moteur | DuckDB 2.0.1 + extension spatial, Python (`python -m scripts.pipeline`), sans dbt |
+| Couches | Bronze (fichiers bruts) → Silver (`silver_*`, une table par source) → consolidation (`int_*`) → étoile (`dim_*`, `fct_*`, `pont_*`) → marts `gold_*` |
+| Grain des faits | Commune ; le carreau DFCI de 2 km passe par un pont ; un feu n'est jamais découpé |
+| Périmètre | Départements 33, 40, 47 ; saison juin à septembre ; EPSG:2154 ; Europe/Paris ; surfaces en m² ; COG 2026 ; `num_dep` sur 2 caractères |
+| Évolutivité | Ajouter une source = une déclaration dans `config/sources.yaml` + un module |
+| Python | Environnement `.venv` du dépôt (`.venv/Scripts/python`) ; le `python` du PATH n'a ni duckdb ni yaml |
+
+Réponses de l'utilisateur, à respecter :
+- les `gold_*` restent des marts dérivés de l'étoile (mêmes noms, mêmes chiffres), avec un test de non-régression table par table ; « tout écart est expliqué dans le journal, jamais corrigé en silence » ;
+- EWDS et FIRMS sont « à ingérer » (compte requis) ; `fct_detection_satellite` démarre avec EFFIS seul ; leurs variables sont dans `.env.example`, et `.env` n'est jamais commité ;
+- SCD 2 à l'année, avec la date exacte pour une fusion COG hors 1er janvier (un seul cas : Mauvezin-sur-Gupie, 2003-02-03) ;
+- archive complète en Bronze, Silver limité à l'emprise + 2 km ;
+- la tolérance de non-perte forêt (1e-4) n'est pas modifiée.
+
+## 1. Commits (locaux, non poussés)
+
+| Commit | Étape |
+| --- | --- |
+| 08f5f6d | docs(triage) : statut de chaque source dans un registre unique (étape 1) |
+| 2df9895 | feat(bronze) : extraction pilotée par le registre (étape 2) |
+| 3aab9e9 | feat(silver) : une table par source, contrat de colonnes vérifié (étape 3) |
+| 4b29f7d | feat(consolidation) : territoire, survivance, rapprochement, non-perte (étape 4) |
+| 3879c8d | fix(consolidation) : chaque édition forestière coupée à son département, masque EFFIS prouvé |
+| 09194b2 | feat(modele) : étoile, marts gold dérivés, non-régression expliquée (étape 5) |
+| (ce commit) | feat(historisation) : SCD 2 contrôlé, territoire courant, millésimes (étape 6) |
+
+## 2. Bronze (étape 2)
+
+- `config/sources.yaml` : registre déclaratif unique (statut, licence, producteur, périmètre, tables Silver).
+- `scripts/extract/bronze.py` + `ingest.py` :
+  - téléchargement dans `<fichier>.part`, renommé seulement en cas de succès ; le `.part` est supprimé dans `finally` ;
+  - curl `--retry 5 --retry-all-errors` ;
+  - manifeste JSON (sha256, licence, `retrieved_at`) ; journal `meta_chargement` ;
+  - code de sortie 1 en cas d'échec.
+- Incident : un curl 18 avait laissé des fichiers tronqués sans manifeste. Ils ont été supprimés et l'écriture passe désormais par `.part` (D-CONSO-53).
+- `.env.example` : MF_API_KEY, FIRMS_MAP_KEY, EWDS_API_URL, EWDS_API_KEY.
+- `scripts/sources.py` (ancien) supprimé ; `pipeline.py` importe `bronze`.
+
+## 3. Silver (étape 3)
+
+- Contrat lu dans `docs/modelisation/correspondance_colonnes.csv` (193 lignes) et vérifié avant écriture : une colonne absente, un type différent ou une clé nulle ou en double empêche l'écriture de la table.
+- Réconciliation : lues = insérées + rejetées + hors périmètre + agrégées ; écarts dans `rejet_<source>`.
+- Particularités par source :
+  - ADMIN : `silver_admin_commune`, `silver_admin_departement` (3 départements d'étude + voisins 17, 24, 32, 46, 64, 82 ; colonne `dans_etude`), `silver_emprise` (tampon) ;
+  - DFCI : `.prj` lu comme EPSG:1671, réétiqueté 2154 (`ST_SetCRS`) ; 7 099 carreaux ;
+  - OLD : IGNF:LAMB93 réétiqueté 2154 ; DEPT « 033 » ramené à 2 caractères ; 449 zones ;
+  - CLC : 5 pages WFS réunies, doublons en rejet ; 14 246 polygones ;
+  - OCS GE : 6 GPKG, géométrie `the_geom`, millésime vérifié contre le nom de fichier ; 2 623 714 polygones ;
+  - BD Forêt : `id_foret`, `surface_m2 = ST_Area(ST_MakeValid(geom))` ;
+  - BD TOPO : tronçons frontaliers dédoublonnés sur `cleabs` ; 61 346 copies en rejet (D-CONSO-58) ;
+  - ISDIS : UNPIVOT fichier par fichier (évite un dépassement mémoire) ; séparateur de milliers « ? » accepté seulement sous la regex `^[0-9]{1,3}([?][0-9]{3})+$` ;
+  - EFFIS : `CAST(FIREDATE AS TIMESTAMP)` pour les millisecondes (un feu réel de 3 202 ha était rejeté auparavant) ;
+  - jours fériés : 2008-05-01 porte deux fêtes, agrégées ;
+  - COG : fichier des mouvements lu en UTF-8 (pas en latin-1) ; prédicats protégés par `coalesce(…, false)` (129 lignes à code NULL révélées par la réconciliation).
+- Rapport : `docs/resultats/non_regression_silver.md`.
+
+## 4. Consolidation (étape 4 + correctif)
+
+Ordre : territoire → forêt → réseau → carreaux → météo → rapprochement (`python -m scripts.consolidation.run [étapes]`). La table `meta_non_perte` (colonne `conforme`) prouve chaque répartition.
+
+### 4.1 Forêt : non-perte
+
+- Répartition générique `repartir()` avec ventilation du reste par motif : doublon d'édition voisine, hors contour – limite départementale, hors contour – littoral / estuaire, autre, écart numérique. Tolérance 1e-4.
+- BD Forêt : 13 191 307 957 m² = 13 117 241 991 répartis + 74 065 967 rejetés. Détail des rejets :
+  - doublon d'édition voisine 40 648 902 m² (33 : 15 618 597 ; 40 : 13 246 549 ; 47 : 11 783 756) ;
+  - limite départementale 32 621 824 m² ;
+  - littoral / estuaire 795 241 m² ;
+  - autre 0 m².
+- Recouvrement entre éditions, mesuré sur `silver_foret` (m²) :
+  - débord interne : 33→40 8 896 644 ; 33→47 6 721 954 ; 40→33 8 613 216 ; 40→47 4 633 333 ; 47→33 6 740 713 ; 47→40 5 043 043 ;
+  - vrai doublon : 33∩40 16 933 469 ; 33∩47 12 686 673 ; 40∩47 9 386 665 (total 39 006 807).
+  - Correctif : chaque édition est coupée à son département (D-CONSO-89).
+- OCS GE : 33 797 m² rejetés. CLC : 808 214 892 m² rejetés (marge de l'emprise, attendu). Masque EFFIS : 716 728 644 m² répartis, 1 120 390 m² rejetés.
+- Vérifications : aucune géométrie invalide ; les contours communaux ne se chevauchent pas ; morceaux = `ST_Intersection` exacte.
+- Erreur de ma part, signalée puis corrigée : j'avais annoncé un masque EFFIS de 71,8 km² au lieu de 716,7 km² (erreur de conversion). D-CONSO-74 est corrigée.
+
+### 4.2 Entonnoir EFFIS (`docs/resultats/entonnoir_effis.md`)
+
+Surfaces en km² : bronze 798,0 → silver 798,0 → postérieur à l'édition 779,8 → ∩ BD Forêt toutes formations 735,5 → ∩ formations « Forêt » 722,0 → masque 716,7. BDIFF « surface forêt » : 341,1. Gironde 2022 : 284,5 (EFFIS) contre 287,2 (BDIFF). Les étapes 1 à 3 sont ventilées par département du contour, les étapes 4 à 6 par département de la commune du morceau.
+
+### 4.3 Survivance, hypothèses, rapprochement
+
+- Les règles sont lues dans `docs/modelisation/regles_survivance.csv` (niveaux valeur et jeu ; colonne `<attribut>_source`). D-CONSO-75 à 80 : population, contour, forêt, routes, trafic, danger.
+- Hypothèses :
+  - IFM Van Wagner sur SIM2 (D-CONSO-81) ;
+  - tampon forêt de 50 m (D-CONSO-82) ;
+  - zonage OLD plutôt qu'un tampon de 200 m (D-CONSO-83) ;
+  - poids touristiques (D-CONSO-84).
+- Rapprochement BDIFF ↔ EFFIS (D-CONSO-86 à 88) :
+  - score = 0,4 proximité + 0,35 dates + 0,25 rapport de surfaces ;
+  - seuils 0,75 / 0,50, veto de surface 0,30 ;
+  - blocage à 2 km + √surface et ±7 jours ;
+  - affectation un pour un.
+  - Résultat : 53 rapprochés, 4 en revue, 3 distincts, 69 sans candidat (dont 47 en 2026, BDIFF arrêtée en 2025). Le faux positif de Landiras (contour de 13 116 ha rapproché d'un feu de 6 ha) est corrigé par le veto.
+- Carreau : non-perte forêt de 12 629 680 771,91 m².
+
+## 5. Modèle dimensionnel (étape 5, commit 09194b2)
+
+Fichiers : `scripts/modele/etoile.py`, `scripts/modele/marts.py`, `docs/modelisation/matrice_bus.md`, `docs/resultats/reference/ecarts_expliques.csv`, journal § 6.5 (D-CONSO-90 à 103).
+
+| Table | Lignes | Grain |
+| --- | --: | --- |
+| `fct_feu` | 5 948 | un feu BDIFF (0 à `-1`) |
+| `fct_niveau_mdf` | 2 226 | département × date de validité × échéance |
+| `fct_meteo_maille_jour` | 3 621 360 | maille SIM2 × jour |
+| `fct_detection_satellite` | 129 | un contour EFFIS (3 à `-1` : marge) |
+| `fct_intervention_sdis` | 2 649 | département × année × nature × catégorie |
+| `fct_facteur_commune` | 20 060 | commune 2026 × facteur (17 facteurs) |
+| `fct_commune_saison` | 24 780 | commune 2026 × saison 2006-2026 |
+| `fct_commune_jour` | 3 023 160 | commune 2026 × jour de saison (424 800 avec MDF publié) |
+| `pont_carreau_commune` | 14 604 | intersection carreau × commune |
+| dimensions | — | `dim_date` 8 036, `dim_commune` 1 203 (SCD 2), `dim_carreau` 7 100 (avec `maille_sk` ; 62 carreaux à `-1`), `dim_maille_meteo` 475, `dim_facteur` 18, `dim_source` 50, `dim_cause` 7, `dim_departement` 4 |
+
+- Unicité de chaque clé de grain vérifiée.
+- Chaque dimension a sa ligne `-1` ; `source_sk` est présent sur chaque fait.
+- Numérateur et dénominateur sont stockés, jamais un ratio ; aucune jointure directe entre faits.
+- `fct_feu` pointe vers la version de commune en vigueur (70 feux sur une version ancienne) ; les instantanés pointent vers le territoire 2026.
+- Chiffres de référence retrouvés depuis l'étoile : 5 948 feux, dont 3 555 en Gironde ; MDF Gironde J1 2024 106/13/1, 2025 79/37/4, 2026 56/61/14.
+- Toutes les non-pertes `fct_*` sont conformes.
+
+Non-régression des marts (`docs/resultats/non_regression.md`) :
+- identiques : `gold_mdf_jour`, `gold_feu_cause`, `gold_commune_saison`, `gold_commune_jour`, `gold_commune_tourisme` ;
+- écarts expliqués (`ecarts_expliques.csv`) :
+  - `gold_commune_combustible` (D-CONSO-96) :
+    - surface commune 2 512 478,57 → 2 510 841,09 ha (contour ADMIN au lieu de la surface déclarée geo.api) ;
+    - forêt 12 669,00 → 12 629,68 km² (coupe par édition −39,32 km²) ;
+  - `gold_commune_route` (D-CONSO-97) :
+    - routes 29 075,5 → 27 076,4 km (dédoublonnage −2 010,9 ; zone +11,8) ;
+    - chemins 67 308,0 → 58 833,2 km ;
+    - sentiers 4 169,5 → 3 991,5 km ;
+    - véhicules·km 13 536 272 → 13 555 956 ;
+  - `gold_indice_causalite` et `gold_evaluation_regles` (D-CONSO-98), par propagation : feux attendus 172,904 → 172,851 ; commune-jours déclenchés 229 821 → 230 080.
+- Constat de sensibilité (D-CONSO-98) :
+  - D² passe de 0,325 à 0,326 et le top 20 % reste à 79,0 ;
+  - mais les coefficients par facteur bougent nettement, à cause de la colinéarité (`l_surface_foret` 1,45 → 1,08 ; `l_km_routes_foret` 1,35 → 1,58 ; `l_population` 1,32 → 1,16) ;
+  - et la famille dominante de plusieurs communes du top passe de « combustible » à « routes_trafic ».
+  - À rappeler dans toute restitution.
+- Écarts Silver expliqués : D-CONSO-55, 58, 59, 60, 100.
+- Écarts à `uml-super-bdd.md` : D-CONSO-101 (attributs Carreau sans source, tables non construites, `PassageCommune` remplacée par le SCD 2, fenêtre de rapprochement, EWDS en attente, fenêtres et parts calculées dans les marts).
+
+Autres changements de l'étape 5 :
+- `scripts/pipeline.py` : bronze → silver → consolidation → etoile → marts → qualite → indicateurs → non_regression ; chaque étape est une porte ;
+- ancien `scripts/transform/gold.py` supprimé ;
+- README mis à jour ;
+- `indicateurs.py` joint `dim_commune` (courante) ;
+- `non_regression.py` : registre des écarts expliqués, verdicts ✅ / 🟡 / ❌, sortie UTF-8 forcée (console Windows cp1252).
+
+### 5.1 Incidents et corrections de l'étape 5
+
+- `dim_carreau` relié à sa maille SIM2 par le centre du carreau (`maille_sk`) ; 62 carreaux de la marge littorale ou hors grille SIM2 sont à `-1`.
+- Le premier passage complet du pipeline est resté bloqué plus de 1 h 40, avec 1,1 Go de mémoire libre sur 16. Silver avait fini en 4 minutes (14 h 28 → 14 h 32) ; le blocage venait de l'étape `réseau` de la consolidation : intersection de 923 709 tronçons avec les zones forêt communales, des multipolygones géants. Correction : zone découpée par le carroyage DFCI, qui donne des morceaux disjoints. L'étape passe de plus de 14 min à 2 min 19, avec un écart maximal par commune de 5,6·10⁻⁹ m (D-CONSO-102).
+- `scripts.consolidation.run` ignorait silencieusement un nom d'étape mal saisi (`foret` au lieu de `forêt`) ; il le refuse désormais (code 2). Il effaçait aussi les preuves de non-perte des autres exécutions, ce qui n'est plus le cas (D-CONSO-103).
+- Le rapport de non-régression tronquait la liste des colonnes en écart après 6. Il nomme désormais les colonnes non expliquées. Six colonnes cachées par cette troncature ont été ajoutées au registre : `taux_boisement`, `part_coniferes` et `part_sans_couvert` (D-CONSO-96) ; `pr_fin` et `concession` (D-CONSO-55) ; `part_pl_pct` (D-CONSO-60).
+- `non_regression.py` force une sortie UTF-8 (la console Windows est en cp1252).
+- Le passage complet consolidation → non-régression dure 8 min 12. La porte de non-régression a bien arrêté le pipeline sur un écart non expliqué avant la correction du registre.
+- Résultat final : Gold 5 ✅ et 4 🟡 ; Silver 5 🟡 ; 0 ❌.
+
+## 6. Historisation (étape 6)
+
+Journal § 6.6 (D-CONSO-104 à 109) ; `docs/modelisation/matrice_bus.md` § 4.
+
+- Contrôles bloquants ajoutés à `scripts/quality/controles.py`, tous à 0 :
+  - ni chevauchement ni trou entre versions ;
+  - au plus une version courante par code ;
+  - courante ⇔ `valide_au` = 9999-12-31 ;
+  - territoire courant = 1 180 communes ;
+  - feu et détection rattachés à la version en vigueur à leur date ;
+  - aucun feu perdu sur le territoire courant.
+- `dim_commune` : 1 202 versions de 1 192 codes (1 192 en v1, 9 en v2, 1 en v3), dont 22 versions closes et 1 180 courantes.
+- Vues `v_commune_courante`, `v_feu_courante`, `v_detection_satellite_courante` : 70 feux sur une version ancienne, tous retrouvés sur le territoire courant.
+- Millésimes :
+  - `dim_carreau.millesime` (2016) ;
+  - `dim_commune.millesime_contour` (2026) et `contour_source` (ADMIN) ;
+  - `pont_carreau_commune.millesime_carreau` et `millesime_commune` ;
+  - `fct_facteur_commune.millesime` par ligne.
+- Bug corrigé (D-CONSO-107) : le facteur trafic était étiqueté 2024 alors que sa valeur vient de 2019 (deux règles TMJA). Le millésime est désormais celui de la règle réellement appliquée.
+- `meta_scd_attribut` : type SCD de 13 groupes d'attributs (0 figé, 1 écrasé, 2 versionné).
+- Déterminisme (D-CONSO-109) : deux causes à égalité changeaient d'ordre d'une exécution à l'autre dans `indicateurs.md`. Des clés de tri secondaires corrigent le problème ; deux exécutions donnent maintenant des rapports identiques.
+- Le commit de l'étape 5 contient une version d'`etoile.py` sans le code d'historisation, pour garder un commit par étape.
+
+## 7. Reste à faire
+
+- Étape 7 Qualité :
+  - conserver les 23 contrôles ISO 25012 ;
+  - ajouter unicité des clés, intégrité référentielle, non-perte, couverture temporelle, part de `-1` ;
+  - les contrôles existants pointent encore sur `silver_*` : les étendre à l'étoile.
+- Étape 8 Gouvernance :
+  - dictionnaire généré ;
+  - propriétaires ;
+  - lignage ;
+  - licences ;
+  - mise à jour de `uml-super-bdd.md` et de `data/README.md`.
+- Étape 9 Nouvelles sources :
+  - contrat de module ;
+  - règles d'évolution de schéma ;
+  - `ajouter_une_source.md` (8 points) ;
+  - test d'évolutivité.
+- Recette :
+  - deux reconstructions identiques ;
+  - tous les contrôles au vert ;
+  - chiffres de référence ;
+  - synthèse finale.

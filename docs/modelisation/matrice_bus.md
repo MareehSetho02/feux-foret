@@ -2,7 +2,7 @@
 
 Construit par `python -m scripts.modele.etoile` (dimensions puis faits), à partir des tables `silver_*` et `int_*` de la consolidation. Les tables `gold_*` sont des **marts** dérivés de l'étoile par `python -m scripts.modele.marts` : mêmes noms et mêmes chiffres que la base précédente. Leurs écarts sont listés dans [`ecarts_expliques.csv`](../resultats/reference/ecarts_expliques.csv).
 
-Décisions : journal [§ 6.5](../cadrage/journal_de_decisions.md), D-CONSO-90 à D-CONSO-101.
+Décisions : journal [§ 6.5 et 6.6](../cadrage/journal_de_decisions.md), D-CONSO-90 à D-CONSO-109.
 
 ## 1. Matrice
 
@@ -57,3 +57,13 @@ Les nombres de lignes incluent la ligne `-1` « Inconnu » de chaque dimension.
 | `source_sk` sur chaque ligne | Chaque fait porte la source de sa ligne. `fct_commune_jour` porte aussi `niveau_source_sk` (niveau MDF) et `indice_source_sk` (indice continu IFM). |
 | Commune | Un fait transactionnel (feu, détection) pointe vers la version de la commune en vigueur à sa date. Un instantané pointe vers le territoire 2026 (`courante`), pour que les séries restent comparables d'une année à l'autre. |
 | Non-perte | Chaque fait rapproche ses lignes de la table d'origine (`meta_non_perte`, étapes `fct_*`). |
+
+## 4. Historisation
+
+| Élément | Règle |
+| --- | --- |
+| `dim_commune` | SCD 2 : une version par période de validité [`valide_du`, `valide_au`[, 9999-12-31 pour la version courante. Contrôles bloquants : ni chevauchement, ni trou, au plus une version courante par code. |
+| Type SCD par attribut | Table `meta_scd_attribut` : 0 figé, 1 écrasé, 2 versionné. |
+| Faits transactionnels | `fct_feu`, `fct_detection_satellite` pointent vers la version en vigueur à leur date (contrôle bloquant). |
+| Territoire courant | Vues `v_commune_courante`, `v_feu_courante`, `v_detection_satellite_courante` (colonne `commune_courante_sk`). |
+| Millésime | `dim_carreau.millesime`, `dim_commune.millesime_contour`, `pont_carreau_commune.millesime_carreau` / `millesime_commune`, `fct_facteur_commune.millesime` ; un nouveau millésime s'ajoute sans écraser l'ancien. |

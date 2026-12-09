@@ -93,6 +93,32 @@ CONTROLES = [
     C("gold_commune_jour", "Cohérence", "Commune-jours sans niveau MDF J1",
       "SELECT count(*) FROM gold_commune_jour WHERE niveau_j1 IS NULL", "v <= 1500",
       bloquant=False),
+    # --- Historisation (C8) : SCD 2 de dim_commune, validité [valide_du, valide_au[
+    C("dim_commune", "Cohérence", "SCD 2 : aucun chevauchement entre deux versions d'un même code",
+      "SELECT count(*) FROM dim_commune a JOIN dim_commune b ON a.code_insee = b.code_insee "
+      "AND a.commune_sk < b.commune_sk AND a.valide_du < b.valide_au AND b.valide_du < a.valide_au",
+      "v == 0"),
+    C("dim_commune", "Cohérence", "SCD 2 : aucun trou entre deux versions successives d'un même code",
+      "SELECT count(*) FROM (SELECT valide_au, lead(valide_du) OVER (PARTITION BY code_insee "
+      "ORDER BY valide_du) AS suivante FROM dim_commune) WHERE suivante IS NOT NULL "
+      "AND suivante <> valide_au", "v == 0"),
+    C("dim_commune", "Cohérence", "SCD 2 : au plus une version courante par code",
+      "SELECT count(*) FROM (SELECT code_insee FROM dim_commune GROUP BY 1 "
+      "HAVING count(*) FILTER (courante) > 1)", "v == 0"),
+    C("dim_commune", "Cohérence", "SCD 2 : version courante ⇔ valide_au = 9999-12-31",
+      "SELECT count(*) FROM dim_commune WHERE courante <> (valide_au = DATE '9999-12-31')", "v == 0"),
+    C("dim_commune", "Complétude", "Territoire courant = communes 2026 de l'emprise",
+      "SELECT (SELECT count(*) FROM v_commune_courante) - (SELECT count(*) FROM int_commune)", "v == 0"),
+    C("fct_feu", "Cohérence", "Chaque feu pointe vers la version de commune en vigueur à sa date",
+      "SELECT count(*) FROM fct_feu f JOIN dim_commune c USING (commune_sk) "
+      "JOIN dim_date d USING (date_sk) WHERE f.commune_sk <> -1 "
+      "AND NOT (d.date >= c.valide_du AND d.date < c.valide_au)", "v == 0"),
+    C("fct_detection_satellite", "Cohérence", "Chaque détection pointe vers la version en vigueur à sa date",
+      "SELECT count(*) FROM fct_detection_satellite f JOIN dim_commune c USING (commune_sk) "
+      "JOIN dim_date d USING (date_sk) WHERE f.commune_sk <> -1 "
+      "AND NOT (d.date >= c.valide_du AND d.date < c.valide_au)", "v == 0"),
+    C("v_feu_courante", "Complétude", "Chaque feu se retrouve sur le territoire courant",
+      "SELECT count(*) FROM v_feu_courante WHERE commune_courante_sk = -1", "v == 0"),
 ]
 
 

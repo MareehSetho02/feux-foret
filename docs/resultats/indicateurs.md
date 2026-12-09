@@ -1,6 +1,6 @@
 # Résultats des indicateurs
 
-Généré par `python -m scripts.analysis.indicateurs` le 09/12/2026 à 16:49. Ne pas modifier à la main : relancer le pipeline.
+Généré par `python -m scripts.analysis.indicateurs` le 09/12/2026 à 16:52. Ne pas modifier à la main : relancer le pipeline.
 
 Périmètre : Gironde (33), Landes (40) et Lot-et-Garonne (47). Saison = juin à septembre.
 
@@ -190,8 +190,8 @@ Grain commune × jour, saisons où MDF et BDIFF coexistent. La classe de causali
 | MDF J1 ≥ 3 | 33 | 127 | 8 | 6.3 | 2.1 | 99.7 |
 | Classe ≥ 4 (tous les jours) | 40 | 105 | 102 | 97.1 | 49.2 | 99.75 |
 | MDF J1 ≥ 2 | 40 | 105 | 43 | 41.0 | 8.8 | 99.45 |
-| MDF J1 ≥ 2 et classe ≥ 4 | 40 | 105 | 42 | 40.0 | 4.3 | 98.91 |
 | MDF J1 ≥ 2 et classe ≥ 3 | 40 | 105 | 42 | 40.0 | 5.7 | 99.17 |
+| MDF J1 ≥ 2 et classe ≥ 4 | 40 | 105 | 42 | 40.0 | 4.3 | 98.91 |
 | MDF J1 ≥ 3, ou MDF J1 ≥ 2 et classe 5 | 40 | 105 | 38 | 36.2 | 3.0 | 98.57 |
 | MDF J1 ≥ 3 | 40 | 105 | 3 | 2.9 | 0.4 | 99.08 |
 | Classe ≥ 4 (tous les jours) | 47 | 12 | 9 | 75.0 | 23.8 | 99.95 |

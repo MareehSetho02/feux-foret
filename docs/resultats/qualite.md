@@ -1,6 +1,6 @@
 # Rapport de contrôle qualité
 
-Généré par `python -m scripts.quality.controles` le 08/12/2026 à 11:50. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.controles` le 09/12/2026 à 16:51. Ne pas modifier à la main.
 
 Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant arrête le pipeline.
 
@@ -29,3 +29,11 @@ Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéri
 | `gold_commune_saison` | Exactitude | Antécédents : aucune saison future utilisée (1re saison sans antécédent) | 0 | `v == 0` | ✅ conforme |
 | `gold_commune_saison` | Cohérence | Feux de saison : total = feux juin-septembre de la BDIFF | 0 | `v == 0` | ✅ conforme |
 | `gold_commune_jour` | Cohérence | Commune-jours sans niveau MDF J1 | 0 | `v <= 1500` | ✅ conforme |
+| `dim_commune` | Cohérence | SCD 2 : aucun chevauchement entre deux versions d'un même code | 0 | `v == 0` | ✅ conforme |
+| `dim_commune` | Cohérence | SCD 2 : aucun trou entre deux versions successives d'un même code | 0 | `v == 0` | ✅ conforme |
+| `dim_commune` | Cohérence | SCD 2 : au plus une version courante par code | 0 | `v == 0` | ✅ conforme |
+| `dim_commune` | Cohérence | SCD 2 : version courante ⇔ valide_au = 9999-12-31 | 0 | `v == 0` | ✅ conforme |
+| `dim_commune` | Complétude | Territoire courant = communes 2026 de l'emprise | 0 | `v == 0` | ✅ conforme |
+| `fct_feu` | Cohérence | Chaque feu pointe vers la version de commune en vigueur à sa date | 0 | `v == 0` | ✅ conforme |
+| `fct_detection_satellite` | Cohérence | Chaque détection pointe vers la version en vigueur à sa date | 0 | `v == 0` | ✅ conforme |
+| `v_feu_courante` | Complétude | Chaque feu se retrouve sur le territoire courant | 0 | `v == 0` | ✅ conforme |
