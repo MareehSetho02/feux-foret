@@ -93,9 +93,7 @@ Paramètres : `question=Lance la vérification des indicateurs en suivant exacte
 - Verdict retenu : **retenu**
 
 <!-- justification -->
-Gradient régulier dans les 3 départements (monotonie 1,0), rapport 5,7 entre niveaux 3 et 1, confirmé au grain département × jour (rho 0,32). Réserves : 2 saisons seulement (2024-2025), saut porté surtout par le passage du niveau 1 au niveau 2, niveau 3 sur 11 département-jours, niveau 4 jamais atteint ; l'IFM des mêmes jours sépare au moins aussi bien. Utile surtout pour distinguer le niveau 1 des niveaux ≥ 2, ce qui conforte la règle de référence J1 ≥ 2. Rien de fiable sur un seuil au niveau 3 avec 2 saisons.
-
-_Relu par Eslikdj0 le 2026-12-09._
+_Verdict proposé, pas encore relu. Confirmer ou corriger avec `python -m analyses_kpi._commun.verdict`._
 <!-- /justification -->
 
 ## Limites

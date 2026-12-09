@@ -93,9 +93,7 @@ Paramètres : `question=Lance la même analyse sur J2 (paramètre d'échéance),
 - Verdict retenu : **à creuser**
 
 <!-- justification -->
-Entre les niveaux 1 et 2, J2 sépare aussi bien que J1 (taux × 5,4 contre × 5,1). La non-monotonie et le rapport de 2,5 viennent uniquement du niveau 3 (4 feux sur 7 département-jours, effectif trop faible). J2 ≥ 2 est utilisable en pré-alerte ; le niveau 3 reste à creuser, comme pour J1. 2 saisons seulement.
-
-_Relu par Eslikdj0 le 2026-12-09._
+_Verdict proposé, pas encore relu. Confirmer ou corriger avec `python -m analyses_kpi._commun.verdict`._
 <!-- /justification -->
 
 ## Limites
