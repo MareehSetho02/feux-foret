@@ -45,4 +45,4 @@ Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
 - **Graphique retenu pour la présentation (2024-2025)** : [feux pour 1 000 communes-jours selon l'IFM du jour](analyses/2026-12-10_dris_bilan-ifm-2024-2025-2/taux-par-classe.png).
 
-- **Statut du sous-KPI** : non testé.
+- **Statut du sous-KPI** : Retenu : gradient régulier de l'IFM (×12,9 entre quintiles extrêmes en 2024-2025), critère durci tenu en 33 et 40, non tenu en 47 sur trop peu de feux (12). IFM approché sur SIM2.
