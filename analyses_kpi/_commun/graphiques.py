@@ -181,7 +181,7 @@ def courbe_risque(df: pd.DataFrame, kpi: str, cible: str, exposition: str, titre
                     transform=ax.transAxes, ha="right", va="top", fontsize=10, fontweight="bold",
                     color=COULEURS["secondaire"])
     else:
-        q = max(3, min(groupes, len(pos) // 8))
+        q = max(3, min(groupes, len(pos) // 20))  # au moins ~20 communes par groupe
         pos = pos.assign(g=pd.qcut(pos[kpi].rank(method="first"), q=q, labels=False))
         g = pos.groupby("g").agg(x=(kpi, "median"), feux=(cible, "sum"), expo=(exposition, "sum"),
                                  n=(kpi, "size"))
