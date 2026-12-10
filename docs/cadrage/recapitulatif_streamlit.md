@@ -4,12 +4,11 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : étape 3, application faite (accueil, départements, indicateurs, évaluation, données).
-- **Dernier commit** : « feat(app): tableau de bord Streamlit, carte, bandeau et pages analytiques » (commit précédent : 61f358f).
+- **Étape en cours** : aucune ; application et captures faites, critères d'acceptation vérifiés (§ 5).
+- **Dernier commit** : « docs(app): captures d'écran de chaque page et script de captures » (commit précédent : d7ec209).
 - **Étapes restantes** :
-  1. captures d'écran de chaque page (`docs/resultats/streamlit/`) ;
-  2. push de `feat/streamlit`, **sur accord de l'utilisateur seulement** ;
-  3. après la décision du groupe : statuts, indice et seuil validés dans `app/config.yaml`, puis grain département × jour de l'évaluation.
+  1. push de `feat/streamlit`, **sur accord de l'utilisateur seulement** ;
+  2. après la décision du groupe : statuts, indice et seuil validés dans `app/config.yaml`, captures refaites (`python -m scripts.app.captures`), puis grain département × jour de l'évaluation.
 - **Points bloqués** :
   - indicateurs, score et règle **provisoires** : ils attendent la décision du groupe sur le rapport de décision du 10/12/2026 ;
   - évaluation au grain département × jour : emplacement prévu, pas encore calculée ;
@@ -66,7 +65,7 @@ Serveur lancé en local, pages pilotées par l'API agent de Streamlit et par Pla
 | 2. Bandeau, deux modes, règle provisoire | Le 12/08/2025 en Gironde : OUI, MDF J1 2, J2 2, IFM médiane 10,7 (62,7 % des communes ≥ 9,68). Le 10/07/2024 : NON, J1 1, IFM 0,6. Demain (11/12/2026) : « Indéterminé », avertissements MDF et IFM. Rétrospectif, Landes, 01/06–30/09/2025 : 20 jours déclenchés sur 119, MDF J1 max. 3, 89 feux observés |
 | 3. Changement de département ou de maille | 0,3 à 0,5 s côté serveur ; 1,5 s avec les trois couches activées. Le dessin de la carte dans le navigateur s'y ajoute (WebGL) |
 | 4. Statut changé dans `config.yaml` | `densite_population` passé de `ecarte` à `en_attente` : le groupe « En attente » passe de 4 à 5 indicateurs, « Écartés » de 1 à 0, au rechargement suivant, sans redémarrage. Fichier rétabli ensuite |
-| 5. Captures | `docs/resultats/streamlit/`, une ou plusieurs par page |
+| 5. Captures | 10 captures dans `docs/resultats/streamlit/` (01 à 04 accueil, 05 et 06 départements, 07 et 08 indicateurs, 09 évaluation, 10 données), par `python -m scripts.app.captures` (D-APP-09) |
 
 Les chiffres de la page Évaluation sont identiques au tableau de `docs/resultats/indicateurs.md` § 4 (18 lignes). Les 39 numéros de figure de `app/config.yaml` sont vérifiés contre l'index de `visualisation.pdf` par `scripts/app/preparer.py` (arrêt en cas d'écart).
 

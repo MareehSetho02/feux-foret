@@ -1,0 +1,102 @@
+"""Captures d'écran du tableau de bord, une par page, dans docs/resultats/streamlit/.
+
+Prérequis : l'application tourne (streamlit run app/Accueil.py) et Playwright est installé
+(pip install playwright ; python -m playwright install chromium).
+
+    python -m scripts.app.captures [--url http://localhost:8501] [--jour 12/08/2025]
+"""
+from __future__ import annotations
+
+import argparse
+import pathlib
+
+from scripts.config import console_utf8
+from scripts.outils.eveil import garder_eveille
+
+SORTIE = pathlib.Path(__file__).resolve().parents[2] / "docs" / "resultats" / "streamlit"
+
+
+def _attendre(page) -> None:
+    # Streamlit garde un websocket ouvert : "networkidle" n'arrive jamais.
+    page.wait_for_selector("[data-testid='stMain']", timeout=60_000)
+    page.wait_for_timeout(800)
+    page.wait_for_function("() => !document.querySelector('[data-testid=\"stStatusWidget\"]')",
+                           timeout=120_000)
+    page.wait_for_timeout(6000)  # rendu de la carte (WebGL logiciel en mode headless)
+
+
+def _choisir_jour(page, jour: str) -> None:
+    # champ segmenté (jour, mois, année) : on tape les chiffres dans le segment du jour
+    page.get_by_role("spinbutton", name="day, Jour").click()
+    page.keyboard.type(jour.replace("/", ""), delay=60)
+    page.keyboard.press("Tab")
+    page.keyboard.press("Escape")  # ferme le calendrier
+    page.locator("[data-testid='stMain'] h1").first.click()
+    _attendre(page)
+
+
+def _cliquer(page, texte: str) -> None:
+    page.get_by_text(texte, exact=True).first.click()
+    _attendre(page)
+
+
+def _capture(page, nom: str) -> None:
+    chemin = SORTIE / f"{nom}.png"
+    page.screenshot(path=str(chemin), full_page=True)
+    print(f"  {chemin.relative_to(SORTIE.parents[2])}")
+
+
+def capturer(url: str, jour: str) -> None:
+    from playwright.sync_api import sync_playwright
+
+    SORTIE.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as pw:
+        nav = pw.chromium.launch(args=["--use-gl=angle", "--ignore-gpu-blocklist"])
+        page = nav.new_page(viewport={"width": 1600, "height": 1500}, locale="fr-FR")
+
+        page.goto(url)
+        _attendre(page)
+        _capture(page, "01_accueil_demain")
+        _choisir_jour(page, jour)
+        _capture(page, "02_accueil_carreaux")
+        boite = page.locator("[data-testid='stDeckGlJsonChart']").first.bounding_box()
+        if boite:
+            page.mouse.click(boite["x"] + boite["width"] * 0.45, boite["y"] + boite["height"] * 0.5)
+            _attendre(page)
+        _capture(page, "03_accueil_detail_zone")
+        _cliquer(page, "Communes")
+        _capture(page, "04_accueil_communes")
+
+        page.goto(f"{url}/Departements")
+        _attendre(page)
+        _cliquer(page, "40 · Landes")
+        _cliquer(page, "Carreaux DFCI")
+        _cliquer(page, "Surfaces brûlées (EFFIS)")
+        _cliquer(page, "Forêt")
+        _capture(page, "05_departements_landes_couches")
+        _cliquer(page, "Mode rétrospectif (une période)")
+        _capture(page, "06_departements_retrospectif")
+
+        page.goto(f"{url}/Indicateurs")
+        _attendre(page)
+        page.get_by_text("Afficher les figures").first.click()
+        _attendre(page)
+        _capture(page, "07_indicateurs_retenus")
+        _cliquer(page, "En attente, hors indice (4)")
+        _capture(page, "08_indicateurs_en_attente")
+
+        for nom, chemin in (("09_evaluation", "Evaluation"), ("10_donnees", "Donnees")):
+            page.goto(f"{url}/{chemin}")
+            _attendre(page)
+            _capture(page, nom)
+        nav.close()
+
+
+if __name__ == "__main__":
+    console_utf8()
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--url", default="http://localhost:8501")
+    p.add_argument("--jour", default="12/08/2025", help="jour de saison pour les captures (JJ/MM/AAAA)")
+    a = p.parse_args()
+    with garder_eveille():
+        capturer(a.url.rstrip("/"), a.jour)
