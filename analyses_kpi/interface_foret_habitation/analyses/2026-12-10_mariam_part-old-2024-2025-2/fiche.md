@@ -61,18 +61,6 @@ Paramètres : `question=Maintenant je voudrais passer a la visualisation des KPI
 
 ## Graphiques
 
-### Feux par commune-saison selon les classes de part de la commune soumise au débroussaillement
-
-![Feux par commune-saison selon les classes de part de la commune soumise au débroussaillement](taux-par-classe.png)
-
-### Taux par classe : part de la commune soumise au débroussaillement et taux de boisement (édition)
-
-![Taux par classe : part de la commune soumise au débroussaillement et taux de boisement (édition)](comparaison-boisement.png)
-
-### Taux par classe de part de la commune soumise au débroussaillement, dans chaque strate de taux de boisement (édition)
-
-![Taux par classe de part de la commune soumise au débroussaillement, dans chaque strate de taux de boisement (édition)](taux-par-classe-strate-boisement.png)
-
 ### Départs de feu par mois selon le niveau d'interface, 2024-2025
 
 ![Départs de feu par mois selon le niveau d'interface, 2024-2025](courbe-mensuelle.png)

@@ -58,20 +58,6 @@ Paramètres : `membre=eslikdj0`, `question=Vérifier le sous-KPI interface forê
 | rapport_référence T2 | 2.89 |
 | rapport_référence T3 | 13.03 |
 
-## Graphiques
-
-### Feux par commune-saison selon les classes de surface soumise au débroussaillement (m²)
-
-![Feux par commune-saison selon les classes de surface soumise au débroussaillement (m²)](taux-par-classe.png)
-
-### Taux par classe : surface soumise au débroussaillement (m²) et surface boisée de l'édition (m²)
-
-![Taux par classe : surface soumise au débroussaillement (m²) et surface boisée de l'édition (m²)](comparaison-boisement.png)
-
-### Taux par classe de surface soumise au débroussaillement (m²), dans chaque strate de surface boisée de l'édition (m²)
-
-![Taux par classe de surface soumise au débroussaillement (m²), dans chaque strate de surface boisée de l'édition (m²)](taux-par-classe-strate-boisement.png)
-
 ## Tableaux
 
 - [`taux-par-classe.csv`](taux-par-classe.csv)

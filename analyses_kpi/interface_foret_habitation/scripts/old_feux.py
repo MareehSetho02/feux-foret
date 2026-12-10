@@ -25,9 +25,12 @@ from __future__ import annotations
 import json
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Polygon
+from matplotlib.patches import Patch
+from matplotlib.path import Path
 
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
@@ -143,7 +146,7 @@ def main(argv=None):
 
 
 NIVEAUX = {1: "interface faible", 2: "interface moyenne", 3: "interface forte"}
-TEINTES = {1: "#FDBA74", 2: "#EA580C", 3: "#7C2D12"}  # une seule teinte, du clair au foncé
+TEINTES = {1: "#F2A900", 2: "#E8520E", 3: "#8B0F0F"}  # flamme, braise, brasier : du clair au foncé
 NOMS_DEPS = {"33": "Gironde", "40": "Landes", "47": "Lot-et-Garonne"}
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
         "juil.", "août", "sept.", "oct.", "nov.", "déc."]
@@ -175,7 +178,7 @@ def graphiques_periode(a, f, args):
               .reindex(index=mois, columns=list(NIVEAUX), fill_value=0))
         for i, m in enumerate(mois):
             if m.month == 6:  # saison des feux : juin à septembre
-                ax.axvspan(i - 0.5, i + 3.5, color="#F3F4F6", zorder=0)
+                ax.axvspan(i - 0.5, i + 3.5, color="#FBEFE3", zorder=0)
         for n, nom in NIVEAUX.items():
             nb = int((f["niveau"] == n).sum())
             ax.plot(x, t[n], color=TEINTES[n], linewidth=2, marker="o", markersize=3,
@@ -187,8 +190,8 @@ def graphiques_periode(a, f, args):
     fig, ax = graphiques.figure(f"Départs de feu par mois selon l'interface forêt-habitat, {a0}-{a1}",
                                 None, "Départs de feu dans le mois")
     t = courbes(ax, feux)
-    ax.legend(frameon=False, title=f"Communes classées par {libelle}\n(fond gris : juin à septembre)",
-              fontsize=8, title_fontsize=8)
+    ax.set_xlabel(f"Saison {a0} - {a1}")
+    ax.legend(frameon=False, fontsize=8)
     a.graphique(fig, "courbe_mensuelle", f"Départs de feu par mois selon le niveau d'interface, {a0}-{a1}")
     t.columns = [NIVEAUX[c] for c in t.columns]
     a.tableau(t.rename_axis("mois").reset_index(), "feux_par_mois_et_niveau")
@@ -205,6 +208,7 @@ def graphiques_periode(a, f, args):
             ax.spines[["top", "right"]].set_visible(False)
             ax.grid(axis="y", alpha=0.3)
             ax.set_ylabel("Départs de feu")
+        axes[-1].set_xlabel(f"Saison {a0} - {a1}")
         poignees, noms = axes[0].get_legend_handles_labels()
         axes[0].legend(poignees, [n.split(" (")[0] for n in noms], frameon=False, fontsize=8)
         a.graphique(fig, "courbe_mensuelle_par_departement",
@@ -213,40 +217,91 @@ def graphiques_periode(a, f, args):
     carte(a, f, feux, args, libelle)
 
 
-def carte(a, f, feux, args, libelle):
-    """Niveau d'interface par commune (fond) et départs de feu de la période (cercles)."""
-    a0, a1 = args.annees
-    donnees.exiger("dim_commune")
-    geo = donnees.requete("""
-        SELECT code_insee, ST_AsGeoJSON(ST_Simplify(contour, 150)) AS contour,
-               ST_X(point_interieur) AS x, ST_Y(point_interieur) AS y
-        FROM dim_commune WHERE courante AND commune_sk <> -1""")
-    geo = geo.merge(f[["code_insee", "niveau"]], on="code_insee", how="inner")
-    fonds = {1: "#F3F4F6", 2: "#BBF7D0", 3: "#4ADE80"}
-    fig, ax = plt.subplots(figsize=(8, 10))
-    for g, n in zip(geo["contour"], geo["niveau"]):
-        g = json.loads(g)
-        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+def _traces(geojsons):
+    """Contours GeoJSON → tracés matplotlib, trous compris (anneaux intérieurs en sens inverse)."""
+    traces = []
+    for texte in geojsons:
+        g = json.loads(texte)
+        polys = {"Polygon": lambda: [g["coordinates"]],
+                 "MultiPolygon": lambda: g["coordinates"]}.get(g["type"], lambda: [])()
+        sommets, codes = [], []
         for poly in polys:
-            ax.add_patch(Polygon(poly[0], closed=True, facecolor=fonds[n], edgecolor="white", linewidth=0.3))
+            for i, anneau in enumerate(poly):
+                if len(anneau) < 4:
+                    continue
+                xy = np.asarray(anneau, dtype=float)[:, :2]
+                x, y = xy[:, 0] - xy[0, 0], xy[:, 1] - xy[0, 1]
+                direct = np.dot(x[:-1], y[1:]) - np.dot(x[1:], y[:-1]) > 0
+                if direct != (i == 0):
+                    xy = xy[::-1]
+                sommets.extend(xy)
+                codes += [Path.MOVETO] + [Path.LINETO] * (len(xy) - 2) + [Path.CLOSEPOLY]
+        if sommets:
+            traces.append(Path(sommets, codes))
+    return traces
+
+
+def carte(a, f, feux, args, libelle):
+    """Trois couches : forêts et landes (BD Forêt), interface (zonage de débroussaillement
+    hors forêt, visible autour d'elle) et départs de feu de la période (un cercle par commune)."""
+    a0, a1 = args.annees
+    deps = sorted(f["num_dep"].unique())
+    donnees.exiger("dim_commune", "silver_foret", "silver_zone_old")
+    communes = donnees.requete("""
+        SELECT code_insee, num_dep, ST_AsGeoJSON(ST_Simplify(contour, 150)) AS contour,
+               ST_X(point_interieur) AS x, ST_Y(point_interieur) AS y
+        FROM dim_commune
+        WHERE courante AND commune_sk <> -1 AND list_contains($deps, num_dep)""", deps=deps)
+    departements = donnees.requete("""
+        SELECT num_dep, ST_AsGeoJSON(ST_Simplify(ST_Union_Agg(contour), 200)) AS contour
+        FROM dim_commune
+        WHERE courante AND commune_sk <> -1 AND list_contains($deps, num_dep)
+        GROUP BY num_dep""", deps=deps)
+    interface = donnees.requete("""
+        SELECT ST_AsGeoJSON(ST_Simplify(geom, 60)) AS contour
+        FROM silver_zone_old WHERE list_contains($deps, num_dep)""", deps=deps)
+    # petites parcelles (< 2 ha) invisibles à cette échelle : écartées pour alléger le dessin
+    foret = donnees.requete("""
+        SELECT ST_AsGeoJSON(ST_Simplify(geom, 60)) AS contour
+        FROM silver_foret
+        WHERE list_contains($deps, num_dep) AND surface_m2 >= 20000
+          AND tfv_g11 <> 'Formation herbacée'""", deps=deps)
+
+    couleurs = {"autre": "#EFECE4", "interface": "#F6BD45", "foret": "#3F6B3A", "feu": "#D7191C"}
+    fig, ax = plt.subplots(figsize=(10, 11.5))
+    for couche, couleur in ((communes, couleurs["autre"]), (interface, couleurs["interface"]),
+                            (foret, couleurs["foret"])):
+        ax.add_collection(PathCollection(_traces(couche["contour"]), facecolors=couleur,
+                                         edgecolors="none", transform=ax.transData))
+    ax.add_collection(PathCollection(_traces(departements["contour"]), facecolors="none",
+                                     edgecolors="#374151", linewidths=0.9, transform=ax.transData))
     nb = feux.groupby("code_insee").size().rename("feux")
-    pts = geo.merge(nb, on="code_insee")
-    ax.scatter(pts["x"], pts["y"], s=pts["feux"] * 14, color="#C2410C", alpha=0.75,
-               edgecolor="white", linewidth=0.6, zorder=3)
+    pts = communes.merge(nb, on="code_insee")
+    ax.scatter(pts["x"], pts["y"], s=pts["feux"] * 16, color=couleurs["feu"], alpha=0.95,
+               edgecolor="white", linewidth=0.9, zorder=3)
+    ax.update_datalim([(communes["x"].min() - 15000, communes["y"].min() - 15000),
+                       (communes["x"].max() + 15000, communes["y"].max() + 15000)])
     ax.autoscale_view()
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title(f"Interface forêt-habitat et départs de feu, {a0}-{a1}", loc="left",
-                 fontsize=12, fontweight="bold")
-    cles = [Patch(facecolor=fonds[n], edgecolor="#6B7280", linewidth=0.6, label=NIVEAUX[n].capitalize())
-            for n in NIVEAUX]
-    cles += [Line2D([], [], marker="o", linestyle="", color="#C2410C", alpha=0.75,
-                    markersize=(k * 14) ** 0.5, label=f"{k} feu" + ("x" if k > 1 else ""))
+    ax.set_title(f"Forêts, interface forêt-habitat et départs de feu, {a0}-{a1}",
+                 loc="left", fontsize=12, fontweight="bold")
+    for dep, d in communes.groupby("num_dep"):
+        nom = f"{NOMS_DEPS.get(dep, dep)}\n{int((feux['num_dep'] == dep).sum())} feux"
+        position = {"33": (0.07, 0.86), "40": (0.03, 0.30), "47": (0.78, 0.60)}.get(dep)
+        if position:
+            ax.text(*position, nom, transform=ax.transAxes, fontsize=10, fontweight="bold",
+                    color="#374151")
+    cles = [Patch(facecolor=couleurs["foret"], label="Forêts et landes"),
+            Patch(facecolor=couleurs["interface"], label="Interface : à moins de 200 m\nde la forêt (débroussaillement)"),
+            Patch(facecolor=couleurs["autre"], edgecolor="#6B7280", linewidth=0.6, label="Reste du territoire")]
+    cles += [Line2D([], [], marker="o", linestyle="", color=couleurs["feu"], markeredgecolor="white",
+                    markersize=(k * 16) ** 0.5, label=f"{k} feu" + ("x" if k > 1 else "") + " dans la commune")
              for k in (1, 5, 10)]
-    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.66, 0.34), frameon=False,
-              fontsize=8, labelspacing=1.1, title_fontsize=8,
-              title="Fond : part de la commune\nà débroussailler\nCercles : feux par commune")
-    a.graphique(fig, "carte_interface_feux", f"Carte des communes : interface et départs de feu, {a0}-{a1}")
+    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.66, 0.24), frameon=False,
+              fontsize=8.5, labelspacing=1.1)
+    a.graphique(fig, "carte_interface_feux",
+                f"Carte : forêts, interface et départs de feu, {a0}-{a1}")
 
 
 if __name__ == "__main__":

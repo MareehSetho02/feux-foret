@@ -58,20 +58,6 @@ Paramètres : `membre=eslikdj0`, `question=Vérifier le sous-KPI interface forê
 | rapport_référence T2 | 2.0 |
 | rapport_référence T3 | 0.15 |
 
-## Graphiques
-
-### Feux involontaires de particuliers par commune-saison selon les classes de part de la commune soumise au débroussaillement
-
-![Feux involontaires de particuliers par commune-saison selon les classes de part de la commune soumise au débroussaillement](taux-par-classe.png)
-
-### Taux par classe : part de la commune soumise au débroussaillement et taux de boisement (édition)
-
-![Taux par classe : part de la commune soumise au débroussaillement et taux de boisement (édition)](comparaison-boisement.png)
-
-### Taux par classe de part de la commune soumise au débroussaillement, dans chaque strate de taux de boisement (édition)
-
-![Taux par classe de part de la commune soumise au débroussaillement, dans chaque strate de taux de boisement (édition)](taux-par-classe-strate-boisement.png)
-
 ## Tableaux
 
 - [`taux-par-classe.csv`](taux-par-classe.csv)
