@@ -1,4 +1,0 @@
-strate_boisement,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
-boisement T1,394,276,-0.099,0.062,0.63,0.25,5,78
-boisement T2,393,329,-0.116,0.022,0.81,0.5,5,78
-boisement T3,393,3320,0.195,0.001,1.62,0.75,5,78
