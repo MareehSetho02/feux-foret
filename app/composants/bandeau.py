@@ -1,7 +1,7 @@
 """KPI de décision (D-APP-15, D-APP-16) : bandeau en haut des pages de carte.
 
 Une zone est « en alerte » si son indice de risque du jour (analyses_kpi/indice, PR #16) est ≥ au
-seuil choisi (une des options de seuils.csv, 0,36 par défaut). Déclencher le dispositif renforcé =
+seuil choisi (par défaut le seuil fixé par analyses_seuil, 0,302 ; sinon une piste de seuils.csv). Déclencher le dispositif renforcé =
 au moins une zone en alerte. Carreau DFCI : indice maximal des communes qu'il recoupe
 (indice.carreau dans app/config.yaml). L'indice couvre 2006-2025 : sans IFM futur, la décision de
 demain est « Indéterminée ». La Météo des forêts reste affichée comme référence, hors indice.
@@ -125,9 +125,17 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat) -> None:
                         help="Niveau Météo des forêts du département (1 à 4), publié la veille (J1).")
             c[1].metric("MDF J2" + (" (max.)" if p.retro else ""), "—" if e.j2 is None else str(e.j2),
                         help="Niveau annoncé l'avant-veille (J2).")
-        st.markdown(f"Seuil : **{ch.fmt(e.seuil.valeur, 2)}** (option {e.seuil.option.split(' ')[0]} % : "
-                    f"{ch.fmt(e.seuil.part * 100, 0)} % des communes-jours d'apprentissage en alerte), "
-                    f":orange[{cfg['mention_seuil']}].")
+        if e.seuil.fixe:
+            fx = ch.seuil_fixe()
+            st.markdown(f"Seuil fixé : **{ch.fmt(e.seuil.valeur, 3)}** (le plus haut qui couvre au moins "
+                        f"{ch.fmt(fx['parametre'] * 100, 0)} % des feux de 2006-2023 ; en 2024-2025 : "
+                        f"{ch.fmt(fx['evaluation']['rappel'] * 100, 1)} % des feux couverts pour "
+                        f"{ch.fmt(fx['evaluation']['charge'] * 100, 1)} % des communes-jours en alerte), "
+                        f":orange[{cfg['seuil_fixe']['mention']}].")
+        else:
+            st.markdown(f"Seuil : **{ch.fmt(e.seuil.valeur, 2)}** (option {e.seuil.option.split(' ')[0]} % : "
+                        f"{ch.fmt(e.seuil.part * 100, 0)} % des communes-jours d'apprentissage en alerte), "
+                        f":orange[{cfg['mention_seuil']}].")
         details = [f":material/verified: {cfg['mention']}"]
         if e.feux is not None:
             details.append(f"feux observés sur la période : {e.feux} (BDIFF, jusqu'à "

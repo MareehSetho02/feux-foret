@@ -4,15 +4,15 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; tableau de bord branché sur l'indice de risque de `analyses_kpi/indice` (PR #16) : KPI de décision, carte, fiche d'une zone selon l'arbre, pages Indicateurs et Évaluation (D-APP-15 à D-APP-19), captures refaites.
-- **Dernier commit** : « feat(app): tableau de bord branché sur l'indice de risque (PR #16) » (commit précédent : 7757a19, après le rebase de la branche sur `dev`, qui a apporté la PR #17).
+- **Étape en cours** : aucune ; seuil de déclenchement fixé par `analyses_seuil` (PR #17, D-SEUIL-12 : 0,302) branché dans le tableau de bord, option par défaut du sélecteur de seuil, et section « Seuil de déclenchement fixé » dans Évaluation (D-APP-20) ; 12 captures refaites au seuil fixé (Gironde, 12/08/2025 : 1 621 / 2 805 carreaux en alerte).
+- **Dernier commit** : « feat(app): seuil de déclenchement fixé (analyses_seuil, 0,302) par défaut » (commit précédent : d415623, tableau de bord branché sur l'indice de risque).
 - **Étapes restantes** :
   1. push de `feat/streamlit` (mise à jour de la PR vers `dev`) : la branche a été rebasée sur `dev` (PR #17 comprise) et diverge de `origin/feat/streamlit` ; un push normal est refusé, **décision de l'utilisateur** ;
-  2. relecture en groupe de l'indice v1 (verdict proposé « retenu ») et arbitrage du seuil par le SDIS ; si le groupe retient le seuil de `analyses_seuil` (PR #17, 0,302), l'ajouter aux options (`app/config.yaml`), captures refaites (`python -m scripts.app.captures`) ;
+  2. relecture en groupe de l'indice v1 (verdict proposé « retenu ») et du seuil fixé (0,302, « à valider en groupe ») ; si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
 - **Points bloqués** :
-  - indice v1 et seuil : à relire en groupe, seuil à arbitrer par le SDIS ;
-  - au seuil 10 %, 18 communes de Gironde et 14 des Landes sont en alerte chaque jour de 2025 : la décision départementale est OUI tous les jours de 2025 dans ces deux départements (D-APP-16) ;
+  - indice v1 et seuil fixé : à relire et valider en groupe ;
+  - au seuil fixé 0,302, 23 communes de Gironde et 23 des Landes sont en alerte chaque jour de 2025 (18 et 14 au seuil 10 %) : la décision départementale est OUI les 122 jours de 2025 dans ces deux départements, 110 jours sur 122 en Lot-et-Garonne (D-APP-16, D-APP-20) ;
   - l'indice s'arrête au 30/09/2025 : sans IFM futur, la décision de demain est « Indéterminée » ;
   - BDIFF 2026 non publiée : l'historique des feux s'arrête en 2025 (D-CONSO-121).
 
@@ -44,7 +44,7 @@ streamlit run app/Accueil.py
 | `app/Accueil.py` | La Gironde en grand, carreaux DFCI par défaut |
 | `app/pages/2_Departements.py` | Choix du département (33, 40, 47) et de la maille |
 | `app/pages/3_Indicateurs.py` | En tête, l'indice de risque (modèle, variables, odds ratios, chiffres de la fiche, 6 graphiques) ; puis les éléments de l'arbre groupés par branche |
-| `app/pages/4_Evaluation.py` | Protocole de l'arbre ; indice, MDF J1 et IFM seul à part d'alertes égale (ensemble et par département) ; seuils candidats |
+| `app/pages/4_Evaluation.py` | Protocole de l'arbre ; indice, MDF J1 et IFM seul à part d'alertes égale (ensemble et par département) ; seuil fixé (évaluation 2024-2025 contre MDF J1 ≥ 2, par département) ; seuils candidats |
 | `app/pages/5_Donnees.py` | Sources, fraîcheur (registre et `meta_chargement`), limites connues et limites de l'indice |
 | `app/composants/` | `chargement` (données en cache, classes et zones), `filtres` (date, seuil, département, maille, couches), `bandeau` (KPI de décision), `carte` (carte et fiche d'une zone), `vue_carte` |
 | `scripts/app/preparer.py` | Prépare `data/app/` : contours, indice commune × jour, entrées du modèle par commune et leurs rangs, MDF, IFM, feux, couches, sources ; vérifie `config.yaml` et les sorties de l'indice (`indice.json`) |
@@ -54,7 +54,7 @@ streamlit run app/Accueil.py
 ## 4. Indice, seuil et décision
 
 - **Indice** (D-APP-15) : probabilité de départ de feu × 100, par commune et par jour de saison (1er juin – 30 septembre), 2006-2025 ; régression logistique apprise sur 2006-2023 (2024-2025 : prévisions hors échantillon).
-- **Zone en alerte** (D-APP-16) : indice du jour ≥ au seuil choisi, une des 4 options de `seuils.csv` (5 % : 0,64 ; 10 %, défaut : 0,36 ; 15 % : 0,22 ; 20 % : 0,14 ; part des communes-jours d'apprentissage mises en alerte), « seuil à arbitrer par le SDIS ».
+- **Zone en alerte** (D-APP-16, D-APP-20) : indice du jour ≥ au seuil choisi. Par défaut, le **seuil fixé 0,302** de `analyses_seuil` (D-SEUIL-12 : le plus haut qui couvre au moins 70 % des feux de 2006-2023 ; en 2024-2025, 70,9 % des feux couverts pour 11,5 % des communes-jours en alerte, contre 52,9 % / 17,9 % pour MDF J1 ≥ 2), « à valider en groupe ». En alternative, les 4 pistes de `seuils.csv` (5 % : 0,64 ; 10 % : 0,36 ; 15 % : 0,22 ; 20 % : 0,14 ; part des communes-jours d'apprentissage mises en alerte).
 - **Déclencher** : OUI s'il existe au moins une zone en alerte ; « Indéterminé » sans indice (après le 30/09/2025 ou hors saison), avec le bouton « Dernier jour disponible ». En rétrospectif : jours où l'on aurait déclenché, zones en alerte au moins un jour, indice maximal de la période.
 - **Carte** : 5 classes selon le seuil dépassé (sous 20 %, ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 %), zones en alerte cerclées de noir. **Carreau DFCI** : indice maximal des communes qu'il recoupe (`indice.carreau: max`) ; variante `surface`.
 - **Fiche d'une zone** (D-APP-17) : niveau 1, KPI de décision ; niveau 2, propension locale (4 sous-KPI tels que le modèle les lit, odds ratio, rang parmi 1 180 communes), danger météo (IFM et son odds ratio), référence de validation (MDF J1 et J2, hors indice). Pour un carreau, la commune qui lui donne sa valeur.
@@ -74,9 +74,9 @@ Serveur lancé en local, pages pilotées par `streamlit.testing` et par Playwrig
 
 ## 6. Points d'attention
 
-- **Décision départementale** : au seuil 10 %, 18 communes de Gironde et 14 des Landes ont un indice au-dessus du seuil chacun des 122 jours de 2025 (Morcenx-la-Nouvelle ne descend pas sous 0,52) : « au moins une zone en alerte » donne OUI tous les jours. Le seuil, ou la règle de passage de la commune au département, reste à arbitrer.
+- **Décision départementale** : au seuil fixé 0,302, 23 communes de Gironde et 23 des Landes sont en alerte chacun des 122 jours de 2025 ; au seuil 10 %, 18 communes de Gironde et 14 des Landes ont un indice au-dessus du seuil chacun des 122 jours de 2025 (Morcenx-la-Nouvelle ne descend pas sous 0,52) : « au moins une zone en alerte » donne OUI tous les jours. Le seuil, ou la règle de passage de la commune au département, reste à arbitrer.
 - **Règle « indice maximal » pour les carreaux** : un carreau qui touche une seule commune en alerte est en alerte (1 557 carreaux sur 2 805 en Gironde le 12/08/2025, contre 75 communes sur 534). C'est la règle demandée ; la variante `carreau: surface` est prévue dans `config.yaml`.
-- **Seuil de `analyses_seuil`** (PR #17, 0,302) : arrivé dans `dev` pendant ce travail, il n'est pas dans `seuils.csv` et n'est pas proposé.
+- **Seuil de `analyses_seuil`** (PR #17, 0,302) : seuil par défaut depuis D-APP-20. Le 12/08/2025 en Gironde, 83 communes sur 534 sont en alerte (75 au seuil 10 %). La carte garde ses 5 classes tirées de `seuils.csv` : 0,302 tombe entre les pistes 10 % (0,36) et 15 % (0,22), les zones en alerte restent cerclées selon le seuil choisi.
 - **Fuite du futur** (fiche) : routes, population et zonage OLD figés à 2026 pour toutes les saisons ; forêt de l'édition BD Forêt.
 - **Évaluation** : l'ancien tableau `docs/resultats/indicateurs.md` § 4 reste dans un dépliant ; sa « classe » est celle de l'indicateur de causalité.
 - **Fraîcheur** : « Dernier passage » est le dernier passage du pipeline (reconstruction), pas un nouveau téléchargement.

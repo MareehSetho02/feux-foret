@@ -1,6 +1,6 @@
 """Évaluation : protocole de validation de l'arbre des KPI ; comparaison de l'indice à la MDF J1 et à
-l'IFM seul à part d'alertes égale (comparaison-meme-part-alertes.csv) et seuils candidats (seuils.csv),
-lus tels quels dans analyses_kpi/indice."""
+l'IFM seul à part d'alertes égale (comparaison-meme-part-alertes.csv), seuil fixé (analyses_seuil,
+D-SEUIL-12) et seuils candidats (seuils.csv), lus tels quels."""
 import pandas as pd
 import streamlit as st
 
@@ -59,6 +59,46 @@ for ref in comp["ref"].unique():
                                     **{k: st.column_config.NumberColumn(k, format=f) for k, f in FMT.items()},
                                     "communes_jours_alerte": "Communes-jours en alerte",
                                     "feux_detectes": "Feux détectés"})
+
+sf, fx = ic["seuil_fixe"], ch.seuil_fixe()
+st.subheader(f"Seuil de déclenchement fixé · indice ≥ {ch.fmt(fx['seuil'], 3)}")
+st.caption(f"Source : `{sf['fiche']}` (calcul du seuil, `analyses_seuil/`). Seuil choisi sur 2006-2023 par le "
+           f"critère principal : le plus haut qui couvre au moins {ch.fmt(fx['parametre'] * 100, 0)} % des feux ; "
+           f"appliqué tel quel à 2024-2025, jamais vues pendant le choix. :orange[{sf['mention'][0].upper()}"
+           f"{sf['mention'][1:]}.]")
+ici = {r["regle"]: r for r in fx["intervalles"]}
+with st.container(border=True):
+    ev, ca = fx["evaluation"], fx["calibration"]
+    c = st.columns(4)
+    c[0].metric("Feux couverts · 2024-2025", f"{ch.fmt(ev['rappel'] * 100, 1)} %",
+                help=f"{int(ev['feux_couverts'])} feux tombés une commune-jour en alerte, "
+                     f"{int(ev['feux_manques'])} manqués. Intervalle à 90 % (rééchantillonnage des jours) : "
+                     f"{ch.fmt(ici['indice']['rappel_bas'] * 100, 1)} – {ch.fmt(ici['indice']['rappel_haut'] * 100, 1)} %.")
+    c[1].metric("Communes-jours en alerte · 2024-2025", f"{ch.fmt(ev['charge'] * 100, 1)} %",
+                help=f"{ch.fmt(ev['declenches'], 0)} communes-jours déclenchés.")
+    c[2].metric("Feux pour 1 000 alertes", ch.fmt(ev["feux_pour_1000"], 2))
+    c[3].metric("Calibration 2006-2023", f"{ch.fmt(ca['rappel'] * 100, 1)} %",
+                help=f"Feux couverts en calibration, pour {ch.fmt(ca['charge'] * 100, 1)} % des communes-jours "
+                     "en alerte : le seuil tient hors échantillon.")
+    st.markdown("**Évaluation 2024-2025, contre MDF J1 ≥ 2** (tableau de la fiche)")
+    st.dataframe(pd.DataFrame(fx["tableau_evaluation"], columns=["Grain", "Règle", "Feux couverts", "IC",
+                                                                 "Mobilisation", "Feux pour 1 000 déclenchés"]),
+                 hide_index=True)
+    st.markdown("**Par département** : seuil commun, seuil local (adaptation locale, non retenu) et MDF J1 ≥ 2")
+    dep = pd.DataFrame(fx["departements"])
+    for col in [k for k in dep.columns if k.startswith(("rappel", "charge"))]:
+        dep[col] = dep[col] * 100
+    pc = lambda t: st.column_config.NumberColumn(t, format="%.1f %%")
+    st.dataframe(dep, hide_index=True, column_config={
+        "dep": "Département", "seuil_local": st.column_config.NumberColumn("Seuil local", format="%.3f"),
+        "feux_eval": "Feux (2024-2025)",
+        "rappel_seuil_commun": pc("Feux couverts, seuil commun"), "charge_seuil_commun": pc("Mobilisation, seuil commun"),
+        "rappel_seuil_local": pc("Feux couverts, seuil local"), "charge_seuil_local": pc("Mobilisation, seuil local"),
+        "rappel_mdf": pc("Feux couverts, MDF J1 ≥ 2"), "charge_mdf": pc("Mobilisation, MDF J1 ≥ 2")},
+        column_order=["dep", "feux_eval", "rappel_seuil_commun", "charge_seuil_commun", "seuil_local",
+                      "rappel_seuil_local", "charge_seuil_local", "rappel_mdf", "charge_mdf"])
+    g = sf["graphique"]
+    st.image(str(ch.RACINE / g["fichier"]), caption=g["legende"], alt=g["legende"], width=720)
 
 st.subheader("Seuils candidats de l'indice · 2024-2025")
 st.caption(f"Source : `{ic['seuils']}`. Le seuil met en alerte la part indiquée des communes-jours "

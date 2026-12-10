@@ -30,9 +30,10 @@ class Periode:
 
 @dataclass
 class Seuil:
-    option: str          # colonne « option » de seuils.csv
-    valeur: float        # seuil_indice (indice 0-100)
+    option: str          # seuil_fixe.option ou colonne « option » de seuils.csv
+    valeur: float        # valeur de l'indice (0-100)
     part: float          # part des communes-jours d'apprentissage en alerte
+    fixe: bool = False   # seuil fixé (analyses_seuil, D-SEUIL-12)
 
 
 def _dernier_jour_indice() -> None:
@@ -82,14 +83,27 @@ def _en_saison(p: Periode) -> bool:
 
 
 def seuil() -> Seuil:
-    """Seuil de déclenchement : une des options de seuils.csv (défaut : app/config.yaml)."""
+    """Seuil de déclenchement : le seuil fixé (analyses_seuil, par défaut) ou une des pistes de
+    seuils.csv (défaut : app/config.yaml)."""
     s = ch.seuils().set_index("option")
     cfg = ch.config()["indice"]
-    o = st.segmented_control("Seuil de déclenchement", list(s.index), default=cfg["seuil_defaut"], key="seuil",
-                             persist_state="session", required=True,
-                             format_func=lambda o: f"{o.split(' ')[0]} % · {ch.fmt(s.loc[o, 'seuil_indice'], 2)}",
-                             help="Part des communes-jours d'apprentissage (2006-2023) mises en alerte par le "
-                                  "seuil, et valeur de l'indice correspondante (seuils.csv).")
+    sf, fixe = cfg["seuil_fixe"], ch.seuil_fixe()
+    options = [sf["option"], *s.index]
+
+    def libelle(o: str) -> str:
+        if o == sf["option"]:
+            return f"Fixé · {ch.fmt(fixe['seuil'], 3)}"
+        return f"{o.split(' ')[0]} % · {ch.fmt(s.loc[o, 'seuil_indice'], 2)}"
+
+    o = st.segmented_control("Seuil de déclenchement", options, default=cfg["seuil_defaut"], key="seuil",
+                             persist_state="session", required=True, format_func=libelle,
+                             help="« Fixé » : seuil retenu par le calcul du seuil (analyses_seuil), le plus haut "
+                                  f"qui couvre au moins {ch.fmt(fixe['parametre'] * 100, 0)} % des feux de "
+                                  "2006-2023. Les autres options sont les pistes de l'indice (seuils.csv) : part "
+                                  "des communes-jours d'apprentissage mises en alerte, et valeur de l'indice.")
+    if o == sf["option"]:
+        st.caption(f":orange[:material/gavel:] {sf['mention'][0].upper() + sf['mention'][1:]}.")
+        return Seuil(o, float(fixe["seuil"]), float(fixe["calibration"]["charge"]), fixe=True)
     st.caption(f":orange[:material/gavel:] {cfg['mention_seuil'][0].upper() + cfg['mention_seuil'][1:]}.")
     return Seuil(o, float(s.loc[o, "seuil_indice"]), float(s.loc[o, "part_apprentissage"]))
 

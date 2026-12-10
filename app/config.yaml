@@ -31,7 +31,21 @@ indice:
   comparaison: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/comparaison-meme-part-alertes.csv
   # valeurs des sous-KPI de chaque commune : les entrées mêmes du modèle
   # (analyses_kpi.indice.scripts.regression_logistique.table_commune_jour, lecture seule)
-  seuil_defaut: "10 % (défaut)"          # colonne « option » de seuils.csv
+  # Seuil de déclenchement fixé (analyses_seuil, D-SEUIL-12) : ligne du critère principal de
+  # analyses_seuil/parametres.yaml dans seuils-par-critere.csv. preparer vérifie que c'est bien le
+  # « Seuil proposé » de la fiche et lit ses chiffres d'évaluation 2024-2025 (D-APP-20).
+  seuil_fixe:
+    option: "Seuil fixé"                # libellé de l'option dans le sélecteur de seuil
+    fiche: analyses_seuil/analyses/2026-12-10_dris_seuil-indice-pilotage/fiche.md
+    parametres: analyses_seuil/parametres.yaml
+    criteres: analyses_seuil/analyses/2026-12-10_dris_seuil-indice-pilotage/seuils-par-critere.csv
+    evaluation: analyses_seuil/analyses/2026-12-10_dris_seuil-indice-pilotage/courbe-evaluation.csv
+    intervalles: analyses_seuil/analyses/2026-12-10_dris_seuil-indice-pilotage/intervalles-evaluation.csv
+    departements: analyses_seuil/analyses/2026-12-10_dris_seuil-indice-pilotage/seuils-par-departement.csv
+    graphique: {fichier: analyses_seuil/analyses/2026-12-10_dris_seuil-indice-pilotage/evaluation-contre-mdf.png, legende: "Évaluation 2024-2025 ; traits fins = intervalle à 90% (rééchantillonnage des jours)"}
+    mention: "seuil proposé le 10/12/2026 (D-SEUIL-12), à valider en groupe"
+  # option par défaut du sélecteur : seuil_fixe.option, ou une option de seuils.csv
+  seuil_defaut: "Seuil fixé"
   mention_seuil: "seuil à arbitrer par le SDIS"
   # Classes de la carte : sous le seuil 20 %, puis ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 % (options de seuils.csv).
   # Carreau DFCI : « max » = indice maximal des communes qu'il recoupe ; « surface » = indice de la

@@ -82,7 +82,7 @@ def legende(e: Etat, p: Periode) -> None:
     cl = " · ".join(f"{k + 1}. {lib}" for k, lib in enumerate(ch.libelles_classes()))
     st.caption(f"Couleur : {'indice maximal de la période' if p.retro else 'indice du jour'}, selon le seuil "
                f"dépassé, du plus clair au plus foncé : {cl} ; gris : pas d'indice. Contour noir épais : zone en "
-               f"alerte (indice ≥ {ch.fmt(e.seuil.valeur, 2)}, seuil choisi). Carreau DFCI : "
+               f"alerte (indice ≥ {ch.fmt(e.seuil.valeur, 3 if e.seuil.fixe else 2)}, seuil choisi). Carreau DFCI : "
                + ("indice maximal des communes qu'il recoupe." if cfg["carreau"] == "max"
                   else "indice de la commune qui en couvre la plus grande part.") + f" {cfg['mention']}.")
 
@@ -128,8 +128,9 @@ def detail(zone: str, maille: str, e: Etat, p: Periode) -> None:
                         help=f"Le {pd.Timestamp(z['date_max']):%d/%m/%Y}, {nom_ref}.")
         else:
             c[0].metric("Indice du jour", ch.fmt(z["indice"], 2), help="Probabilité de départ de feu × 100.")
-        c[1].metric("Seuil choisi", ch.fmt(e.seuil.valeur, 2),
-                    help=f"Option {e.seuil.option} ; {cfg['mention_seuil']}.")
+        c[1].metric("Seuil choisi", ch.fmt(e.seuil.valeur, 3 if e.seuil.fixe else 2),
+                    help=f"Option {e.seuil.option} ; "
+                         f"{cfg['seuil_fixe']['mention'] if e.seuil.fixe else cfg['mention_seuil']}.")
         c[2].metric("En alerte", "—" if z["indice"] != z["indice"] else ("OUI" if z["en_alerte"] else "NON"),
                     help="Au moins un jour de la période." if p.retro else None)
         if p.retro:

@@ -8,7 +8,7 @@
     zones_carreau.parquet                      carreau × département × commune recoupée (surface)
     indice_commune_jour.parquet                indice de risque (gold_indice_risque, PR #16) + département
     sous_kpi_commune.parquet                   entrées du modèle par commune et saison, et leur rang
-    indice.json                                seuils, odds ratios, comparaison, textes et chiffres de la fiche
+    indice.json                                seuils, seuil fixé (analyses_seuil), odds ratios, comparaison, textes et chiffres de la fiche
     mdf_jour.parquet, ifm_commune_jour.parquet, feux.parquet
     couches/{effis,old_{dep},foret_{dep}}.parquet   couches activables (WGS84, simplifiées)
     sources.parquet                            registre + fraîcheur (meta_chargement)
@@ -221,8 +221,10 @@ def contenu_indice() -> None:
         if not cols <= set(df.columns):
             defauts.append(f"{cle} : colonnes manquantes dans {ic[cle]} : {sorted(cols - set(df.columns))}")
         lus[cle] = df
-    if "seuils" in lus and ic["seuil_defaut"] not in set(lus["seuils"]["option"]):
-        defauts.append(f"option de seuil par défaut « {ic['seuil_defaut']} » absente de {ic['seuils']}")
+    if "seuils" in lus and ic["seuil_defaut"] not in {*lus["seuils"]["option"], ic["seuil_fixe"]["option"]}:
+        defauts.append(f"option de seuil par défaut « {ic['seuil_defaut']} » absente de {ic['seuils']} "
+                       "et différente de seuil_fixe.option")
+    fixe = _seuil_fixe(ic["seuil_fixe"], defauts)
     if "odds_ratios" in lus:
         manquantes = ({*ic["sous_kpi"], ic["meteo"], ic["interaction"]} - set(lus["odds_ratios"]["variable"]))
         if manquantes:
@@ -243,12 +245,65 @@ def contenu_indice() -> None:
     if defauts:
         raise SystemExit("Sorties de l'indice non conformes à app/config.yaml :\n  " + "\n  ".join(defauts))
     sortie = {k: df.to_dict(orient="records") for k, df in lus.items()}
+    sortie["seuil_fixe"] = fixe
     sortie["chiffres"] = _tableau_md(fiche, "## Chiffres")
     sortie["variables"] = _tableau_md(readme, "**Entrées**")
     (SORTIE / "indice.json").write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"  {'indice.json':<40} {len(lus['seuils'])} seuils, {len(lus['odds_ratios'])} odds ratios, "
           f"{len(lus['comparaison'])} comparaisons, {len(sortie['chiffres'])} chiffres de la fiche "
-          f"({len(ic['graphiques'])} graphiques et {len(ic['textes'])} textes vérifiés)")
+          f"({len(ic['graphiques'])} graphiques et {len(ic['textes'])} textes vérifiés), "
+          f"seuil fixé {fixe['seuil']} ({fixe['critere']} = {fixe['parametre']})")
+
+
+def _seuil_fixe(sf: dict, defauts: list[str]) -> dict | None:
+    """Seuil fixé (analyses_seuil) : ligne du critère principal de parametres.yaml dans
+    seuils-par-critere.csv, contrôlée contre le « Seuil proposé » de la fiche ; chiffres de
+    l'évaluation 2024-2025 à ce seuil (courbe-evaluation.csv, intervalles, départements)."""
+    n0 = len(defauts)
+    fichiers = {k: ROOT / sf[k] for k in ("fiche", "parametres", "criteres", "evaluation", "intervalles",
+                                          "departements")}
+    for k, f in fichiers.items():
+        if not f.is_file():
+            defauts.append(f"seuil_fixe.{k} : fichier absent : {sf[k]}")
+    if not (ROOT / sf["graphique"]["fichier"]).is_file():
+        defauts.append(f"seuil_fixe : graphique absent du dépôt : {sf['graphique']['fichier']}")
+    if len(defauts) > n0:
+        return None
+    fiche = _lire(sf["fiche"])
+    if _espaces(sf["graphique"]["legende"]) not in _espaces(fiche):
+        defauts.append(f"seuil_fixe : légende absente de {sf['fiche']}")
+    principal = yaml.safe_load(fichiers["parametres"].read_text(encoding="utf-8"))["critere_principal"]
+    crit = pd.read_csv(fichiers["criteres"], encoding="utf-8")
+    ligne = crit[(crit["critere"] == principal["nom"])
+                 & (pd.to_numeric(crit["parametre"], errors="coerce") == float(principal["valeur"]))]
+    if len(ligne) != 1:
+        defauts.append(f"seuil_fixe : critère principal {principal} absent de {sf['criteres']}")
+        return None
+    c = ligne.iloc[0]
+    seuil = float(c["seuil"])
+    texte = f"{seuil:g}".replace(".", ",")
+    if f"| Seuil proposé | **{texte}**" not in fiche:
+        defauts.append(f"seuil_fixe : la fiche {sf['fiche']} ne propose pas le seuil {texte}")
+    ev = pd.read_csv(fichiers["evaluation"], encoding="utf-8")
+    e = ev[ev["seuil"] == seuil]
+    if len(e) != 1:
+        defauts.append(f"seuil_fixe : seuil {seuil} absent de {sf['evaluation']}")
+        return None
+    e = e.iloc[0]
+    ic = pd.read_csv(fichiers["intervalles"], encoding="utf-8").set_index("regle")
+    if not {"indice", "mdf"} <= set(ic.index):
+        defauts.append(f"seuil_fixe : règles « indice » et « mdf » attendues dans {sf['intervalles']}")
+        return None
+    return {
+        "seuil": seuil, "critere": principal["nom"], "parametre": float(principal["valeur"]),
+        "calibration": {"rappel": float(c["rappel"]), "charge": float(c["charge"])},
+        "evaluation": {k: float(e[k]) for k in ("rappel", "charge", "feux_couverts", "declenches",
+                                                "feux_pour_1000", "feux_manques")},
+        "intervalles": ic.reset_index().to_dict(orient="records"),
+        "tableau_evaluation": _tableau_md(fiche, "## Évaluation 2024-2025"),
+        "departements": pd.read_csv(fichiers["departements"], encoding="utf-8",
+                                    dtype={"dep": str}).to_dict(orient="records"),
+    }
 
 
 def _index(chemin: str) -> list[dict]:

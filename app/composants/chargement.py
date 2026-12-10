@@ -88,6 +88,11 @@ def seuils() -> pd.DataFrame:
     return pd.DataFrame(indice_cfg()["seuils"]).sort_values("part_apprentissage").reset_index(drop=True)
 
 
+def seuil_fixe() -> dict:
+    """Seuil de déclenchement fixé (analyses_seuil, D-SEUIL-12) et son évaluation 2024-2025."""
+    return indice_cfg()["seuil_fixe"]
+
+
 def odds_ratios() -> pd.DataFrame:
     return pd.DataFrame(indice_cfg()["odds_ratios"]).set_index("variable")
 
