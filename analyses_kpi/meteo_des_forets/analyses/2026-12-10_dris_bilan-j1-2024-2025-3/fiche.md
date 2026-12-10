@@ -86,7 +86,9 @@ Paramètres : `question=fait moi une analyse des KPI : - IFM - météo des forê
 - Verdict retenu : **retenu**
 
 <!-- justification -->
-_Verdict proposé, pas encore relu. Confirmer ou corriger avec `python -m analyses_kpi._commun.verdict`._
+Confirmé après lecture des graphiques : 0,5 feu pour 1 000 communes-jours au niveau 1 contre 2,5 au niveau 2 ; le niveau 2 porte 48 % des feux pour 16 % des jours ; même sens dans les 3 départements et les 2 saisons. Réserve : 2 saisons seulement, niveau 3 (2 % des jours, 13 feux) à confirmer.
+
+_Relu par Dris le 2026-12-10._
 <!-- /justification -->
 
 ## Limites
