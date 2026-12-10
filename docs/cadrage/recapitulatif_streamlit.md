@@ -4,10 +4,10 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; seuil de déclenchement fixé par `analyses_seuil` (PR #17, D-SEUIL-12 : 0,302) branché dans le tableau de bord, option par défaut du sélecteur de seuil, et section « Seuil de déclenchement fixé » dans Évaluation (D-APP-20) ; 12 captures refaites au seuil fixé (Gironde, 12/08/2025 : 1 621 / 2 805 carreaux en alerte).
-- **Dernier commit** : « feat(app): seuil de déclenchement fixé (analyses_seuil, 0,302) par défaut » (commit précédent : d415623, tableau de bord branché sur l'indice de risque).
+- **Étape en cours** : aucune ; seuil de déclenchement fixé par `analyses_seuil` (PR #17, D-SEUIL-12 : 0,302) branché dans le tableau de bord, option par défaut du sélecteur de seuil, et section « Seuil de déclenchement fixé » dans Évaluation (D-APP-20) ; 12 captures refaites au seuil fixé (Gironde, 12/08/2025 : 1 621 / 2 805 carreaux en alerte) ; sélecteur de seuil tolérant aux données ou à l'état de session d'une version antérieure (D-APP-21).
+- **Dernier commit** : « fix(app): sélecteur de seuil sans erreur après une mise à jour » (commit précédent : 2042ad3, seuil de déclenchement fixé par défaut).
 - **Étapes restantes** :
-  1. push de `feat/streamlit` (mise à jour de la PR vers `dev`) : la branche a été rebasée sur `dev` (PR #17 comprise) et diverge de `origin/feat/streamlit` ; un push normal est refusé, **décision de l'utilisateur** ;
+  1. aucune pour le push : `origin/dev` fusionné dans `origin/feat/streamlit` (option A, sans rebase ni `--force`, D-APP-22), puis les trois commits de l'indice et du seuil appliqués ; push normal ;
   2. relecture en groupe de l'indice v1 (verdict proposé « retenu ») et du seuil fixé (0,302, « à valider en groupe ») ; si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
 - **Points bloqués** :

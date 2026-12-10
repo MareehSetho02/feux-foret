@@ -87,15 +87,22 @@ def seuil() -> Seuil:
     seuils.csv (défaut : app/config.yaml)."""
     s = ch.seuils().set_index("option")
     cfg = ch.config()["indice"]
+    if "seuil_fixe" not in ch.indice_cfg():
+        st.error("Données préparées avant l'ajout du seuil fixé : relancez `python -m scripts.app.preparer`, "
+                 "puis rechargez la page.", title="Données de l'application à mettre à jour")
+        st.stop()
     sf, fixe = cfg["seuil_fixe"], ch.seuil_fixe()
     options = [sf["option"], *s.index]
+    defaut = cfg["seuil_defaut"] if cfg["seuil_defaut"] in options else options[0]
+    if st.session_state.get("seuil") not in (None, *options):   # valeur gardée d'une version antérieure
+        del st.session_state["seuil"]
 
     def libelle(o: str) -> str:
         if o == sf["option"]:
             return f"Fixé · {ch.fmt(fixe['seuil'], 3)}"
         return f"{o.split(' ')[0]} % · {ch.fmt(s.loc[o, 'seuil_indice'], 2)}"
 
-    o = st.segmented_control("Seuil de déclenchement", options, default=cfg["seuil_defaut"], key="seuil",
+    o = st.segmented_control("Seuil de déclenchement", options, default=defaut, key="seuil",
                              persist_state="session", required=True, format_func=libelle,
                              help="« Fixé » : seuil retenu par le calcul du seuil (analyses_seuil), le plus haut "
                                   f"qui couvre au moins {ch.fmt(fixe['parametre'] * 100, 0)} % des feux de "
