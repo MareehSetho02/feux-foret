@@ -1,12 +1,10 @@
-"""Règle provisoire (D-APP-02) et bandeau de décision en haut des pages de carte.
+"""KPI de décision (D-APP-15, D-APP-16) : bandeau en haut des pages de carte.
 
-Règle : une zone est « au-dessus du seuil » un jour donné si la MDF J1 de son département est
-≥ regle.mdf_j1_min ET si sa classe structurelle provisoire est ≥ regle.classe_min (app/config.yaml).
-Déclencher le dispositif renforcé = au moins une zone au-dessus du seuil.
-
-Arbre des KPI du 10/12/2026 : la MDF n'entre plus dans l'indice, c'est une référence de validation ;
-le bandeau l'affiche comme « Référence officielle Météo-France ». La règle provisoire l'utilise encore,
-en attendant l'indice validé (incohérence signalée, D-APP-13).
+Une zone est « en alerte » si son indice de risque du jour (analyses_kpi/indice, PR #16) est ≥ au
+seuil choisi (une des options de seuils.csv, 0,36 par défaut). Déclencher le dispositif renforcé =
+au moins une zone en alerte. Carreau DFCI : indice maximal des communes qu'il recoupe
+(indice.carreau dans app/config.yaml). L'indice couvre 2006-2025 : sans IFM futur, la décision de
+demain est « Indéterminée ». La Météo des forêts reste affichée comme référence, hors indice.
 """
 from __future__ import annotations
 
@@ -16,99 +14,121 @@ import pandas as pd
 import streamlit as st
 
 from composants import chargement as ch
-from composants.filtres import Periode
+from composants.filtres import Periode, Seuil, _en_saison
 
 
 @dataclass
 class Etat:
-    zones: pd.DataFrame          # id, classe, score, commune_ref, nom_ref, au_dessus
-    mdf_dispo: bool
-    j1: int | None               # opérationnel : niveau du jour ; rétrospectif : niveau maximal
+    zones: pd.DataFrame          # id, indice, commune_ref, nom_ref, en_alerte (+ rétro : jours_alerte, date_max)
+    dispo: bool                  # indice disponible pour la date ou la période
+    seuil: Seuil
+    dep_max: dict | None         # indice maximal du département : valeur, code_insee, nom, date
+    jours_declenches: int        # rétrospectif : jours où au moins une zone est en alerte
+    jours_indice: int            # rétrospectif : jours de la période couverts par l'indice
+    j1: int | None               # MDF (référence) : niveau du jour ; rétrospectif : niveau maximal
     j2: int | None
-    jours_declenches: int        # rétrospectif : jours où MDF J1 ≥ seuil
-    jours_mdf: int
-    ifm_mediane: float | None
     feux: int | None             # rétrospectif : feux observés (BDIFF) dans le département
-    saison: int
+    communes: pd.DataFrame       # valeur de chaque commune : code_insee, indice (+ rétro : date_max, jours_alerte)
 
     @property
-    def n_au_dessus(self) -> int:
-        return int(self.zones["au_dessus"].sum())
+    def n_alerte(self) -> int:
+        return int(self.zones["en_alerte"].sum())
 
     @property
     def declencher(self) -> bool | None:
-        return None if not self.mdf_dispo else self.n_au_dessus > 0
+        return self.n_alerte > 0 if self.dispo else None
 
 
-def calculer(dep: str, maille: str, p: Periode) -> Etat:
-    cfg = ch.config()
-    r = cfg["regle"]
-    saison = ch.saison_de(p.fin)
-    z = ch.zones(dep, maille, saison, r["carreau"]).copy()
+def calculer(dep: str, maille: str, p: Periode, s: Seuil) -> Etat:
+    regle = ch.config()["indice"]["carreau"]
+    cz = ch.communes_zones(dep, maille)
+    dispo = ch.indice_dispo(p.debut, p.fin) and _en_saison(p)
+    jours_declenches = jours_indice = 0
+    if not p.retro:
+        v = ch.indice_jour(p.debut) if dispo else pd.DataFrame(columns=["date", "code_insee", "num_dep", "indice"])
+        dispo = dispo and not v.empty
+        par_c = v[["code_insee", "indice"]]
+        z = ch.zones(dep, maille, par_c, regle)
+        d = v[v["num_dep"] == dep]
+        dep_max = None if d.empty else d.loc[d["indice"].idxmax()].to_dict()
+    else:
+        v = ch.indice_periode(p.debut, p.fin, tuple(sorted(set(cz["code_insee"])))) if dispo else \
+            pd.DataFrame(columns=["date", "code_insee", "num_dep", "indice"])
+        dispo = dispo and not v.empty
+        # par commune : indice maximal de la période, son jour, jours en alerte
+        par_c = (v.sort_values("indice", ascending=False).drop_duplicates("code_insee")
+                 [["code_insee", "indice", "date"]].rename(columns={"date": "date_max"}))
+        alertes = v[v["indice"] >= s.valeur]
+        par_c["jours_alerte"] = par_c["code_insee"].map(alertes.groupby("code_insee").size()).fillna(0).astype(int)
+        z = ch.zones(dep, maille, par_c, regle)
+        if regle == "max":   # carreau : jours où au moins une commune qu'il recoupe est en alerte
+            jz = alertes.merge(cz, on="code_insee").groupby("id")["date"].nunique()
+            z["jours_alerte"] = z["id"].map(jz).fillna(0)
+        z["jours_alerte"] = z["jours_alerte"].fillna(0).astype(int)
+        # communes qui donnent leur valeur aux zones : toutes (« max ») ou celles de référence (« surface »)
+        utiles = set(cz["code_insee"]) if regle == "max" else set(z["commune_ref"])
+        jours_declenches = alertes.loc[alertes["code_insee"].isin(utiles), "date"].nunique()
+        jours_indice = int(v["date"].nunique())
+        d = v[v["num_dep"] == dep]
+        dep_max = None if d.empty else d.loc[d["indice"].idxmax()].to_dict()
+    z["en_alerte"] = z["indice"].fillna(-1) >= s.valeur
+    if dep_max:
+        dep_max["nom"] = ch.noms()["nom"].get(dep_max["code_insee"], dep_max["code_insee"])
     m = ch.mdf()
     m = m[(m["num_dep"] == dep) & (m["date"] >= p.debut) & (m["date"] <= p.fin)]
-    mdf_dispo = not m.empty
-    declenche = m[m["niveau_j1"] >= r["mdf_j1_min"]]
-    z["au_dessus"] = (not declenche.empty) & (z["classe"] >= r["classe_min"])
+    nf = None
     if p.retro:
-        ifm = ch.ifm_periode(p.debut, p.fin, dep)
-        med = float(ifm["ifm"].median()) if not ifm.empty else None
         f = ch.feux()
         nf = int(((f["num_dep"] == dep) & (f["date"] >= p.debut) & (f["date"] <= p.fin)).sum())
-    else:
-        ifm = ch.ifm_jour(p.debut)
-        ifm = ifm[ifm["num_dep"] == dep]
-        med = float(ifm["ifm"].median()) if not ifm.empty else None
-        nf = None
-    return Etat(z, mdf_dispo,
-                int(m["niveau_j1"].max()) if mdf_dispo else None,
-                int(m["niveau_j2"].max()) if mdf_dispo else None,
-                len(declenche), len(m), med, nf, saison)
-
-
-def _f(x: float, d: int = 1) -> str:
-    return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+    return Etat(z, dispo, s, dep_max, int(jours_declenches), jours_indice,
+                int(m["niveau_j1"].max()) if not m.empty else None,
+                int(m["niveau_j2"].max()) if not m.empty else None, nf, par_c)
 
 
 def afficher(dep: str, maille: str, p: Periode, e: Etat) -> None:
-    cfg = ch.config()
-    r = cfg["regle"]
+    cfg = ch.config()["indice"]
+    fin = ch.meta()["indice"][1]
     with st.container(border=True):
-        st.caption(f"{ch.DEPARTEMENTS[dep]} · {p.libelle} · {cfg['mention_provisoire']}")
-        regle, ref, meteo = st.columns([5, 4, 2])
-        with regle:
-            c = st.columns([3, 2])
-            if not p.retro:
-                if e.declencher is None:
-                    c[0].metric("Déclencher le dispositif renforcé", "Indéterminé",
-                                help="Pas de Météo des forêts ce jour : la règle provisoire ne s'applique pas.")
-                else:
-                    c[0].metric("Déclencher le dispositif renforcé", "OUI" if e.declencher else "NON",
-                                help="Règle provisoire : au moins une zone au-dessus du seuil.")
+        st.caption(f"{ch.DEPARTEMENTS[dep]} · {p.libelle} · {cfg['nom']}")
+        dec, nb, mx, ref = st.columns([3, 2, 2, 3])
+        if not p.retro:
+            if e.declencher is None:
+                dec.metric("Déclencher le dispositif renforcé", "Indéterminé",
+                           help=f"Indice disponible jusqu'au {fin:%d/%m/%Y} (1er juin – 30 septembre) : "
+                                "sans IFM futur, pas d'indice pour cette date.")
             else:
-                c[0].metric("Jours où l'on aurait déclenché", f"{e.jours_declenches} / {e.jours_mdf}",
-                            help="Jours de la période où MDF J1 ≥ "
-                                 f"{r['mdf_j1_min']} (sur les jours avec MDF publiée).")
-            lib = ch.MAILLES[maille].lower()
-            c[1].metric("Zones au-dessus du seuil", f"{e.n_au_dessus} / {len(e.zones)}",
-                        help=f"{lib} de classe ≥ {r['classe_min']}, les jours où MDF J1 ≥ {r['mdf_j1_min']}.")
+                dec.metric("Déclencher le dispositif renforcé", "OUI" if e.declencher else "NON",
+                           help="OUI si au moins une zone a un indice du jour ≥ au seuil choisi.")
+        else:
+            dec.metric("Jours où l'on aurait déclenché", f"{e.jours_declenches} / {e.jours_indice}",
+                       help="Jours de la période où au moins une zone a un indice ≥ au seuil choisi "
+                            "(sur les jours couverts par l'indice).")
+        lib = ch.MAILLES[maille].lower()
+        nb.metric("Zones en alerte",
+                  f"{e.n_alerte} / {len(e.zones)}" if e.dispo else "—",
+                  help=f"{lib} dont l'indice est ≥ {ch.fmt(e.seuil.valeur, 2)}"
+                       + (" au moins un jour de la période" if p.retro else "")
+                       + (" ; carreau : indice maximal des communes qu'il recoupe." if maille == "carreau"
+                          and cfg["carreau"] == "max" else "."))
+        if e.dep_max:
+            q = e.dep_max
+            mx.metric("Indice maximal du département", ch.fmt(q["indice"], 2),
+                      help=f"{q['nom']} ({q['code_insee']})"
+                           + (f", le {pd.Timestamp(q['date']):%d/%m/%Y}" if p.retro else "")
+                           + ". Indice = probabilité de départ de feu × 100.")
+        else:
+            mx.metric("Indice maximal du département", "—", help="Pas d'indice pour cette date.")
         with ref:
-            st.markdown("**Référence officielle Météo-France** :gray[(Météo des forêts, hors calcul de l'indice)]")
+            st.markdown("**Référence Météo-France** :gray[(Météo des forêts, n'entre pas dans l'indice)]")
             c = st.columns(2)
             c[0].metric("MDF J1" + (" (max.)" if p.retro else ""), "—" if e.j1 is None else str(e.j1),
                         help="Niveau Météo des forêts du département (1 à 4), publié la veille (J1).")
             c[1].metric("MDF J2" + (" (max.)" if p.retro else ""), "—" if e.j2 is None else str(e.j2),
                         help="Niveau annoncé l'avant-veille (J2).")
-        with meteo:
-            lib_ifm = "Danger météo du jour (IFM)" if not p.retro else "Danger météo (IFM, période)"
-            if e.ifm_mediane is None:
-                st.metric(lib_ifm, "—", help="Pas d'IFM à cette date (juin à septembre).")
-            else:
-                st.metric(lib_ifm, _f(e.ifm_mediane),
-                          help="Sous-KPI d'entrée de l'indice. Médiane des communes du département"
-                               + (" sur la période." if p.retro else "."))
-        st.markdown(f":orange[:material/warning:] {cfg['mention_regle']}.")
-        details = [f"Score structurel : saison {e.saison}"]
+        st.markdown(f"Seuil : **{ch.fmt(e.seuil.valeur, 2)}** (option {e.seuil.option.split(' ')[0]} % : "
+                    f"{ch.fmt(e.seuil.part * 100, 0)} % des communes-jours d'apprentissage en alerte), "
+                    f":orange[{cfg['mention_seuil']}].")
+        details = [f":material/verified: {cfg['mention']}"]
         if e.feux is not None:
             details.append(f"feux observés sur la période : {e.feux} (BDIFF, jusqu'à "
                            f"{ch.meta()['feux'][1]:%d/%m/%Y})")

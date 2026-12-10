@@ -41,7 +41,7 @@ def config() -> dict:
 @st.cache_data
 def meta() -> dict:
     m = json.loads((DONNEES / "meta.json").read_text(encoding="utf-8"))
-    for k in ("mdf", "ifm", "feux"):
+    for k in ("mdf", "ifm", "feux", "indice"):
         m[k] = [dt.date.fromisoformat(x) for x in m[k]]
     return m
 
@@ -53,7 +53,7 @@ def _parquet(nom: str) -> pd.DataFrame:
 
 @st.cache_data
 def contours(dep: str, maille: str) -> tuple[list[dict], list[float]]:
-    """Entités GeoJSON (sans propriétés de score) et centre [lon, lat] de la vue."""
+    """Entités GeoJSON (sans valeur d'indice) et centre [lon, lat] de la vue."""
     df = _parquet(f"contours/{dep}_{maille}.parquet")
     entites, lons, lats = [], [], []
     for r in df.itertuples():
@@ -77,41 +77,108 @@ def couche(nom: str) -> dict:
          "properties": {c: str(r[c]) for c in props}} for _, r in df.iterrows()]}
 
 
-def saison_de(d: dt.date) -> int:
-    """Saison du score structurel pour une date : son année, bornée aux saisons préparées."""
-    a, b = meta()["saisons_score"]
-    return min(max(d.year, a), b)
+@st.cache_data
+def indice_cfg() -> dict:
+    """Sorties de l'indice préparées (indice.json) : seuils, odds ratios, comparaison, chiffres, variables."""
+    return json.loads((DONNEES / "indice.json").read_text(encoding="utf-8"))
+
+
+def seuils() -> pd.DataFrame:
+    """Options de seuil (seuils.csv), de la plus exigeante (5 %) à la plus large (20 %)."""
+    return pd.DataFrame(indice_cfg()["seuils"]).sort_values("part_apprentissage").reset_index(drop=True)
+
+
+def odds_ratios() -> pd.DataFrame:
+    return pd.DataFrame(indice_cfg()["odds_ratios"]).set_index("variable")
+
+
+# classes de la carte : 0 = sous le seuil 20 %, puis ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 % (seuils.csv)
+def bornes_classes() -> list[float]:
+    """Seuils croissants (20 %, 15 %, 10 %, 5 %) : la classe est le nombre de seuils atteints."""
+    return sorted(seuils()["seuil_indice"])
+
+
+def libelles_classes() -> list[str]:
+    s = seuils().sort_values("seuil_indice")
+    return [f"sous le seuil {s['option'].iloc[0].split(' ')[0]} %"] + [
+        f"≥ seuil {o.split(' ')[0]} % ({fmt(v, 2)})" for o, v in zip(s["option"], s["seuil_indice"])]
+
+
+def classe(x: float) -> int | None:
+    if x != x:   # NaN : pas d'indice
+        return None
+    return int(sum(x >= b for b in bornes_classes()))
+
+
+def fmt(x: float, d: int = 1) -> str:
+    return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+
+
+def indice_dispo(d1: dt.date, d2: dt.date) -> bool:
+    a, b = meta()["indice"]
+    return d2 >= a and d1 <= b
+
+
+@st.cache_data(max_entries=64)
+def indice_jour(d: dt.date) -> pd.DataFrame:
+    """Indice des communes un jour donné (lecture filtrée du Parquet trié par date)."""
+    t = ds.dataset(DONNEES / "indice_commune_jour.parquet").to_table(filter=ds.field("date") == d)
+    return t.to_pandas()
+
+
+@st.cache_data(max_entries=16)
+def indice_periode(d1: dt.date, d2: dt.date, communes: tuple[str, ...]) -> pd.DataFrame:
+    """Indice des communes données, chaque jour d'une période (mode rétrospectif)."""
+    t = ds.dataset(DONNEES / "indice_commune_jour.parquet").to_table(
+        filter=(ds.field("date") >= d1) & (ds.field("date") <= d2) & ds.field("code_insee").isin(list(communes)))
+    df = t.to_pandas()
+    df["date"] = pd.to_datetime(df["date"]).dt.date
+    return df
 
 
 @st.cache_data
-def score_communes(saison: int) -> pd.DataFrame:
-    s = _parquet("score_commune.parquet")
-    return s[s["saison"] == saison].reset_index(drop=True)
+def noms() -> pd.DataFrame:
+    """code_insee → nom, num_dep, pour les communes des trois départements."""
+    return pd.concat([_parquet(f"contours/{d}_commune.parquet")[["id", "nom"]].assign(num_dep=d)
+                      for d in DEPARTEMENTS]).rename(columns={"id": "code_insee"}).set_index("code_insee")
+
+
+def zones_carreau() -> pd.DataFrame:
+    """Carreau DFCI × commune recoupée (code_dfci, code_insee, num_dep, surface_m2)."""
+    return _parquet("zones_carreau.parquet")
 
 
 @st.cache_data
-def zones(dep: str, maille: str, saison: int, regle_carreau: str) -> pd.DataFrame:
-    """Une ligne par zone affichée : id, classe, score, commune de référence (code_insee, nom)."""
-    s = score_communes(saison)[["code_insee", "nom", "num_dep", "classe", "score"]]
+def communes_zones(dep: str, maille: str) -> pd.DataFrame:
+    """Zones affichées et communes qui leur donnent leur valeur : id, code_insee, surface_m2.
+    Commune : la commune elle-même ; carreau DFCI : toutes les communes qu'il recoupe."""
     if maille == "commune":
-        z = s[s["num_dep"] == dep].rename(columns={"code_insee": "id"})
-        return z.assign(commune_ref=z["id"], nom_ref=z["nom"])[
-            ["id", "classe", "score", "commune_ref", "nom_ref"]]
-    zc = _parquet("zones_carreau.parquet")
+        c = _parquet(f"contours/{dep}_commune.parquet")
+        return pd.DataFrame({"id": c["id"], "code_insee": c["id"], "surface_m2": 1.0})
+    zc = zones_carreau()
     ids = set(zc.loc[zc["num_dep"] == dep, "code_dfci"])
-    m = zc[zc["code_dfci"].isin(ids)].merge(s, on="code_insee", how="inner", suffixes=("", "_s"))
-    tri = ["score", "surface_m2"] if regle_carreau == "max" else ["surface_m2", "score"]
-    ref = m.sort_values(tri, ascending=False).drop_duplicates("code_dfci")
-    return ref.rename(columns={"code_dfci": "id", "code_insee": "commune_ref", "nom": "nom_ref"})[
-        ["id", "classe", "score", "commune_ref", "nom_ref"]].reset_index(drop=True)
+    return zc[zc["code_dfci"].isin(ids)].rename(columns={"code_dfci": "id"})[["id", "code_insee", "surface_m2"]]
+
+
+def zones(dep: str, maille: str, valeurs: pd.DataFrame, regle_carreau: str) -> pd.DataFrame:
+    """Valeur de chaque zone : id, indice, commune_ref, nom_ref (+ colonnes de « valeurs »).
+    valeurs : une ligne par commune (code_insee, indice, ...). Carreau : indice maximal des communes
+    qu'il recoupe (« max ») ou indice de la commune qui en couvre la plus grande part (« surface »)."""
+    m = communes_zones(dep, maille).merge(valeurs, on="code_insee", how="left")
+    tri = ["indice", "surface_m2"] if regle_carreau == "max" else ["surface_m2", "indice"]
+    ref = m.sort_values(tri, ascending=False, na_position="last").drop_duplicates("id")
+    ref = ref.rename(columns={"code_insee": "commune_ref"})
+    ref["nom_ref"] = ref["commune_ref"].map(noms()["nom"])
+    return ref.drop(columns="surface_m2").reset_index(drop=True)
 
 
 @st.cache_data
-def communes_du_carreau(code_dfci: str, saison: int) -> pd.DataFrame:
-    zc = _parquet("zones_carreau.parquet")
-    m = zc[zc["code_dfci"] == code_dfci].merge(score_communes(saison), on="code_insee", how="left",
-                                               suffixes=("", "_s"))
-    return m.sort_values("score", ascending=False)
+def sous_kpi(code_insee: str, saison: int) -> pd.Series | None:
+    """Entrées du modèle pour une commune (saison bornée aux saisons de l'indice) et leurs rangs."""
+    s = _parquet("sous_kpi_commune.parquet")
+    saison = min(max(saison, int(s["saison"].min())), int(s["saison"].max()))
+    r = s[(s["code_insee"] == code_insee) & (s["saison"] == saison)]
+    return None if r.empty else r.iloc[0]
 
 
 @st.cache_data
@@ -142,11 +209,6 @@ def feux() -> pd.DataFrame:
     f = _parquet("feux.parquet")
     f["date"] = pd.to_datetime(f["date"]).dt.date
     return f
-
-
-@st.cache_data
-def feux_commune_saison() -> pd.DataFrame:
-    return _parquet("feux_commune_saison.parquet")
 
 
 @st.cache_data

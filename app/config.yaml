@@ -6,32 +6,60 @@
 # fichier du dépôt. scripts.app.preparer vérifie les deux et s'arrête sinon (D-APP-12).
 # Changer « groupe » d'un élément suffit à le déplacer dans la page Indicateurs.
 #
-# Règle et score : provisoires, inchangés (D-APP-02, D-APP-03) ; ils seront remplacés par
-# l'indice et le seuil validés. Après une modification de « regle » ou « score », relancer :
+# Indice de risque (D-APP-15 à D-APP-19) : sorties de analyses_kpi/indice (PR #16), lues telles
+# quelles, jamais recalculées ni recopiées à la main. Après une modification, relancer :
 #   python -m scripts.app.preparer
 
 source: "Arbre des KPI du 10/12/2026 (docs/cadrage/arbre_kpi.md) et analyses de dev"
 arbre: docs/cadrage/arbre_kpi.md
 mention_provisoire: "Provisoire, à valider en groupe"
-mention_regle: "Règle provisoire (MDF J1 ≥ 2 et classe ≥ 4), en attente de l'indice validé ; la MDF y sert de référence et non de composante de l'indice"
 
-# Règle de déclenchement provisoire (D-APP-02). Remplacée par l'indice et le seuil validés.
-regle:
-  libelle: "MDF J1 ≥ 2 ET classe structurelle ≥ 4"
-  mdf_j1_min: 2          # niveau Météo des forêts J1 (départemental) à partir duquel la règle s'applique
-  classe_min: 4          # classe du score structurel provisoire (1 à 5) à partir de laquelle une zone est au-dessus du seuil
-  carreau: max           # classe d'un carreau DFCI : « max » = commune la plus risquée qu'il recoupe ; « surface » = commune qui en couvre la plus grande part
-
-# Score structurel provisoire (D-APP-03) : moyenne des rangs (0-1) des composantes, classes par quintiles.
-score:
-  classes: 5
-  composantes:
-    taux_boisement: "Taux de boisement (forêt sur pied au 1er juin de la saison)"
-    part_coniferes: "Part de conifères dans la forêt sur pied"
-    longueur_routes_foret: "Routes revêtues à moins de 50 m de la forêt"
-
-# Écart connu, à trancher en groupe (D-APP-11) : le score provisoire ne suit pas encore les définitions de l'arbre.
-ecart_score: "Le score structurel provisoire de la carte combine taux de boisement, part de conifères et routes revêtues à moins de 50 m de la forêt. L'arbre définit les combustibles comme (forêt + landes) / surface de la commune et les routes comme routes revêtues + chemins carrossables. Le score n'est pas modifié tant que l'indice n'est pas validé."
+# KPI de pilotage : indice de risque de départ de feu (commune × jour, 2006-2025) et seuil.
+# Tous les chiffres affichés viennent des fichiers ci-dessous (lus par scripts.app.preparer).
+indice:
+  nom: "Indice de risque (KPI de pilotage)"
+  # mention affichée partout ; preparer vérifie que la fiche porte bien ce verdict proposé
+  mention: "Indice v1 du 10/12/2026, verdict proposé retenu, à relire en groupe"
+  verdict_attendu: "Verdict proposé par les critères communs : **retenu**"
+  readme: analyses_kpi/indice/README.md
+  fiche: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md
+  # data/gold/gold_indice_risque.parquet (code_insee, date, indice 0-100), produit par :
+  #   python -m analyses_kpi.indice.scripts.export_indice
+  parquet: data/gold/gold_indice_risque.parquet
+  seuils: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/seuils.csv
+  odds_ratios: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/odds-ratios.csv
+  comparaison: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/comparaison-meme-part-alertes.csv
+  # valeurs des sous-KPI de chaque commune : les entrées mêmes du modèle
+  # (analyses_kpi.indice.scripts.regression_logistique.table_commune_jour, lecture seule)
+  seuil_defaut: "10 % (défaut)"          # colonne « option » de seuils.csv
+  mention_seuil: "seuil à arbitrer par le SDIS"
+  # Classes de la carte : sous le seuil 20 %, puis ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 % (options de seuils.csv).
+  # Carreau DFCI : « max » = indice maximal des communes qu'il recoupe ; « surface » = indice de la
+  # commune qui en couvre la plus grande part.
+  carreau: max
+  # Sous-KPI de la fiche d'une zone : variable du modèle (odds-ratios.csv) → colonne des entrées du modèle
+  sous_kpi:
+    voies: {colonne: km_voies, format: km}
+    veg: {colonne: taux_veg, format: pct}
+    bat: {colonne: nb_batiments, format: nombre}
+    pop: {colonne: population, format: nombre}
+  meteo: ifm
+  interaction: voies_x_veg
+  # Textes du modèle, recopiés mot pour mot (vérifiés contre « source »)
+  textes:
+    - {titre: "Hypothèse", source: analyses_kpi/indice/README.md, texte: "Une régression logistique sur les cinq sous-KPI, apprise sur 2006-2023, classe les communes-jours de 2024-2025 mieux que l'IFM seul et que la Météo des forêts J1 : à part égale de communes-jours en alerte, elle couvre plus de départs de feu, donc avec moins de fausses alertes."}
+    - {titre: "Unité", source: analyses_kpi/indice/README.md, texte: "commune × jour de saison (1er juin – 30 septembre), Gironde, Landes, Lot-et-Garonne. Cible = 1 si au moins un départ BDIFF ce jour-là dans la commune."}
+    - {titre: "Indice", source: analyses_kpi/indice/README.md, texte: "probabilité prédite × 100."}
+    - {titre: "Lecture des odds ratios", source: analyses_kpi/indice/README.md, texte: "Variables centrées sur la moyenne d'apprentissage : chaque odds ratio se lit « toutes choses égales par ailleurs, pour une commune moyenne »."}
+    - {titre: "Seuil", source: analyses_kpi/indice/README.md, texte: "par défaut, le seuil qui met 10 % des communes-jours d'apprentissage en alerte ; alternatives à 5 %, 15 % et 20 %, à arbitrer par le SDIS."}
+    - {titre: "Couverture", source: analyses_kpi/indice/scripts/export_indice.py, texte: "appliqué à toutes les saisons : 2006-2023 sont donc des valeurs ajustées sur l'apprentissage, 2024-2025 des prévisions hors échantillon."}
+  graphiques:
+    - {fichier: livrables/presentation-finale/graphiques/indice/courbe-feux-detectes-2024-2025.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Feux détectés selon la part de communes-jours en alerte, 2024-2025 : indice, IFM seul, MDF J1"}
+    - {fichier: livrables/presentation-finale/graphiques/indice/meme-part-alertes-2024-2025.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "À part d'alertes égale à la MDF J1 ≥ 2 et ≥ 3 : rappel et fausses alertes"}
+    - {fichier: livrables/presentation-finale/graphiques/indice/alertes-justifiees-2024-2025.png, source: analyses_kpi/indice/scripts/graphe_alertes_justifiees.py, legende: "part des alertes suivies d'un départ de feu, à part d'alertes égale (commune × jour, 2024-2025)"}
+    - {fichier: livrables/presentation-finale/graphiques/indice/odds-ratios.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Odds ratios des variables (2006-2023)"}
+    - {fichier: livrables/presentation-finale/graphiques/indice/stabilite-par-saison.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Validation glissante saison par saison : AUC et rappel au seuil 10 %"}
+    - {fichier: livrables/presentation-finale/graphiques/indice/seuils-2024-2025.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Seuils candidats : feux détectés et charge en 2024-2025"}
 
 # Groupes de la page Indicateurs, dans l'ordre de l'arbre.
 groupes:
@@ -174,16 +202,20 @@ retires:
 evaluation:
   protocole: "**Protocole** : sur 2024-2025, les mêmes jours et avec la même part d'alertes (même nombre de déclenchements), on compare l'indice à chaque référence."
   criteres: "**Critères** : feux détectés (part des départs de feu couverts par un déclenchement) et **fausses alertes** (part des déclenchements suivis d'aucun départ de feu). L'indice doit faire mieux sur les deux. Table `gold_evaluation_regles`."
-  a_calculer:
-    - "IFM seul"
-    - "Indice validé"
+  # tableaux affichés tels quels : indice.comparaison (même part d'alertes) et indice.seuils
+  references: ["Météo des forêts J1", "IFM seul", "Indice"]   # colonne « regle » de comparaison-meme-part-alertes.csv
 
 limites:
-  - "La Météo des forêts est départementale et n'existe que depuis la campagne 2024 ; ce qui distingue les zones d'un même département est le score structurel."
+  - "La Météo des forêts est départementale et n'existe que depuis la campagne 2024 ; elle n'entre pas dans l'indice, elle sert de référence de validation."
   - "L'IFM est approché depuis SIM2 (Météo-France), il n'est pas l'IFM officiel."
   - "56 % des causes de feux sont inconnues (BDIFF)."
   - "La saison BDIFF 2026 n'est pas publiée : l'historique des feux s'arrête en 2025."
   - "La BDIFF localise les feux à la commune : aucun point de départ n'est affiché."
-  - "Couches statiques (BD TOPO 2026, TMJA 2019, communes 2026) appliquées à toutes les saisons ; avant l'édition BD Forêt, la forêt est celle d'une édition postérieure."
+  - "L'indice couvre les saisons 2006 à 2025 (1er juin – 30 septembre) : sans IFM futur, il n'existe pas pour demain."
   - "Le tampon de 50 m autour de la forêt est une hypothèse, à valider avec le SDIS 33."
-  - "Score structurel et règle provisoires : ils seront remplacés par l'indice et le seuil validés en groupe."
+
+# Limites de l'indice, recopiées mot pour mot de la fiche (indice.fiche)
+limites_indice:
+  - "Forêt et landes de l'édition BD Forêt (2017 en Gironde, 2018 ailleurs), pas la forêt sur pied, qui retire les surfaces brûlées après l'édition et utiliserait donc les feux à prédire."
+  - "Routes (BD TOPO 2026), population 2026 et zonage OLD 2026 sont figés à leur date : légère fuite du futur pour les saisons anciennes. Les bâtiments sont comptés à leur année d'apparition (BD TOPO), ceux sans date sont supposés présents."
+  - "Événement rare : la part de fausses alertes reste au-dessus de 99 % pour toute règle au grain commune-jour ; les règles se comparent à part d'alertes égale."

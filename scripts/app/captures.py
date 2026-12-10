@@ -40,6 +40,14 @@ def _cliquer(page, texte: str) -> None:
     _attendre(page)
 
 
+def _cliquer_carte(page, x: float = 0.45, y: float = 0.5) -> None:
+    """Clic dans la carte (ouvre la fiche de la zone sous le pointeur)."""
+    boite = page.locator("[data-testid='stDeckGlJsonChart']").first.bounding_box()
+    if boite:
+        page.mouse.click(boite["x"] + boite["width"] * x, boite["y"] + boite["height"] * y)
+        _attendre(page)
+
+
 def _capture(page, nom: str) -> None:
     chemin = SORTIE / f"{nom}.png"
     page.screenshot(path=str(chemin), full_page=True)
@@ -56,16 +64,14 @@ def capturer(url: str, jour: str) -> None:
 
         page.goto(url)
         _attendre(page)
-        _capture(page, "01_accueil_demain")
+        _capture(page, "01_accueil_demain")              # indice indisponible : « Indéterminé »
         _choisir_jour(page, jour)
         _capture(page, "02_accueil_carreaux")
-        boite = page.locator("[data-testid='stDeckGlJsonChart']").first.bounding_box()
-        if boite:
-            page.mouse.click(boite["x"] + boite["width"] * 0.45, boite["y"] + boite["height"] * 0.5)
-            _attendre(page)
-        _capture(page, "03_accueil_detail_zone")
+        _cliquer_carte(page)
+        _capture(page, "03_accueil_fiche_carreau")
         _cliquer(page, "Communes")
-        _capture(page, "04_accueil_communes")
+        _cliquer_carte(page)
+        _capture(page, "04_accueil_fiche_commune")
 
         page.goto(f"{url}/Departements")
         _attendre(page)
@@ -74,22 +80,29 @@ def capturer(url: str, jour: str) -> None:
         _cliquer(page, "Surfaces brûlées (EFFIS)")
         _cliquer(page, "Forêt")
         _capture(page, "05_departements_landes_couches")
+        _cliquer(page, "Forêt")
+        _cliquer(page, "Surfaces brûlées (EFFIS)")
+        _cliquer(page, "Communes")
         _cliquer(page, "Mode rétrospectif (une période)")
+        _cliquer_carte(page)
         _capture(page, "06_departements_retrospectif")
 
         page.goto(f"{url}/Indicateurs")
         _attendre(page)
-        page.get_by_text("Afficher les graphiques").first.click()
+        _cliquer(page, "Afficher les graphiques (6)")
+        _capture(page, "07_indicateurs_indice")
+        _cliquer(page, "Afficher les graphiques (6)")    # replie les graphiques de l'indice
+        page.get_by_text("Afficher les graphiques").nth(1).click()
         _attendre(page)
-        _capture(page, "07_indicateurs_propension_locale")
+        _capture(page, "08_indicateurs_propension_locale")
         _cliquer(page, "Sous-KPI d'entrée · danger météo (1)")
-        page.get_by_text("Afficher les graphiques").first.click()
+        page.get_by_text("Afficher les graphiques").nth(1).click()
         _attendre(page)
-        _capture(page, "08_indicateurs_danger_meteo")
+        _capture(page, "09_indicateurs_danger_meteo")
         _cliquer(page, "Référence de validation (hors calcul) (3)")
-        _capture(page, "09_indicateurs_reference_validation")
+        _capture(page, "10_indicateurs_reference_validation")
 
-        for nom, chemin in (("10_evaluation", "Evaluation"), ("11_donnees", "Donnees")):
+        for nom, chemin in (("11_evaluation", "Evaluation"), ("12_donnees", "Donnees")):
             page.goto(f"{url}/{chemin}")
             _attendre(page)
             _capture(page, nom)

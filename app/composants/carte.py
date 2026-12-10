@@ -1,5 +1,5 @@
-"""Carte d'un département (pydeck) : zones colorées par classe structurelle provisoire, zones
-au-dessus du seuil cerclées, couches activables, détail de la zone au clic."""
+"""Carte d'un département (pydeck) : zones colorées selon le seuil de l'indice dépassé, zones en
+alerte cerclées de noir, couches activables ; fiche de la zone cliquée selon l'arbre des KPI."""
 from __future__ import annotations
 
 import pandas as pd
@@ -10,45 +10,51 @@ from composants import chargement as ch
 from composants.bandeau import Etat
 from composants.filtres import Periode
 
-# classes 1 à 5 : orangés séquentiels, du plus clair au plus foncé
-COULEURS = {1: [254, 240, 217], 2: [253, 204, 138], 3: [252, 141, 89], 4: [227, 74, 51], 5: [179, 0, 0]}
+# classes 0 à 4 (sous le seuil 20 %, ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 %) : orangés séquentiels ; gris sans indice
+COULEURS = {0: [254, 240, 217], 1: [253, 204, 138], 2: [252, 141, 89], 3: [227, 74, 51], 4: [179, 0, 0]}
+SANS_INDICE = [200, 200, 200]
 COULEURS_COUCHES = {"effis": ([0, 0, 0, 0], [40, 40, 40, 230]), "old": ([37, 99, 235, 45], [37, 99, 235, 160]),
                     "foret": ([22, 120, 60, 70], [22, 120, 60, 0])}
 
 
-def _entites(dep: str, maille: str, e: Etat, j1: int | None) -> tuple[dict, list[float]]:
+def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[float]]:
     entites, centre = ch.contours(dep, maille)
     z = e.zones.set_index("id")
-    mdf = "Référence Météo-France, MDF J1 du département : " + ("non publiée" if j1 is None else str(j1))
+    libelles = ch.libelles_classes()
     out = []
     for f in entites:
         i = f["properties"]["id"]
         if i not in z.index:
             continue
         r = z.loc[i]
-        classe = int(r["classe"])
-        au_dessus = bool(r["au_dessus"])
-        ref = "" if maille == "commune" else f" · commune la plus risquée retenue : {r['nom_ref']}"
+        k = ch.classe(r["indice"])
+        alerte = bool(r["en_alerte"])
+        if k is None:
+            valeur, info = "pas d'indice", ""
+        else:
+            valeur = f"{'indice maximal' if p.retro else 'indice'} {ch.fmt(r['indice'], 2)} · {libelles[k]}"
+            info = "" if maille == "commune" else f"valeur de {r['nom_ref']} ({r['commune_ref']})"
+            if p.retro:
+                info = (info + " · " if info else "") + f"{int(r['jours_alerte'])} jours en alerte"
         out.append({**f, "properties": {
-            "id": i, "nom": f["properties"]["nom"], "classe": classe,
-            "seuil": "au-dessus du seuil" if au_dessus else "sous le seuil",
-            "remplissage": COULEURS[classe] + [215 if au_dessus else 150], "au_dessus": au_dessus,
-            "info": f"{mdf} (la même pour tout le département) ; ce qui distingue les zones, c'est le "
-                    f"score structurel{ref}"}})
+            "id": i, "nom": f["properties"]["nom"], "valeur": valeur,
+            "alerte": "EN ALERTE" if alerte else ("sous le seuil" if k is not None else ""),
+            "remplissage": (SANS_INDICE if k is None else COULEURS[k]) + [215 if alerte else 150],
+            "en_alerte": alerte, "info": info}})
     return {"type": "FeatureCollection", "features": out}, centre
 
 
 def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle: str) -> str | None:
     """Dessine la carte ; renvoie l'identifiant de la zone cliquée, ou None."""
-    donnees, centre = _entites(dep, maille, e, e.j1)
+    donnees, centre = _entites(dep, maille, e, p)
     # Épaisseur fixe en mètres + minimum en pixels : avec line_width_units="pixels", les traits
-    # recouvraient toute la carte (rendu gris uniforme, D-APP-06). Le contour des zones au-dessus
-    # du seuil est donc un calque à part, non cliquable.
-    seuil = {**donnees, "features": [f for f in donnees["features"] if f["properties"]["au_dessus"]]}
+    # recouvraient toute la carte (rendu gris uniforme, D-APP-06). Le contour des zones en alerte
+    # est donc un calque à part, non cliquable.
+    alerte = {**donnees, "features": [f for f in donnees["features"] if f["properties"]["en_alerte"]]}
     calques = [pdk.Layer("GeoJsonLayer", id="zones", data=donnees, pickable=True, stroked=True, filled=True,
                          get_fill_color="properties.remplissage", get_line_color=[110, 110, 110, 110],
                          get_line_width=1, line_width_min_pixels=0.5, auto_highlight=True),
-               pdk.Layer("GeoJsonLayer", id="seuil", data=seuil, pickable=False, stroked=True, filled=False,
+               pdk.Layer("GeoJsonLayer", id="alerte", data=alerte, pickable=False, stroked=True, filled=False,
                          get_line_color=[15, 15, 15, 255], get_line_width=1, line_width_min_pixels=2.5)]
     for c in couches:
         nom = "effis" if c == "effis" else f"{c}_{dep}"
@@ -58,13 +64,12 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle
                                  get_line_width=1, line_width_min_pixels=1.5))
     deck = pdk.Deck(layers=calques, initial_view_state=pdk.ViewState(longitude=centre[0], latitude=centre[1],
                                                                        zoom=7.6, pitch=0),
-                    tooltip={"html": "<b>{nom}</b><br/>Classe structurelle provisoire : {classe} ({seuil})"
-                                     "<br/><small>{info}</small>",
+                    tooltip={"html": "<b>{nom}</b> <b>{alerte}</b><br/>{valeur}<br/><small>{info}</small>",
                              "style": {"fontSize": "12px", "maxWidth": "340px"}})
     ev = st.pydeck_chart(deck, height=620, on_select="rerun", selection_mode="single-object", key=cle,
-                         alt=f"Carte du département {dep} par {ch.MAILLES[maille].lower()}, colorée par classe "
-                             "structurelle provisoire ; zones au-dessus du seuil cerclées de noir")
-    legende(e)
+                         alt=f"Carte du département {dep} par {ch.MAILLES[maille].lower()}, colorée selon le seuil "
+                             "de l'indice de risque dépassé ; zones en alerte cerclées de noir")
+    legende(e, p)
     objets = ev.selection.objects.get("zones", []) if ev else []
     if objets:
         o = objets[0]
@@ -72,58 +77,119 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle
     return None
 
 
-def legende(e: Etat) -> None:
-    r = ch.config()["regle"]
-    cl = " · ".join(f"classe {k}" for k in COULEURS)
-    st.caption(f"Couleur : classe du score structurel provisoire, de 1 (clair) à 5 (foncé) — {cl}. "
-               f"Contour noir épais : zone au-dessus du seuil (MDF J1 ≥ {r['mdf_j1_min']} et classe ≥ "
-               f"{r['classe_min']}). Carreau DFCI : classe de la commune "
-               + ("la plus risquée qu'il recoupe." if r["carreau"] == "max" else "qui en couvre la plus grande part."))
+def legende(e: Etat, p: Periode) -> None:
+    cfg = ch.config()["indice"]
+    cl = " · ".join(f"{k + 1}. {lib}" for k, lib in enumerate(ch.libelles_classes()))
+    st.caption(f"Couleur : {'indice maximal de la période' if p.retro else 'indice du jour'}, selon le seuil "
+               f"dépassé, du plus clair au plus foncé : {cl} ; gris : pas d'indice. Contour noir épais : zone en "
+               f"alerte (indice ≥ {ch.fmt(e.seuil.valeur, 2)}, seuil choisi). Carreau DFCI : "
+               + ("indice maximal des communes qu'il recoupe." if cfg["carreau"] == "max"
+                  else "indice de la commune qui en couvre la plus grande part.") + f" {cfg['mention']}.")
 
 
-def detail(zone: str, maille: str, e: Etat) -> None:
-    """Sous-indices et historique des feux de la zone cliquée (jamais de point de départ de feu)."""
+def _valeur(x: float, fmt: str) -> str:
+    if x != x:
+        return "—"
+    if fmt == "km":
+        return f"{ch.fmt(x, 1)} km"
+    if fmt == "pct":
+        return f"{ch.fmt(x * 100, 1)} %"
+    return ch.fmt(x, 0)
+
+
+def _or(o: pd.Series) -> str:
+    return f"{ch.fmt(o['odds_ratio'], 2)} ({o['unite']})"
+
+
+def detail(zone: str, maille: str, e: Etat, p: Periode) -> None:
+    """Fiche de la zone cliquée, structurée comme l'arbre des KPI (jamais de point de départ de feu)."""
+    cfg = ch.config()["indice"]
     z = e.zones.set_index("id").loc[zone]
-    s = ch.score_communes(e.saison).set_index("code_insee")
-    cfg = ch.config()
+    ref, nom_ref = z["commune_ref"], z["nom_ref"]
+    dep_ref = ch.noms()["num_dep"].get(ref)
+    orr = ch.odds_ratios()
     with st.container(border=True):
         if maille == "commune":
-            st.subheader(f"{z['nom_ref']} ({zone})")
-            codes = [zone]
+            st.subheader(f"{nom_ref} ({zone})")
         else:
             st.subheader(f"Carreau DFCI {zone}")
-            com = ch.communes_du_carreau(zone, e.saison)
-            st.caption(f"Classe retenue : {int(z['classe'])}, celle de {z['nom_ref']} "
-                       f"({'commune la plus risquée' if cfg['regle']['carreau'] == 'max' else 'plus grande part'}).")
-            t = com[["code_insee", "nom", "classe", "score", "surface_m2"]].assign(
-                surface_m2=lambda d: d["surface_m2"] / 1e4)
-            st.dataframe(t.rename(columns={"code_insee": "Commune", "nom": "Nom", "classe": "Classe",
-                                           "score": "Score", "surface_m2": "Surface (ha)"}), hide_index=True,
-                         column_config={"Score": st.column_config.NumberColumn(format="%.3f"),
-                                        "Surface (ha)": st.column_config.NumberColumn(
-                                            format="%.0f", help="Surface de la commune dans le carreau")})
-            codes = list(com["code_insee"])
-        ref = z["commune_ref"]
-        if ref in s.index:
-            r = s.loc[ref]
-            comp = cfg["score"]["composantes"]
-            st.markdown(f"**Sous-indices de {r['nom']}**, saison {e.saison} (rang de 0 à 1 parmi les communes "
-                        f"des trois départements) · score {r['score']:.3f} · classe {int(r['classe'])}")
-            st.dataframe(pd.DataFrame({
-                "Composante": list(comp.values()),
-                "Valeur": [f"{r['taux_boisement']:.1%}", f"{r['part_coniferes']:.1%}",
-                           f"{r['longueur_routes_foret'] / 1000:.1f} km"],
-                "Rang (0-1)": [r[f"rang_{k}"] for k in comp]}), hide_index=True,
-                column_config={"Composante": st.column_config.TextColumn(width="medium"),
-                               "Valeur": st.column_config.TextColumn(width="small"),
-                               "Rang (0-1)": st.column_config.ProgressColumn(min_value=0, max_value=1,
-                                                                            format="%.2f", width="small")})
-        h = ch.feux_commune_saison()
-        h = h[h["code_insee"].isin(codes)].groupby("saison", as_index=False)["nb_feux"].sum()
-        st.markdown("**Feux de juin à septembre par saison** (BDIFF, "
-                    + ("commune" if maille == "commune" else "communes recoupées par le carreau") + ")")
-        if h["nb_feux"].sum() == 0:
-            st.caption("Aucun feu enregistré de 2006 à 2025.")
+            regle = ("indice maximal des communes qu'il recoupe" if cfg["carreau"] == "max"
+                     else "commune qui en couvre la plus grande part")
+            st.markdown(f"Valeur du carreau donnée par **{nom_ref}** ({ref}) : {regle}.")
+            _communes_carreau(zone, e, p)
+
+        # Niveau 1 : KPI de décision
+        st.markdown("**KPI de décision**")
+        c = st.columns(2) + st.columns(2) if p.retro else st.columns(3)
+        if z["indice"] != z["indice"]:
+            c[0].metric("Indice maximal" if p.retro else "Indice du jour", "—", help="Pas d'indice pour cette date.")
+        elif p.retro:
+            c[0].metric("Indice maximal", ch.fmt(z["indice"], 2),
+                        help=f"Le {pd.Timestamp(z['date_max']):%d/%m/%Y}, {nom_ref}.")
         else:
-            st.bar_chart(h, x="saison", y="nb_feux", x_label="Saison", y_label="Feux", height=220)
-        st.caption("La BDIFF localise les feux à la commune : aucun point de départ n'est affiché.")
+            c[0].metric("Indice du jour", ch.fmt(z["indice"], 2), help="Probabilité de départ de feu × 100.")
+        c[1].metric("Seuil choisi", ch.fmt(e.seuil.valeur, 2),
+                    help=f"Option {e.seuil.option} ; {cfg['mention_seuil']}.")
+        c[2].metric("En alerte", "—" if z["indice"] != z["indice"] else ("OUI" if z["en_alerte"] else "NON"),
+                    help="Au moins un jour de la période." if p.retro else None)
+        if p.retro:
+            c[3].metric("Jours en alerte", f"{int(z['jours_alerte'])} / {e.jours_indice}",
+                        help="Jours de la période où l'indice de la zone est ≥ au seuil choisi.")
+
+        # Niveau 2a : propension locale (entrées du modèle)
+        annee = (p.fin if p.retro else p.debut).year
+        s = ch.sous_kpi(ref, annee)
+        st.markdown(f"**Propension locale au départ** :gray[({nom_ref}, sous-KPI tels que le modèle les lit"
+                    + (f", saison {int(s['saison'])}" if s is not None else "") + ")]")
+        if s is None:
+            st.caption("Commune absente des entrées du modèle.")
+        else:
+            lignes = []
+            for var, v in cfg["sous_kpi"].items():
+                o = orr.loc[var]
+                col = v["colonne"]
+                lignes.append({"Sous-KPI": o["libelle"], "Valeur": _valeur(s[col], v["format"]),
+                               "Odds ratio": _or(o), "Rang": f"{int(s[f'rang_{col}'])} / {int(s['n_communes'])}"})
+            st.table(pd.DataFrame(lignes).set_index("Sous-KPI"))
+            st.caption("Rang parmi les communes du modèle (1 = valeur la plus forte).")
+            oi = orr.loc[cfg["interaction"]]
+            st.caption(f"{oi['libelle']} : odds ratio {ch.fmt(oi['odds_ratio'], 2)} ({oi['unite']}, "
+                       "effet-voies-selon-vegetation.csv). Odds ratios appris sur 2006-2023 (odds-ratios.csv).")
+
+        # Niveau 2b : danger météo
+        jour = (pd.Timestamp(z["date_max"]).date() if p.retro and z["indice"] == z["indice"] else p.debut)
+        ifm = ch.ifm_jour(jour)
+        ifm = ifm.loc[ifm["code_insee"] == ref, "ifm"]
+        om = orr.loc[cfg["meteo"]]
+        st.markdown("**Danger météo**")
+        c = st.columns(2)
+        c[0].metric(f"IFM du {jour:%d/%m/%Y}", "—" if ifm.empty else ch.fmt(float(ifm.iloc[0]), 1),
+                    help=f"{nom_ref}" + (" ; jour de l'indice maximal de la période." if p.retro else "."))
+        c[1].metric("Odds ratio de l'IFM", ch.fmt(om["odds_ratio"], 2), help=om["unite"])
+
+        # Niveau 2c : référence de validation (hors calcul)
+        m = ch.mdf()
+        m = m[(m["num_dep"] == dep_ref) & (m["date"] >= p.debut) & (m["date"] <= p.fin)]
+        st.markdown(f"**Référence de validation** :gray[(Météo des forêts du département {dep_ref}, "
+                    "n'entre pas dans l'indice)]")
+        c = st.columns(2)
+        suf = " (max.)" if p.retro else ""
+        c[0].metric("MDF J1" + suf, "—" if m.empty else str(int(m["niveau_j1"].max())))
+        c[1].metric("MDF J2" + suf, "—" if m.empty else str(int(m["niveau_j2"].max())))
+        st.caption(f"{cfg['mention']}. La BDIFF localise les feux à la commune : aucun point de départ n'est affiché.")
+
+
+def _communes_carreau(zone: str, e: Etat, p: Periode) -> None:
+    """Communes recoupées par un carreau, avec leur indice ; la commune de référence en tête."""
+    zc = ch.zones_carreau()
+    t = zc[zc["code_dfci"] == zone][["code_insee", "surface_m2"]].merge(e.communes, on="code_insee", how="left")
+    t["nom"] = t["code_insee"].map(ch.noms()["nom"])
+    t = t.sort_values(["indice", "surface_m2"], ascending=False, na_position="last")
+    cols = {"code_insee": "Commune", "nom": "Nom", "indice": "Indice max." if p.retro else "Indice",
+            "surface_m2": "Surface (ha)"}
+    if p.retro:
+        cols["jours_alerte"] = "Jours en alerte"
+    st.dataframe(t.assign(surface_m2=t["surface_m2"] / 1e4)[list(cols)].rename(columns=cols), hide_index=True,
+                 column_config={cols["indice"]: st.column_config.NumberColumn(format="%.2f"),
+                                "Surface (ha)": st.column_config.NumberColumn(
+                                    format="%.0f", help="Surface de la commune dans le carreau")})

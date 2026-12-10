@@ -34,6 +34,9 @@ st.dataframe(src[["code", "a_jour", "derniere_donnee", "age_jours", "seuil_actua
 st.subheader("Limites connues")
 for l in ch.config()["limites"]:
     st.markdown(f"- {l}")
+st.markdown(f"**Limites de l'indice** :gray[(recopiées de `{ch.config()['indice']['fiche']}`)]")
+for l in ch.config()["limites_indice"]:
+    st.markdown(f"- {l}")
 with st.expander("Sources non intégrées (registre)"):
     autres = ch.sources()
     st.dataframe(autres[autres["statut"] != "intégrée"][["code", "libelle", "statut", "motif"]], hide_index=True)

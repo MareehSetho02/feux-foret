@@ -6,8 +6,10 @@
 Écrit (data/app/, non versionné) :
     contours/{dep}_{commune|carreau}.parquet   id, nom, geojson (WGS84, simplifié)
     zones_carreau.parquet                      carreau × département × commune recoupée (surface)
-    score_commune.parquet                      score structurel provisoire par commune et saison (D-APP-03)
-    mdf_jour.parquet, ifm_commune_jour.parquet, feux.parquet, feux_commune_saison.parquet
+    indice_commune_jour.parquet                indice de risque (gold_indice_risque, PR #16) + département
+    sous_kpi_commune.parquet                   entrées du modèle par commune et saison, et leur rang
+    indice.json                                seuils, odds ratios, comparaison, textes et chiffres de la fiche
+    mdf_jour.parquet, ifm_commune_jour.parquet, feux.parquet
     couches/{effis,old_{dep},foret_{dep}}.parquet   couches activables (WGS84, simplifiées)
     sources.parquet                            registre + fraîcheur (meta_chargement)
     evaluation_reference.parquet               docs/resultats/indicateurs.md § 4
@@ -76,33 +78,44 @@ def contours(con) -> None:
     _ecrire(zc, "zones_carreau.parquet")
 
 
-def score(con) -> None:
-    """Score structurel provisoire (D-APP-03) : moyenne des rangs (0-1) du taux de boisement,
-    de la part de conifères (forêt sur pied au 1er juin de la saison) et de la longueur de routes
-    revêtues à moins de 50 m de la forêt ; classes 1 à 5 par quintiles du score, chaque saison,
-    sur les communes des trois départements."""
-    k = con.sql("""
-        SELECT k.code_insee, k.saison, k.taux_boisement, coalesce(k.part_coniferes, 0) AS part_coniferes
-        FROM gold_commune_combustible_saison k""").df()
-    r = con.sql("""
-        SELECT c.code_insee, x.valeur AS longueur_routes_foret
-        FROM fct_facteur_commune x JOIN dim_facteur f USING (facteur_sk)
-        JOIN dim_commune c USING (commune_sk)
-        WHERE c.courante AND f.code = 'longueur_routes_foret_m'""").df()
-    com = con.sql("SELECT code_insee, nom, num_dep FROM dim_commune WHERE courante AND commune_sk <> -1").df()
-    df = k.merge(r, on="code_insee", how="left").merge(com, on="code_insee", how="inner")
-    df["longueur_routes_foret"] = df["longueur_routes_foret"].fillna(0)
-    n_classes = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["score"]["classes"]
+def indice(con) -> None:
+    """Indice de risque commune × jour (data/gold/gold_indice_risque.parquet, PR #16), recopié tel quel
+    avec le département de la commune, trié par date (lecture d'un jour par filtre de date)."""
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["indice"]
+    src = ROOT / cfg["parquet"]
+    if not src.is_file():
+        raise SystemExit(f"{cfg['parquet']} absent : lancer d'abord "
+                         "python -m analyses_kpi.indice.scripts.export_indice")
+    chemin = SORTIE / "indice_commune_jour.parquet"
+    n_src = con.sql(f"SELECT count(*) FROM read_parquet('{src.as_posix()}')").fetchall()[0][0]
+    con.sql(f"""
+        COPY (SELECT i.date, i.code_insee, c.num_dep, i.indice
+              FROM read_parquet('{src.as_posix()}') i
+              JOIN dim_commune c ON c.courante AND c.commune_sk <> -1 AND c.code_insee = i.code_insee
+              ORDER BY i.date, i.code_insee)
+        TO '{chemin.as_posix()}' (FORMAT parquet, ROW_GROUP_SIZE 50000)""")
+    n = con.sql(f"SELECT count(*) FROM read_parquet('{chemin.as_posix()}')").fetchall()[0][0]
+    if n != n_src:
+        raise SystemExit(f"indice : {n_src - n} communes-jours sans commune courante dans dim_commune")
+    print(f"  {'indice_commune_jour.parquet':<40} {n:>10,} lignes")
+
+
+def sous_kpi() -> None:
+    """Valeurs des sous-KPI de chaque commune, telles que le modèle les lit
+    (regression_logistique.table_commune_jour, lecture seule), et leur rang parmi les communes."""
+    from analyses_kpi.indice.scripts.regression_logistique import table_commune_jour
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["indice"]["sous_kpi"]
+    cols = [v["colonne"] for v in cfg.values()]
+    d = table_commune_jour(None)
+    d = d[["code_insee", "saison", *cols]].drop_duplicates(["code_insee", "saison"])
     sorties = []
-    for _, g in df.groupby("saison"):
+    for _, g in d.groupby("saison"):
         g = g.copy()
-        for col in ("taux_boisement", "part_coniferes", "longueur_routes_foret"):
-            g[f"rang_{col}"] = (g[col].rank(method="average") - 1) / (len(g) - 1)
-        g["score"] = g[[c for c in g.columns if c.startswith("rang_")]].mean(axis=1)
-        g["classe"] = pd.qcut(g["score"].rank(method="first"), n_classes, labels=False) + 1
+        g["n_communes"] = len(g)
+        for c in cols:   # rang 1 = valeur la plus forte parmi les communes, cette saison
+            g[f"rang_{c}"] = g[c].rank(method="min", ascending=False).astype(int)
         sorties.append(g)
-    out = pd.concat(sorties, ignore_index=True)
-    _ecrire(out, "score_commune.parquet")
+    _ecrire(pd.concat(sorties, ignore_index=True), "sous_kpi_commune.parquet")
 
 
 def meteo_feux(con) -> None:
@@ -117,8 +130,6 @@ def meteo_feux(con) -> None:
     print(f"  {'ifm_commune_jour.parquet':<40} {len(ifm):>10,} lignes")
     _ecrire(con.sql("""SELECT id_feu, date, annee, code_insee, num_dep, surface_m2, cause_groupe
                        FROM gold_feu_cause ORDER BY date""").df(), "feux.parquet")
-    _ecrire(con.sql("""SELECT code_insee, num_dep, saison, nb_feux FROM gold_commune_saison
-                       WHERE NOT saison_non_publiee""").df(), "feux_commune_saison.parquet")
 
 
 def couches(con) -> None:
@@ -167,6 +178,79 @@ def _lire(chemin: str) -> str:
     return f.read_text(encoding="utf-8") if f.is_file() else ""
 
 
+def _espaces(t: str) -> str:
+    """Texte aux blancs normalisés (un texte cité peut être coupé sur deux lignes dans sa source)."""
+    return " ".join(t.split())
+
+
+def _tableau_md(texte: str, apres: str) -> list[list[str]]:
+    """Premier tableau Markdown qui suit la ligne contenant « apres » (lignes de données seulement)."""
+    lignes = texte.splitlines()
+    i = next(k for k, l in enumerate(lignes) if apres in l)
+    t = []
+    for l in lignes[i + 1:]:
+        l = l.strip()
+        if l.startswith("|"):
+            t.append([c.strip() for c in l.strip("|").split("|")])
+        elif t:
+            break
+    return t[2:]
+
+
+def contenu_indice() -> None:
+    """Sorties de l'indice (analyses_kpi/indice, lecture seule) → indice.json, avec contrôles :
+    verdict de la fiche, colonnes des CSV, option de seuil par défaut, textes cités et graphiques."""
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    ic = cfg["indice"]
+    defauts = []
+    fiche, readme = _lire(ic["fiche"]), _lire(ic["readme"])
+    if ic["verdict_attendu"] not in fiche:
+        defauts.append(f"verdict « {ic['verdict_attendu']} » absent de {ic['fiche']} : revoir indice.mention")
+    lus = {}
+    attendu = {"seuils": {"option", "part_apprentissage", "seuil_indice", "part_alerte", "rappel",
+                          "fausses_alertes", "communes_jours_alerte", "feux_detectes"},
+               "odds_ratios": {"variable", "libelle", "unite", "odds_ratio", "ic95_bas", "ic95_haut", "p_value"},
+               "comparaison": {"reference", "regle", "part_alerte", "rappel", "fausses_alertes",
+                               "communes_jours_alerte", "feux_detectes"}}
+    for cle, cols in attendu.items():
+        f = ROOT / ic[cle]
+        if not f.is_file():
+            defauts.append(f"{cle} : fichier absent : {ic[cle]}")
+            continue
+        df = pd.read_csv(f, encoding="utf-8")
+        if not cols <= set(df.columns):
+            defauts.append(f"{cle} : colonnes manquantes dans {ic[cle]} : {sorted(cols - set(df.columns))}")
+        lus[cle] = df
+    if "seuils" in lus and ic["seuil_defaut"] not in set(lus["seuils"]["option"]):
+        defauts.append(f"option de seuil par défaut « {ic['seuil_defaut']} » absente de {ic['seuils']}")
+    if "odds_ratios" in lus:
+        manquantes = ({*ic["sous_kpi"], ic["meteo"], ic["interaction"]} - set(lus["odds_ratios"]["variable"]))
+        if manquantes:
+            defauts.append(f"variables absentes de {ic['odds_ratios']} : {sorted(manquantes)}")
+    if "comparaison" in lus and set(cfg["evaluation"]["references"]) != set(lus["comparaison"]["regle"]):
+        defauts.append(f"règles de {ic['comparaison']} différentes de evaluation.references")
+    for t in ic["textes"]:
+        if _espaces(t["texte"]) not in _espaces(_lire(t["source"])):
+            defauts.append(f"indice.textes « {t['titre']} » : texte absent de {t['source']}")
+    for g in ic["graphiques"]:
+        if not (ROOT / g["fichier"]).is_file():
+            defauts.append(f"indice : graphique absent du dépôt : {g['fichier']}")
+        if _espaces(g["legende"]) not in _espaces(_lire(g["source"])):
+            defauts.append(f"indice légende : texte absent de {g['source']} : « {g['legende'][:60]}… »")
+    for l in cfg.get("limites_indice", []):
+        if _espaces(l) not in _espaces(fiche):
+            defauts.append(f"limites_indice : texte absent de {ic['fiche']} : « {l[:60]}… »")
+    if defauts:
+        raise SystemExit("Sorties de l'indice non conformes à app/config.yaml :\n  " + "\n  ".join(defauts))
+    sortie = {k: df.to_dict(orient="records") for k, df in lus.items()}
+    sortie["chiffres"] = _tableau_md(fiche, "## Chiffres")
+    sortie["variables"] = _tableau_md(readme, "**Entrées**")
+    (SORTIE / "indice.json").write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"  {'indice.json':<40} {len(lus['seuils'])} seuils, {len(lus['odds_ratios'])} odds ratios, "
+          f"{len(lus['comparaison'])} comparaisons, {len(sortie['chiffres'])} chiffres de la fiche "
+          f"({len(ic['graphiques'])} graphiques et {len(ic['textes'])} textes vérifiés)")
+
+
 def _index(chemin: str) -> list[dict]:
     """Tableau d'un INDEX.md d'analyses : date, membre, sujet, verdict, commit, fiche (chemin du dépôt)."""
     dossier = pathlib.PurePosixPath(chemin).parent
@@ -188,7 +272,7 @@ def contenu() -> None:
     defauts, analyses, n_graph = [], {}, 0
 
     def cite(texte: str, source: str, quoi: str) -> None:
-        if texte not in _lire(source):
+        if _espaces(texte) not in _espaces(_lire(source)):
             defauts.append(f"{quoi} : texte absent de {source} : « {texte[:70]}… »")
 
     if not arbre:
@@ -232,8 +316,7 @@ def meta(con) -> None:
         "ifm": bornes("""SELECT min(d.date), max(d.date) FROM fct_commune_jour f JOIN dim_date d USING (date_sk)
                          WHERE f.ifm IS NOT NULL"""),
         "feux": bornes("SELECT min(date), max(date) FROM gold_feu_cause"),
-        "saisons_score": [int(x) for x in con.sql(
-            "SELECT min(saison), max(saison) FROM gold_commune_combustible_saison").fetchall()[0]],
+        "indice": bornes(f"SELECT min(date), max(date) FROM read_parquet('{(SORTIE / 'indice_commune_jour.parquet').as_posix()}')"),
     }
     (SORTIE / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"  meta.json : {m}")
@@ -247,15 +330,17 @@ def main(argv=None) -> int:
     with garder_eveille():
         con = connect(read_only=True)
         contours(con)
-        score(con)
+        indice(con)
         meteo_feux(con)
         if not a.sans_couches:
             couches(con)
         sources_fraicheur(con)
         meta(con)
         con.close()
+        sous_kpi()
         evaluation()
         contenu()
+        contenu_indice()
     return 0
 
 

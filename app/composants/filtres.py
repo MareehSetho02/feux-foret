@@ -1,4 +1,5 @@
-"""Filtres partagés : mode de date (opérationnel / rétrospectif), département, maille, couches.
+"""Filtres partagés : mode de date (opérationnel / rétrospectif), seuil de l'indice, département,
+maille, couches.
 
 Les valeurs sont gardées d'une page à l'autre (persist_state="session").
 """
@@ -27,8 +28,15 @@ class Periode:
         return f"du {self.debut:%d/%m/%Y} au {self.fin:%d/%m/%Y}"
 
 
-def _dernier_jour_mdf() -> None:
-    st.session_state["date_jour"] = ch.meta()["mdf"][1]
+@dataclass
+class Seuil:
+    option: str          # colonne « option » de seuils.csv
+    valeur: float        # seuil_indice (indice 0-100)
+    part: float          # part des communes-jours d'apprentissage en alerte
+
+
+def _dernier_jour_indice() -> None:
+    st.session_state["date_jour"] = ch.meta()["indice"][1]
 
 
 def periode() -> Periode:
@@ -40,13 +48,13 @@ def periode() -> Periode:
         demain = dt.date.today() + dt.timedelta(days=1)
         d = st.date_input("Jour", value=demain, min_value=m["ifm"][0], max_value=max(demain, m["mdf"][1]),
                           key="date_jour", persist_state="session", format="DD/MM/YYYY")
-        st.button("Dernier jour avec MDF", on_click=_dernier_jour_mdf, icon=":material/history:",
-                  width="stretch")
+        st.button("Dernier jour disponible", on_click=_dernier_jour_indice, icon=":material/history:",
+                  width="stretch", help="Dernier jour couvert par l'indice de risque.")
         p = Periode(False, d, d)
     else:
-        a = m["feux"][1].year
-        valeur = (dt.date(a, 6, 1), dt.date(a, 9, 30))
-        r = st.date_input("Période", value=valeur, min_value=m["ifm"][0], max_value=m["mdf"][1],
+        a = m["indice"][1].year
+        valeur = (dt.date(a, 6, 1), m["indice"][1])
+        r = st.date_input("Période", value=valeur, min_value=m["indice"][0], max_value=m["indice"][1],
                           key="date_periode", persist_state="session", format="DD/MM/YYYY")
         debut, fin = (r[0], r[1]) if isinstance(r, tuple) and len(r) == 2 else (r[0], r[0]) \
             if isinstance(r, tuple) else (r, r)
@@ -56,21 +64,34 @@ def periode() -> Periode:
 
 
 def disponibilite(p: Periode) -> None:
-    """Indique ce qui existe pour la date ou la période ; ce qui manque est désactivé ailleurs."""
+    """Indique ce qui existe pour la date ou la période ; l'indice manquant rend la décision indéterminée."""
     m = ch.meta()
-    st.caption(f"MDF : {m['mdf'][0]:%d/%m/%Y} → {m['mdf'][1]:%d/%m/%Y} (campagnes de publication) · "
-               f"IFM : {m['ifm'][0]:%d/%m/%Y} → {m['ifm'][1]:%d/%m/%Y} (juin à septembre)")
-    if p.fin < m["mdf"][0] or p.debut > m["mdf"][1]:
-        st.warning("Pas de Météo des forêts à cette date : la règle de déclenchement est désactivée.",
-                   icon=":material/block:")
-    if p.fin < m["ifm"][0] or p.debut > m["ifm"][1] or not _en_saison(p):
-        st.warning("Pas d'IFM à cette date (calculé de juin à septembre).", icon=":material/block:")
+    st.caption(f"Indice : {m['indice'][0]:%d/%m/%Y} → {m['indice'][1]:%d/%m/%Y} (1er juin – 30 septembre) · "
+               f"MDF (référence) : {m['mdf'][0]:%d/%m/%Y} → {m['mdf'][1]:%d/%m/%Y}")
+    if p.debut > m["indice"][1]:
+        st.warning(f"Indéterminé : indice disponible jusqu'au {m['indice'][1]:%d/%m/%Y}.", icon=":material/block:")
+    elif not ch.indice_dispo(p.debut, p.fin) or not _en_saison(p):
+        st.warning("Pas d'indice à cette date : il est calculé du 1er juin au 30 septembre, de "
+                   f"{m['indice'][0]:%Y} à {m['indice'][1]:%Y}.", icon=":material/block:")
 
 
 def _en_saison(p: Periode) -> bool:
     if p.retro:
         return True
     return 6 <= p.debut.month <= 9
+
+
+def seuil() -> Seuil:
+    """Seuil de déclenchement : une des options de seuils.csv (défaut : app/config.yaml)."""
+    s = ch.seuils().set_index("option")
+    cfg = ch.config()["indice"]
+    o = st.segmented_control("Seuil de déclenchement", list(s.index), default=cfg["seuil_defaut"], key="seuil",
+                             persist_state="session", required=True,
+                             format_func=lambda o: f"{o.split(' ')[0]} % · {ch.fmt(s.loc[o, 'seuil_indice'], 2)}",
+                             help="Part des communes-jours d'apprentissage (2006-2023) mises en alerte par le "
+                                  "seuil, et valeur de l'indice correspondante (seuils.csv).")
+    st.caption(f":orange[:material/gavel:] {cfg['mention_seuil'][0].upper() + cfg['mention_seuil'][1:]}.")
+    return Seuil(o, float(s.loc[o, "seuil_indice"]), float(s.loc[o, "part_apprentissage"]))
 
 
 def departement() -> str:
