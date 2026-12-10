@@ -106,17 +106,22 @@ def main(argv=None):
     if verdict == "retenu" and meme_sens < criteres.SEUILS["part_groupes_min"]:
         verdict = "à creuser"
         raisons.append("lien non confirmé à surface boisée comparable : plafonné à « à creuser »")
+    concernees = int((df["kpi"] > 0).sum())
+    if concernees < 10:
+        verdict = "à creuser"
+        raisons.append(f"seulement {concernees} communes concernées : lien non testable sur l'historique, "
+                       "plafonné à « à creuser »")
     t = stats.taux_par_classe(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
 
     # Graphiques continus plutôt que des barres (choix de l'équipe pour les routes,
     # 2026-12-10) : la courbe montre la forme du lien, la concentration sa force,
     # la carte de chaleur s'il tient à surface boisée comparable.
     fig, _ = graphiques.courbe_risque(df, "kpi", "nb_feux", "saisons",
-                                      f"Risque de feu selon {libelle[0].lower() + libelle[1:]}",
+                                      f"Risque de feu selon {graphiques.minuscule(libelle)}",
                                       libelle, "Feux par commune et par saison")
     a.graphique(fig, "courbe_risque", f"Feux par commune-saison selon {libelle}, en courbe avec intervalle à 95 %")
     fig, _ = graphiques.concentration(df, "kpi", "nb_feux",
-                                      f"Concentration des feux selon {libelle[0].lower() + libelle[1:]}",
+                                      f"Concentration des feux selon {graphiques.minuscule(libelle)}",
                                       libelle)
     a.graphique(fig, "concentration", f"Part cumulée des feux, communes triées par {libelle}")
     fig, _ = graphiques.chaleur_strates(df, "kpi", "nb_feux", "saisons", "strate_foret",

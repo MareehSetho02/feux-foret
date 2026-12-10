@@ -32,6 +32,11 @@ def _style(ax, titre: str, x: str | None = None, y: str | None = None):
     ax.grid(axis="y", alpha=0.3)
 
 
+def minuscule(libelle: str) -> str:
+    """Première lettre en minuscule, sauf sigle (TMJA, IFM…)."""
+    return libelle[:1].lower() + libelle[1:] if libelle[1:2].islower() else libelle
+
+
 def nombre(x: float) -> str:
     """Nombre lisible en français : 12 500, 2,4, 0,031."""
     if x != x:  # NaN
@@ -162,17 +167,30 @@ def courbe_risque(df: pd.DataFrame, kpi: str, cible: str, exposition: str, titre
     à 95 % en bande. Les lignes à KPI nul forment un point à part, à gauche."""
     d = df[[kpi, cible, exposition]].dropna()
     pos, nul = d[d[kpi] > 0], d[d[kpi] == 0]
-    q = max(3, min(groupes, len(pos) // 8))
-    pos = pos.assign(g=pd.qcut(pos[kpi].rank(method="first"), q=q, labels=False))
-    g = pos.groupby("g").agg(x=(kpi, "median"), feux=(cible, "sum"), expo=(exposition, "sum"),
-                             n=(kpi, "size"))
-    g["taux"] = g["feux"] / g["expo"]
-    bas, haut = _ic_poisson(g["feux"], g["expo"])
     fig, ax = figure(titre, kpi_libelle + (" (échelle log)" if log_x else ""), taux_libelle)
-    ax.fill_between(g["x"], bas, haut, color=COULEURS["principal"], alpha=0.18, lw=0,
-                    label="intervalle à 95 %")
-    ax.plot(g["x"], g["taux"], "-o", color=COULEURS["principal"], lw=2.2, ms=6,
-            label=f"communes concernées, {q} groupes de ~{int(g['n'].median())}")
+    if len(pos) < 30:
+        # Trop peu de communes concernées pour des groupes : une commune par point.
+        g = pos.assign(x=pos[kpi], taux=pos[cible] / pos[exposition])
+        ax.scatter(g["x"], g["taux"], s=45, color=COULEURS["principal"], zorder=3,
+                   label=f"une commune concernée par point ({len(pos)} au total)")
+        t_pos = pos[cible].sum() / pos[exposition].sum()
+        ax.hlines(t_pos, g["x"].min(), g["x"].max(), color=COULEURS["principal"], lw=1.5,
+                  label=f"moyenne des communes concernées : {nombre(t_pos)}")
+        if len(pos) < 10:
+            ax.text(0.99, 0.97, f"Seulement {len(pos)} communes concernées :\nlien non testable",
+                    transform=ax.transAxes, ha="right", va="top", fontsize=10, fontweight="bold",
+                    color=COULEURS["secondaire"])
+    else:
+        q = max(3, min(groupes, len(pos) // 8))
+        pos = pos.assign(g=pd.qcut(pos[kpi].rank(method="first"), q=q, labels=False))
+        g = pos.groupby("g").agg(x=(kpi, "median"), feux=(cible, "sum"), expo=(exposition, "sum"),
+                                 n=(kpi, "size"))
+        g["taux"] = g["feux"] / g["expo"]
+        bas, haut = _ic_poisson(g["feux"], g["expo"])
+        ax.fill_between(g["x"], bas, haut, color=COULEURS["principal"], alpha=0.18, lw=0,
+                        label="intervalle à 95 %")
+        ax.plot(g["x"], g["taux"], "-o", color=COULEURS["principal"], lw=2.2, ms=6,
+                label=f"communes concernées, {q} groupes de ~{int(g['n'].median())}")
     moyenne = d[cible].sum() / d[exposition].sum()
     ax.axhline(moyenne, color=COULEURS["secondaire"], lw=1, ls="--", label=f"moyenne : {nombre(moyenne)}")
     if log_x:
