@@ -4,7 +4,7 @@
         --question "Les feux suivent-ils la population présente dans la zone ?"
 
 Graphiques : par département, courbe mensuelle des feux et courbe de la population présente ;
-feux pour 10 000 habitants selon la taille de la commune ; carte densité et feux ; taux de feux
+part des habitants et des feux selon la taille de la commune ; carte densité et feux ; taux de feux
 par classe de densité.
 La population ne varie pas d'un mois à l'autre dans l'entrepôt. La population « en été » est une
 estimation haute : habitants + capacité touristique (lits), appliquée de juin à septembre.
@@ -28,8 +28,9 @@ KPI = "population"
 NOMS_DEPS = {"33": "Gironde", "40": "Landes", "47": "Lot-et-Garonne"}
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
         "juil.", "août", "sept.", "oct.", "nov.", "déc."]
-FEU, HABITANTS = "#C62828", "#1F4E5F"
-HIVER_CLAIR, ETE_CLAIR = "#BFD5D9", "#F8D57E"
+# mêmes teintes que les graphes interface forêt-habitat
+FEU, POINT_CARTE, HABITANTS = "#8B0F0F", "#D7191C", "#8A5A00"
+HIVER_CLAIR, ETE_CLAIR = "#FBE3A6", "#F6BD45"
 
 
 def sans_pied_de_page(fig, texte):
@@ -63,7 +64,7 @@ def feux_et_population(a, communes, feux, mois, saison):
     """Un graphe par département : la population en barres et les feux en courbe, mois par mois."""
     deps = sorted(communes["num_dep"].unique())
     seul = len(deps) == 1
-    fig, axes = plt.subplots(len(deps), 1, figsize=(11, 6 if seul else 3.4 * len(deps) + 0.8),
+    fig, axes = plt.subplots(len(deps), 1, figsize=graphiques.TAILLE if seul else (9, 3 * len(deps)),
                              sharex=True, squeeze=False)
     comptes = {d: feux[feux["num_dep"] == d].groupby("mois").size().reindex(mois, fill_value=0)
                for d in deps}
@@ -82,7 +83,7 @@ def feux_et_population(a, communes, feux, mois, saison):
         ax.yaxis.set_major_formatter(FuncFormatter(milliers))
         ax.tick_params(axis="y", colors=HABITANTS)
         droite = ax.twinx()
-        droite.plot(x, n.values, color=FEU, linewidth=2.5, marker="o", markersize=4)
+        droite.plot(x, n.values, color=FEU, linewidth=2, marker="o", markersize=3)
         droite.set_ylim(0, plafond)
         droite.set_ylabel("Départs de feu", color=FEU, fontweight="bold")
         droite.tick_params(axis="y", colors=FEU)
@@ -90,8 +91,9 @@ def feux_et_population(a, communes, feux, mois, saison):
             if v >= max(5, n.max() * 0.9):
                 droite.annotate(f"{v} feux", (i, v), xytext=(0, 6), textcoords="offset points",
                                 ha="center", fontsize=9, color=FEU, fontweight="bold")
-        ax.set_title(f"{int(n.sum())} feux" if seul else f"{NOMS_DEPS.get(dep, dep)} : {int(n.sum())} feux",
-                     loc="left", fontsize=11, fontweight="bold")
+        if not seul:
+            ax.set_title(f"{NOMS_DEPS.get(dep, dep)} : {int(n.sum())} feux", loc="left", fontsize=10,
+                         fontweight="bold")
         ax.spines["top"].set_visible(False)
         droite.spines["top"].set_visible(False)
         lignes += [{"num_dep": dep, "mois": str(m), "feux": int(v), "population_presente": round(q)}
@@ -99,23 +101,24 @@ def feux_et_population(a, communes, feux, mois, saison):
     bas = axes[-1, 0]
     reperes = [i for i, m in enumerate(mois) if m.month in (1, 4, 7, 10)]
     bas.set_xticks(reperes)
-    bas.set_xticklabels([f"{MOIS[mois[i].month - 1]}\n{mois[i].year}" for i in reperes], fontsize=9)
+    bas.set_xticklabels([f"{MOIS[mois[i].month - 1]}\n{mois[i].year}" if mois[i].month == 1
+                         else MOIS[mois[i].month - 1] for i in reperes])
     bas.set_xlabel(f"Saison {saison}")
-    fig.suptitle(f"Départs de feu et population{zone(communes)}, {saison}", x=0.01, ha="left", fontsize=14,
-                 fontweight="bold")
-    fig.legend(handles=[Line2D([], [], color=FEU, linewidth=2.5, marker="o", label="Départs de feu"),
-                        Patch(color=HIVER_CLAIR, label="Habitants"),
-                        Patch(color=ETE_CLAIR, label="Habitants + touristes l'été (maximum)")],
-               loc="upper right", bbox_to_anchor=(0.99, 0.93 if seul else 0.975), ncols=3,
-               frameon=False, fontsize=9)
-    fig.set_layout_engine("tight", rect=(0, 0, 1, 0.92 if seul else 0.96))
+    total = int(sum(n.sum() for n in comptes.values()))
+    axes[0, 0].set_title(f"Départs de feu et population{zone(communes)}, {saison.replace(' ', '')}",
+                         loc="left", fontsize=12, fontweight="bold", pad=28)
+    axes[0, 0].legend(handles=[Line2D([], [], color=FEU, linewidth=2, marker="o", markersize=3,
+                                      label=f"Départs de feu : {total}"),
+                               Patch(color=HIVER_CLAIR, label="Habitants"),
+                               Patch(color=ETE_CLAIR, label="Habitants + touristes l'été (maximum)")],
+                      loc="lower left", bbox_to_anchor=(-0.01, 1.0), ncols=3, frameon=False, fontsize=8)
     a.graphique(fig, "feux_et_population_par_departement",
                 f"Feux et population présente par mois dans chaque département, {saison}")
     a.tableau(pd.DataFrame(lignes), "feux_et_population_par_mois")
 
 
 def feux_par_habitant(a, communes, feux, saison):
-    """Départs de feu rapportés à la population, selon la taille de la commune."""
+    """Part des habitants et part des départs de feu, selon la taille de la commune."""
     tranches = ["Villages\nmoins de 1 000 hab.", "Bourgs\n1 000 à 3 500 hab.",
                 "Petites villes\n3 500 à 10 000 hab.", "Villes\n10 000 hab. et plus"]
     c = communes.copy()
@@ -124,17 +127,27 @@ def feux_par_habitant(a, communes, feux, saison):
     c["feux"] = c["code_insee"].map(feux.groupby("code_insee").size()).fillna(0)
     t = c.groupby("tranche", observed=False)[["feux", "population"]].sum()
     t["pour_10000"] = t["feux"] / t["population"] * 10000
-    fig, ax = graphiques.figure(f"Départs de feu pour 10 000 habitants{zone(communes)}, {saison}",
-                                f"Taille de la commune, saison {saison}", "Feux pour 10 000 habitants")
-    barres = ax.bar(tranches, t["pour_10000"], width=0.6,
-                    color=["#8B0F0F", "#C62828", "#E8520E", "#F2A900"])
-    ax.bar_label(barres, labels=[f"{v:.1f}".replace(".", ",") for v in t["pour_10000"]],
-                 padding=18, fontsize=15, fontweight="bold")
-    ax.bar_label(barres, labels=[f"{int(n)} feux pour {entier(h)} hab."
-                                 for n, h in zip(t["feux"], t["population"])], padding=4, fontsize=9)
-    ax.set_ylim(0, t["pour_10000"].max() * 1.25)
-    a.graphique(fig, "feux_pour_10000_habitants",
-                f"Départs de feu pour 10 000 habitants selon la taille de la commune, {saison}")
+    t["part_habitants"] = t["population"] / t["population"].sum() * 100
+    t["part_feux"] = t["feux"] / t["feux"].sum() * 100
+    fig, ax = plt.subplots(figsize=(10, 6))
+    y = range(len(tranches))
+    for decalage, colonne, couleur, nom in ((-0.19, "part_habitants", ETE_CLAIR, "Part des habitants"),
+                                            (0.19, "part_feux", FEU, "Part des départs de feu")):
+        barres = ax.barh([k + decalage for k in y], t[colonne], height=0.36, color=couleur, label=nom)
+        ax.bar_label(barres, labels=[f"{v:.0f} %" for v in t[colonne]], padding=4, fontsize=10,
+                     fontweight="bold")
+    ax.set_yticks(list(y), tranches)
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(t["part_habitants"].max(), t["part_feux"].max()) * 1.15)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0f} %"))
+    ax.set_xlabel(f"Saison {saison}")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x", alpha=0.3)
+    ax.legend(frameon=False, loc="lower right", fontsize=9)
+    fig.suptitle(f"Où vivent les habitants, où partent les feux{zone(communes)}, {saison.replace(' ', '')}",
+                 x=0.01, ha="left", fontsize=13, fontweight="bold")
+    a.graphique(fig, "part_habitants_et_feux",
+                f"Part des habitants et part des départs de feu selon la taille de la commune, {saison}")
     t.index = [s.replace("\n", " ") for s in t.index.astype(str)]
     a.tableau(t.rename_axis("taille_de_commune").reset_index(), "feux_par_taille_de_commune")
 
@@ -147,30 +160,39 @@ def carte(a, communes, feux, saison):
                ST_X(point_interieur) AS x, ST_Y(point_interieur) AS y
         FROM dim_commune WHERE courante AND commune_sk <> -1""")
     geo = geo.merge(communes[["code_insee", "densite"]], on="code_insee")
-    seuils = [(25, "#EEF3F4", "moins de 25"), (60, "#BFD5D9", "25 à 60"),
-              (150, "#7FA8B2", "60 à 150"), (float("inf"), "#1F4E5F", "150 et plus")]
+    seuils = [(25, "#EFECE4", "moins de 25"), (60, "#FBE3A6", "25 à 60"),
+              (150, "#F6BD45", "60 à 150"), (float("inf"), "#A66F0A", "150 et plus")]
+    departements = donnees.requete("""
+        SELECT num_dep, ST_AsGeoJSON(ST_Simplify(ST_Union_Agg(contour), 200)) AS contour
+        FROM dim_commune
+        WHERE courante AND commune_sk <> -1 AND list_contains($deps, num_dep)
+        GROUP BY num_dep""", deps=sorted(communes["num_dep"].unique()))
     polygones, couleurs = [], []
     for contour, densite in zip(geo["contour"], geo["densite"]):
         g = json.loads(contour)
         for poly in (g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]):
             polygones.append(poly[0])
             couleurs.append(next(c for s, c, _ in seuils if densite < s))
-    fig, ax = plt.subplots(figsize=(10, 10.5))
+    fig, ax = plt.subplots(figsize=(10, 11.5))
     ax.add_collection(PolyCollection(polygones, facecolors=couleurs, edgecolors="white", linewidths=0.3))
+    for contour in departements["contour"]:
+        g = json.loads(contour)
+        for poly in (g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]):
+            ax.plot(*zip(*poly[0]), color="#374151", linewidth=0.9)
     pts = geo.merge(feux.groupby("code_insee").size().rename("feux"), on="code_insee")
-    ax.scatter(pts["x"], pts["y"], s=pts["feux"] * 16, color=FEU, alpha=0.9,
-               edgecolor="#FFD54F", linewidth=1, zorder=3)
+    ax.scatter(pts["x"], pts["y"], s=pts["feux"] * 16, color=POINT_CARTE, alpha=0.95,
+               edgecolor="white", linewidth=0.9, zorder=3)
     ax.autoscale_view()
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title(f"Densité de population et départs de feu{zone(communes)}, {saison}", loc="left",
+    ax.set_title(f"Population et départs de feu{zone(communes)}, {saison.replace(' ', '')}", loc="left",
                  fontsize=12, fontweight="bold")
     cles = [Patch(facecolor=c, edgecolor="#6B7280", linewidth=0.5, label=f"{lib} hab./km²")
             for _, c, lib in seuils]
-    cles += [Line2D([], [], marker="o", linestyle="", color=FEU, markeredgecolor="#FFD54F",
-                    markersize=(k * 16) ** 0.5, label=f"{k} feu" + ("x" if k > 1 else ""))
+    cles += [Line2D([], [], marker="o", linestyle="", color=POINT_CARTE, markeredgecolor="white",
+                    markersize=(k * 16) ** 0.5, label=f"{k} feu" + ("x" if k > 1 else "") + " dans la commune")
              for k in (1, 5, 10)]
-    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.72, 0.94), frameon=False,
+    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.68, 0.96), frameon=False,
               fontsize=8.5, labelspacing=1.1)
     a.graphique(fig, "carte_densite_feux", f"Carte : densité de population et départs de feu, {saison}")
 

@@ -1,4 +1,4 @@
-# population · population-gironde-2024-2025
+# population · analyse et visualisation
 
 | Rubrique | Valeur |
 | --- | --- |
@@ -56,9 +56,9 @@ Paramètres : `sujet=population-gironde-2024-2025`, `question=je penses que depu
 
 ![Feux et population présente par mois dans chaque département, 2024 - 2025](feux-et-population-par-departement.png)
 
-### Départs de feu pour 10 000 habitants selon la taille de la commune, 2024 - 2025
+### Part des habitants et part des départs de feu selon la taille de la commune, 2024 - 2025
 
-![Départs de feu pour 10 000 habitants selon la taille de la commune, 2024 - 2025](feux-pour-10000-habitants.png)
+![Part des habitants et part des départs de feu selon la taille de la commune, 2024 - 2025](part-habitants-et-feux.png)
 
 ### Carte : densité de population et départs de feu, 2024 - 2025
 

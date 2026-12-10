@@ -4,4 +4,4 @@ Une ligne par analyse, ajoutée automatiquement par `fiche.Analyse.conclure()`. 
 
 | Date | Membre | Sujet | Verdict | Commit | Fiche |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-10 | Mariam | population-gironde-2024-2025 | à creuser | `573c67b` | [fiche](2026-12-10_mariam_population-gironde-2024-2025-2/fiche.md) |
+| 2026-12-10 | Mariam | analyse et visualisation | à creuser | `573c67b` | [fiche](analyse-et-visualisation/fiche.md) |
