@@ -21,7 +21,7 @@ from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
 KPI = "fwi"
 RAPPORT_DEP_MIN, MONOTONIE_DEP_MIN = 3.0, 1.0   # README § 3, fixés avant l'analyse
-SAISONS = ["#9CA3AF", graphiques.COULEURS["principal"], graphiques.COULEURS["secondaire"]]
+SAISONS = ["#F2A900", "#E8520E", "#8B0F0F"]
 POUR = 1000
 MOIS = {6: "juin", 7: "juil.", 8: "août", 9: "sept."}
 

@@ -105,7 +105,7 @@ def graphique_boisement(df: pd.DataFrame):
     d = df.dropna(subset=["taux_boisement"]).copy()
     d["tiers"] = stats.classes(d["taux_boisement"], n=3)
     noms = {1: "commune peu boisée", 2: "moyennement boisée", 3: "très boisée"}
-    teintes = {1: "#FDBA74", 2: "#EA580C", 3: "#7C2D12"}
+    teintes = {1: "#F2A900", 2: "#E8520E", 3: "#8B0F0F"}
     fig, ax = graphiques.figure("Le lien tient-il à taux de boisement égal ?", LIBELLE + " (échelle log)",
                                 "Feux par commune et par saison")
     lignes = []
@@ -167,9 +167,9 @@ def graphique_carte(df: pd.DataFrame, a0: int, a1: int):
     seuil = pos.median() if len(pos) else 0
     d["f"] = np.where(d["feux_par_saison"].fillna(0) == 0, 0, np.where(d["feux_par_saison"] <= seuil, 1, 2))
     # palette bivariée : KPI en orange, feux en bleu ; la case (fort, fort) est la plus sombre
-    pal = [["#e8e8e8", "#e4acac", "#c85a5a"],
-           ["#b0d5df", "#ad9ea5", "#985356"],
-           ["#64acbe", "#627f8c", "#574249"]]
+    pal = [["#EFECE4", "#EFA98A", "#C0300F"],
+           ["#FBE3A6", "#EE9A4E", "#A8320A"],
+           ["#F6BD45", "#D98A12", "#5C1010"]]
     patches, couleurs = [], []
     for r in d.itertuples():
         g = json.loads(r.g)

@@ -195,7 +195,7 @@ def chaleur_strates(df: pd.DataFrame, kpi: str, cible: str, exposition: str, str
     eff = t["lignes"].unstack("c")
     fig, ax = plt.subplots(figsize=(9, 4.8))
     ax.set_title(titre, loc="left", fontsize=12, fontweight="bold")
-    im = ax.imshow(m.to_numpy(float), cmap="YlOrRd", aspect="auto")
+    im = ax.imshow(m.to_numpy(float), cmap="feu", aspect="auto")
     for i in range(m.shape[0]):
         for j in range(m.shape[1]):
             v, e = m.iat[i, j], eff.iat[i, j]

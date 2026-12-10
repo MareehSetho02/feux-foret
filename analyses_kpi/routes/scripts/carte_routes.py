@@ -103,7 +103,7 @@ def densite(km, foret):
     return (km / foret).where(foret > 0.05)
 
 
-def tracer(ax, patches, valeurs, titre, unite, cmap="YlOrRd", log=False):
+def tracer(ax, patches, valeurs, titre, unite, cmap="feu", log=False):
     coll = PatchCollection(patches, cmap=cmap, linewidths=0.1, edgecolors="#ffffff")
     v = valeurs.to_numpy()
     coll.set_array(v)
@@ -141,7 +141,7 @@ def main(argv=None):
     tracer(axes[0], *couche(c, "km_routes"), "Routes en forêt (KPI testé)", "km de route en forêt", log=True)
     tracer(axes[1], *couche(c, "densite_routes"), "Densité de routes en forêt", "km de route par km² de forêt")
     tracer(axes[2], *couche(c, "feux_par_saison"), f"Feux par saison ({a0}-{a1})", "feux par saison",
-           cmap="Reds")
+           cmap="feu")
     graphiques.pied_de_page(fig, "Données : dim_commune, fct_facteur_commune, gold_commune_saison")
     fig.savefig(sortie / "carte_communes.png", dpi=150, bbox_inches="tight")
     plt.close(fig)

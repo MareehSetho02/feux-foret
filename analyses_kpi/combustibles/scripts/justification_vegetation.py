@@ -104,7 +104,7 @@ def graphique_par_acces(df: pd.DataFrame):
     d = df.copy()
     d["tiers"] = stats.classes(d["acces_km"], n=3)
     noms = {1: "peu d'accès", 2: "accès moyen", 3: "beaucoup d'accès"}
-    teintes = {1: "#FDBA74", 2: "#EA580C", 3: "#7C2D12"}
+    teintes = {1: "#F2A900", 2: "#E8520E", 3: "#8B0F0F"}
     fig, ax = graphiques.figure("Le combustible compte-t-il à accès égal ?", LIBELLE,
                                 "Feux par commune et par saison")
     lignes = []
@@ -163,9 +163,9 @@ def graphique_carte(df: pd.DataFrame, a0: int, a1: int):
     pos = d.loc[d["feux_par_saison"] > 0, "feux_par_saison"]
     seuil = pos.median() if len(pos) else 0
     d["f"] = np.where(d["feux_par_saison"].fillna(0) == 0, 0, np.where(d["feux_par_saison"] <= seuil, 1, 2))
-    pal = [["#e8e8e8", "#e4acac", "#c85a5a"],
-           ["#b0d5df", "#ad9ea5", "#985356"],
-           ["#64acbe", "#627f8c", "#574249"]]
+    pal = [["#EFECE4", "#EFA98A", "#C0300F"],
+           ["#FBE3A6", "#EE9A4E", "#A8320A"],
+           ["#F6BD45", "#D98A12", "#5C1010"]]
     patches, couleurs = [], []
     for r in d.itertuples():
         g = json.loads(r.g)

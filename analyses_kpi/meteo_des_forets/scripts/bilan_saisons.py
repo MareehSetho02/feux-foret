@@ -26,8 +26,8 @@ from matplotlib.patches import Patch
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
 KPI = "meteo_des_forets"
-NIVEAUX = {1: "#FDD9B5", 2: "#F08A3E", 3: "#A63A0A", 4: "#4A1503"}   # clair → foncé
-SAISONS = ["#9CA3AF", graphiques.COULEURS["principal"], graphiques.COULEURS["secondaire"]]
+NIVEAUX = {1: "#FBE3A6", 2: "#F6BD45", 3: "#E8520E", 4: "#8B0F0F"}   # clair → foncé
+SAISONS = ["#F2A900", "#E8520E", "#8B0F0F"]
 POUR = 1000   # taux affichés pour 1 000 communes-jours
 MOIS = {6: "juin", 7: "juil.", 8: "août", 9: "sept."}
 NOMS_DEPS = {"33": "Gironde", "40": "Landes", "47": "Lot-et-Garonne"}
