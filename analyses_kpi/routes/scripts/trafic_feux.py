@@ -95,7 +95,7 @@ def main(argv=None):
     # Critère propre au KPI (README § 3) : le lien doit tenir à surface boisée
     # comparable, sinon il ne mesure que la taille de la forêt.
     df["strate_foret"] = stats.classes(df["surface_foret_m2"].fillna(0), n=3).map(
-        lambda c: f"forêt T{int(c)}")
+        lambda c: {1: "T1 petite forêt", 2: "T2 forêt moyenne", 3: "T3 grande forêt"}[int(c)])
 
     r = stats.resume(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
     g = stats.par_groupe(df, "num_dep", "kpi", "nb_feux", n=args.classes, exposition="saisons")
@@ -108,13 +108,21 @@ def main(argv=None):
         raisons.append("lien non confirmé à surface boisée comparable : plafonné à « à creuser »")
     t = stats.taux_par_classe(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
 
-    fig, _ = graphiques.taux_par_classe(t, f"Feux par commune et par saison selon {libelle}",
-                                        libelle, "Feux par commune-saison")
-    a.graphique(fig, "taux_par_classe", f"Feux par commune-saison selon les classes de {libelle}")
-    fig, _ = graphiques.nuage(df, "kpi", "feux_par_saison", f"{libelle} et feux, une commune par point",
-                              libelle, f"Feux par saison (moyenne {a0}-{a1})", couleur_par="num_dep",
-                              log_x=True)
-    a.graphique(fig, "nuage_communes", f"{libelle} et feux moyens par saison, par commune")
+    # Graphiques continus plutôt que des barres (choix de l'équipe pour les routes,
+    # 2026-12-10) : la courbe montre la forme du lien, la concentration sa force,
+    # la carte de chaleur s'il tient à surface boisée comparable.
+    fig, _ = graphiques.courbe_risque(df, "kpi", "nb_feux", "saisons",
+                                      f"Risque de feu selon {libelle[0].lower() + libelle[1:]}",
+                                      libelle, "Feux par commune et par saison")
+    a.graphique(fig, "courbe_risque", f"Feux par commune-saison selon {libelle}, en courbe avec intervalle à 95 %")
+    fig, _ = graphiques.concentration(df, "kpi", "nb_feux",
+                                      f"Concentration des feux selon {libelle[0].lower() + libelle[1:]}",
+                                      libelle)
+    a.graphique(fig, "concentration", f"Part cumulée des feux, communes triées par {libelle}")
+    fig, _ = graphiques.chaleur_strates(df, "kpi", "nb_feux", "saisons", "strate_foret",
+                                        "Le lien tient-il à surface boisée comparable ?", libelle,
+                                        "Feux par commune-saison", n=4)
+    a.graphique(fig, "chaleur_strates", f"Feux par commune-saison, classes de {libelle} × tiers de surface boisée")
 
     a.tableau(t, "taux_par_classe")
     a.tableau(g.reset_index(), "resume_par_departement")
