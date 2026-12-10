@@ -43,4 +43,6 @@ Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le t
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
+- **Graphique retenu pour la présentation (2024-2025)** : [feux pour 1 000 communes-jours selon l'IFM du jour](analyses/2026-12-10_dris_bilan-ifm-2024-2025-2/taux-par-classe.png).
+
 - **Statut du sous-KPI** : non testé.
