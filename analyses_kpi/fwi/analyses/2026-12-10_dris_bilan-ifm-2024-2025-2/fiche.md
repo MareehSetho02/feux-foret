@@ -5,7 +5,7 @@
 | Date | 2026-12-10 |
 | Membre | Dris |
 | Sous-KPI | [fwi](../../README.md) |
-| Verdict | **à creuser** |
+| Verdict | **retenu** |
 | Commit | `dfef44e` |
 | Environnement | Python 3.12.7, DuckDB 2.0.1 |
 
@@ -88,10 +88,12 @@ Paramètres : `question=fait moi une analyse des KPI : - IFM - météo des forê
 ## Verdict
 
 - Verdict proposé par les critères communs : **à creuser** (p-value 0.001 < 0.05 ; rapport classe extrême 12.89 ; monotonie 1.0 ; même sens que l'ensemble dans 100% des groupes ; critère durci (rapport ≥ 3 et monotonie = 1) tenu dans 33 oui, 40 oui, 47 non ; critère durci non tenu dans chaque département : plafonné à « à creuser »)
-- Verdict retenu : **à creuser**
+- Verdict retenu : **retenu**
 
 <!-- justification -->
-_Verdict proposé, pas encore relu. Confirmer ou corriger avec `python -m analyses_kpi._commun.verdict`._
+Retenu par le membre, contre le verdict proposé « à creuser ». Les graphiques montrent un gradient régulier : de 0,16 à 2,0 feux pour 1 000 communes-jours du 1er au 5e quintile (×12,9), monotone dans les 2 saisons ; IFM médian deux fois plus haut les jours avec feu. Le critère durci tient en Gironde et dans les Landes ; il échoue seulement en Lot-et-Garonne, sur 12 feux (une marche inversée, monotonie 0,75), effectif trop faible pour infirmer le lien. Réserve : IFM approché sur SIM2, 2 saisons.
+
+_Relu par Dris le 2026-12-10 (différent du verdict proposé « à creuser »)._
 <!-- /justification -->
 
 ## Limites
