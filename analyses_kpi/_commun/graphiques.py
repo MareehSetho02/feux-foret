@@ -10,13 +10,20 @@ import matplotlib
 matplotlib.use("Agg")  # aucune fenêtre : les images sont écrites sur disque
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
+# Palette « feu et forêt », la même pour tous les KPI
 COULEURS = {
-    "principal": "#C2410C",   # orange feu
-    "secondaire": "#1F2937",  # gris anthracite
-    "neutre": "#9CA3AF",
-    "departements": {"33": "#C2410C", "40": "#15803D", "47": "#1D4ED8"},
+    "principal": "#8B0F0F",   # rouge braise
+    "secondaire": "#1F2937",  # gris anthracite (textes, repères)
+    "neutre": "#B3A78F",      # beige foncé
+    "departements": {"33": "#8B0F0F", "40": "#3F6B3A", "47": "#F2A900"},
 }
+# couleurs prises par défaut quand un graphique n'en précise pas
+plt.rcParams["axes.prop_cycle"] = plt.cycler(color=["#8B0F0F", "#E8520E", "#F2A900", "#3F6B3A", "#B3A78F"])
+# dégradé commun des cartes et tableaux de chaleur : nom "feu"
+matplotlib.colormaps.register(LinearSegmentedColormap.from_list(
+    "feu", ["#EFECE4", "#FBE3A6", "#F6BD45", "#E8520E", "#8B0F0F"]), force=True)
 TAILLE = (9, 5.5)
 DPI = 150
 
