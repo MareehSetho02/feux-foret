@@ -1,0 +1,4 @@
+strate_foret,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
+commune T1,394,146,0.143,0.01,2.22,0.5,5,78
+commune T2,393,416,0.311,0.001,4.38,0.5,5,78
+commune T3,393,3363,0.546,0.001,5.18,0.75,5,78
