@@ -19,6 +19,8 @@
 
 ## 4. Réflexion autour des KPI
 
+> **Arbre des KPI à jour (2026-12-10) : [`arbre_kpi.md`](arbre_kpi.md).** KPI de pilotage : indice de risque par commune et par carreau, avec un seuil de déclenchement. Cinq sous-KPI d'entrée : routes et trafic, combustibles, interface forêt-habitation, population et IFM. La Météo des forêts (publiée depuis 2024) sort du calcul et sert, avec l'IFM seul, de référence de validation sur 2024-2025. La liste ci-dessous est celle de l'atelier KPI initial, gardée pour l'historique.
+
 ### KPI pilote
 
 - Indice de risque variable avec un seuil fixe.
