@@ -19,6 +19,7 @@ retire les feux de la période étudiée et dépend donc de la cible (D-CONSO-12
 """
 from __future__ import annotations
 
+from analyses_kpi.combustibles.scripts import outils
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
 KPI = "combustibles"
@@ -41,7 +42,7 @@ NETTE = {"surface_foret_m2": "surface_foret_nette_m2",
 
 
 def main(argv=None):
-    p = fiche.parser(__doc__.splitlines()[0])
+    p = outils.parser(__doc__.splitlines()[0])
     p.add_argument("--mesure", choices=sorted(MESURES), default="taux_boisement")
     p.add_argument("--sur-pied", action="store_true",
                    help="Forêt sur pied (édition − forêt brûlée) : contrôle, pas pour l'historique")
@@ -63,7 +64,7 @@ def main(argv=None):
                "les saisons ; les feux de 2022 n'y sont pas retirés.")
     a.note("Sous-bois et biomasse : aucune source publique ; la forêt sans couvert n'est qu'un proxy.")
 
-    saisons = donnees.feux_commune_saison(args.deps)
+    saisons = outils.feux_commune_saison(args.deps)
     a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
     df = (saisons.groupby(["code_insee", "num_dep"], as_index=False)
                  .agg(nb_feux=("nb_feux", "sum"), saisons=("saison", "nunique"))
@@ -92,7 +93,7 @@ def main(argv=None):
         raisons.append("lien non confirmé à taille comparable : plafonné à « à creuser »")
     t = stats.taux_par_classe(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
 
-    fig, _ = graphiques.taux_par_classe(t, f"Feux par commune et par saison selon : {libelle}",
+    fig, _ = outils.taux_par_classe(t, f"Feux par commune et par saison selon : {libelle}",
                                         libelle, "Feux par commune-saison")
     a.graphique(fig, "taux_par_classe", f"Feux par commune-saison selon les classes de « {libelle} »")
     fig, _ = graphiques.nuage(df, "kpi", "feux_par_saison", f"{libelle} et feux, une commune par point",

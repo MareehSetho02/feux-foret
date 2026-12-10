@@ -24,6 +24,7 @@ import pandas as pd
 from matplotlib.collections import PatchCollection
 from matplotlib.patches import Polygon
 
+from analyses_kpi.combustibles.scripts import outils
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
 KPI = "combustibles"
@@ -39,7 +40,7 @@ def table_communes(deps, a0=None, a1=None):
     f["kpi"] = ((f["surface_foret_m2"] + f["surface_lande_m2"]) / f["surface_commune_m2"]).clip(upper=1)
     f["taux_boisement"] = f["surface_foret_m2"] / f["surface_commune_m2"]
     f["acces_km"] = (f["longueur_routes_foret_m"] + f["longueur_chemins_foret_m"]) / 1e3
-    s = donnees.feux_commune_saison(deps, a0, a1)
+    s = outils.feux_commune_saison(deps, a0, a1)
     if s.empty:
         raise SystemExit("Aucune saison publiée dans la période demandée.")
     agg = s.groupby("code_insee", as_index=False).agg(nb_feux=("nb_feux", "sum"), saisons=("saison", "nunique"))
@@ -125,7 +126,7 @@ def graphique_par_acces(df: pd.DataFrame):
 
 
 def graphique_stabilite(deps, kpi_par_commune: pd.DataFrame):
-    s = donnees.feux_commune_saison(deps)
+    s = outils.feux_commune_saison(deps)
     d = s.merge(kpi_par_commune[["code_insee", "kpi"]], on="code_insee", how="inner")
     lignes = []
     for a, g in d.groupby("saison"):
@@ -197,7 +198,7 @@ def graphique_carte(df: pd.DataFrame, a0: int, a1: int):
 
 
 def main(argv=None):
-    p = fiche.parser(__doc__.splitlines()[0])
+    p = outils.parser(__doc__.splitlines()[0])
     args = p.parse_args(argv)
     a = fiche.Analyse(KPI, args, sujet_defaut="justification-vegetation")
     df, saisons = table_communes(args.deps, args.annee_debut, args.annee_fin)
@@ -218,12 +219,12 @@ def main(argv=None):
         verdict = "à creuser"
         raisons.append("lien non confirmé à taille de commune comparable : plafonné à « à creuser »")
 
-    fig, ax = graphiques.courbe_risque(df, "kpi", "nb_feux", "saisons",
+    fig, ax = outils.courbe_risque(df, "kpi", "nb_feux", "saisons",
                                        f"Le risque de feu monte avec la végétation combustible ({a0}-{a1})",
                                        LIBELLE, "Feux par commune et par saison", log_x=False)
     ax.xaxis.set_major_formatter(plt.matplotlib.ticker.PercentFormatter(1, decimals=0))
     a.graphique(fig, "1_courbe_risque", "Feux par commune-saison selon le KPI, avec intervalle à 95 %")
-    fig, _ = graphiques.concentration(df, "kpi", "nb_feux",
+    fig, _ = outils.concentration(df, "kpi", "nb_feux",
                                       f"Le KPI désigne les communes qui brûlent ({a0}-{a1})", "végétation combustible")
     a.graphique(fig, "2_concentration", "Part cumulée des feux, communes triées par le KPI")
     fig, tb = graphique_par_acces(df)

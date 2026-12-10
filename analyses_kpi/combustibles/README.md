@@ -35,6 +35,8 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 | Script | Ce qu'il teste | Paramètres utiles |
 | --- | --- | --- |
 | [`scripts/combustible_feux.py`](scripts/combustible_feux.py) | Une part de combustible (forêt de l'édition BD Forêt) et feux par commune-saison, contrôle à taille comparable | `--mesure taux_boisement\|part_coniferes\|part_pin_maritime\|taux_lande\|part_sans_couvert`, `--sur-pied` (contrôle), `--deps`, `--classes` |
+| [`scripts/justification_vegetation.py`](scripts/justification_vegetation.py) | Six graphiques qui justifient le taux de végétation combustible (forêt + landes / commune) | `--annee-debut`, `--annee-fin`, `--deps` |
+| [`scripts/outils.py`](scripts/outils.py) | Période d'étude et graphiques continus propres au KPI (la base `_commun` ne change pas dans une branche de sous-KPI) | — |
 
 ## 6. Analyses
 
