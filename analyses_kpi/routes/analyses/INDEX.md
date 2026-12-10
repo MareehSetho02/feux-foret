@@ -17,3 +17,9 @@ Une ligne par analyse, ajoutée automatiquement par `fiche.Analyse.conclure()`. 
 | 2026-12-10 | Théo Saminadin | sentiers-foret | retenu | `c81423b` | [fiche](2026-12-10_theo-saminadin_sentiers-foret/fiche.md) |
 | 2026-12-10 | Théo Saminadin | trafic-A63 | à creuser | `c81423b` | [fiche](2026-12-10_theo-saminadin_trafic-a63/fiche.md) |
 | 2026-12-10 | Théo Saminadin | trafic-A64 | à creuser | `c81423b` | [fiche](2026-12-10_theo-saminadin_trafic-a64/fiche.md) |
+| 2026-12-10 | Théo Saminadin | trafic-2024-2025 | à creuser | `357abd3` | [fiche](2026-12-10_theo-saminadin_trafic-2024-2025/fiche.md) |
+| 2026-12-10 | Théo Saminadin | routes-2024-2025 | retenu | `357abd3` | [fiche](2026-12-10_theo-saminadin_routes-2024-2025/fiche.md) |
+| 2026-12-10 | Théo Saminadin | chemins-2024-2025 | retenu | `357abd3` | [fiche](2026-12-10_theo-saminadin_chemins-2024-2025/fiche.md) |
+| 2026-12-10 | Théo Saminadin | sentiers-2024-2025 | retenu | `357abd3` | [fiche](2026-12-10_theo-saminadin_sentiers-2024-2025/fiche.md) |
+| 2026-12-10 | Théo Saminadin | trafic-A63-2024-2025 | à creuser | `357abd3` | [fiche](2026-12-10_theo-saminadin_trafic-a63-2024-2025/fiche.md) |
+| 2026-12-10 | Théo Saminadin | trafic-A64-2024-2025 | à creuser | `357abd3` | [fiche](2026-12-10_theo-saminadin_trafic-a64-2024-2025/fiche.md) |
