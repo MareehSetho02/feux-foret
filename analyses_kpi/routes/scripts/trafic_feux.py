@@ -17,6 +17,7 @@ aux communes traversées par tranches de trafic.
 """
 from __future__ import annotations
 
+from analyses_kpi.routes.scripts import outils
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
 KPI = "routes"
@@ -68,7 +69,7 @@ def kpi_route(route: str, millesime: int, deps):
 
 
 def main(argv=None):
-    p = fiche.parser(__doc__.splitlines()[0])
+    p = outils.parser(__doc__.splitlines()[0])
     p.add_argument("--route", default=None, help="Nom de la route TMJA, ex. A64, N10 (défaut : tout le réseau)")
     p.add_argument("--millesime", type=int, default=2019, choices=(2019, 2024),
                    help="Millésime TMJA (2024 ne couvre pas les autoroutes concédées)")
@@ -89,7 +90,7 @@ def main(argv=None):
                    "n'ont pas de comptage public.")
         else:
             a.note("Longueur à moins de 50 m de la forêt (tampon : hypothèse D-CONSO-82), BD TOPO 2026.")
-    saisons = donnees.feux_commune_saison(args.deps, args.annee_debut, args.annee_fin)
+    saisons = outils.feux_commune_saison(args.deps, args.annee_debut, args.annee_fin)
     if saisons.empty:
         raise SystemExit("Aucune saison publiée dans la période demandée.")
     a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
@@ -126,15 +127,15 @@ def main(argv=None):
     # Graphiques continus plutôt que des barres (choix de l'équipe pour les routes,
     # 2026-12-10) : la courbe montre la forme du lien, la concentration sa force,
     # la carte de chaleur s'il tient à surface boisée comparable.
-    fig, _ = graphiques.courbe_risque(df, "kpi", "nb_feux", "saisons",
-                                      f"Risque de feu selon {graphiques.minuscule(libelle)}",
+    fig, _ = outils.courbe_risque(df, "kpi", "nb_feux", "saisons",
+                                      f"Risque de feu selon {outils.minuscule(libelle)}",
                                       libelle, "Feux par commune et par saison")
     a.graphique(fig, "courbe_risque", f"Feux par commune-saison selon {libelle}, en courbe avec intervalle à 95 %")
-    fig, _ = graphiques.concentration(df, "kpi", "nb_feux",
-                                      f"Concentration des feux selon {graphiques.minuscule(libelle)}",
+    fig, _ = outils.concentration(df, "kpi", "nb_feux",
+                                      f"Concentration des feux selon {outils.minuscule(libelle)}",
                                       libelle)
     a.graphique(fig, "concentration", f"Part cumulée des feux, communes triées par {libelle}")
-    fig, _ = graphiques.chaleur_strates(df, "kpi", "nb_feux", "saisons", "strate_foret",
+    fig, _ = outils.chaleur_strates(df, "kpi", "nb_feux", "saisons", "strate_foret",
                                         "Le lien tient-il à surface boisée comparable ?", libelle,
                                         "Feux par commune-saison", n=4)
     a.graphique(fig, "chaleur_strates", f"Feux par commune-saison, classes de {libelle} × tiers de surface boisée")

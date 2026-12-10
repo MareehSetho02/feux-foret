@@ -28,6 +28,7 @@ from matplotlib.collections import PatchCollection
 from matplotlib.colors import LogNorm
 from matplotlib.patches import Polygon
 
+from analyses_kpi.routes.scripts import outils
 from analyses_kpi._commun import donnees, graphiques
 
 ICI = Path(__file__).resolve().parents[1]
@@ -83,7 +84,7 @@ def communes(tolerance: float) -> pd.DataFrame:
                  km_chemins=f["longueur_chemins_foret_m"] / 1e3,
                  km_sentiers=f["longueur_sentiers_foret_m"] / 1e3,
                  vkm=f["vehicules_km_jour_foret"], foret_km2=f["surface_foret_m2"] / 1e6)
-    s = donnees.feux_commune_saison()
+    s = outils.feux_commune_saison()
     feux = s.groupby("code_insee", as_index=False).agg(feux=("nb_feux", "sum"), saisons=("saison", "nunique"))
     df = (geo.merge(f[["code_insee", "km_routes", "km_chemins", "km_sentiers", "vkm", "foret_km2"]],
                     on="code_insee", how="left")
