@@ -37,6 +37,7 @@ Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le t
 | Script | Rôle | Paramètres |
 | --- | --- | --- |
 | [`scripts/ifm_feux.py`](scripts/ifm_feux.py) | Taux de feux par commune-jour selon les quintiles de l'IFM (ou d'une composante), département par département (critère durci), stabilité saison par saison | `--indice ifm/ffmc/dmc/dc/isi/bui`, `--deps`, `--classes` |
+| [`scripts/bilan_saisons.py`](scripts/bilan_saisons.py) | Mêmes tests (critère durci compris) sur une période choisie, graphiques de présentation : feux pour 1 000 communes-jours par quintile, IFM des jours avec et sans feu, mois par mois, chronologie | `--annees DEBUT FIN`, `--deps`, `--classes` |
 
 ## 6. Analyses
 
