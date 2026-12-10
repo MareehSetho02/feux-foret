@@ -4,10 +4,10 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; application et captures faites, critères d'acceptation vérifiés (§ 5).
-- **Dernier commit** : « docs(app): captures d'écran de chaque page et script de captures » (commit précédent : d7ec209).
+- **Étape en cours** : aucune ; branche replacée sur `dev` (D-APP-10), application et captures faites, critères d'acceptation vérifiés (§ 5).
+- **Dernier commit** : « docs(app): plan de la branche après le rebase sur dev » (commit précédent : 9737ed6).
 - **Étapes restantes** :
-  1. push de `feat/streamlit`, **sur accord de l'utilisateur seulement** ;
+  1. push de `feat/streamlit` (`--force-with-lease`, la branche a été replacée sur `dev`), puis PR `feat/streamlit` → `dev` ouverte par l'utilisateur ;
   2. après la décision du groupe : statuts, indice et seuil validés dans `app/config.yaml`, captures refaites (`python -m scripts.app.captures`), puis grain département × jour de l'évaluation.
 - **Points bloqués** :
   - indicateurs, score et règle **provisoires** : ils attendent la décision du groupe sur le rapport de décision du 10/12/2026 ;
