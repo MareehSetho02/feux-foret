@@ -30,7 +30,9 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 ## 5. Scripts
 
-Aucun pour l'instant.
+| Script | Ce qu'il teste | Paramètres utiles |
+| --- | --- | --- |
+| [`scripts/population_feux.py`](scripts/population_feux.py) | Feux et population présente par département et par mois, part des habitants et des feux selon la taille de la commune, carte densité et feux, taux par classe de densité | `--annees 2024 2025`, `--deps 33`, `--classes 5` |
 
 ## 6. Analyses
 
