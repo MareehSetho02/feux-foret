@@ -1,6 +1,6 @@
 # Rapport de contrôle qualité
 
-Généré par `python -m scripts.quality.controles` le 09/12/2026 à 23:10. Ne pas modifier à la main.
+Généré par `python -m scripts.quality.controles` le 10/12/2026 à 10:42. Ne pas modifier à la main.
 
 Chaque ligne est une exigence mesurable au sens d'ISO/IEC 25012 : une caractéristique, une mesure SQL et un seuil d'acceptation. Un échec bloquant arrête le pipeline.
 
@@ -234,20 +234,20 @@ Deux origines : les contrôles **déclarés** un par un dans `scripts/quality/co
 
 | Table | Caractéristique | Exigence | Mesure | Seuil | Statut |
 | --- | --- | --- | --- | --- | --- |
-| `meta_chargement` | Actualité | BDIFF (annuelle, complet) : dernière donnée de moins de 180 jours ; ré-extraction attendue : Saison 2026 (mégafeu du bassin d'Arcachon) absente : ré-extraire dès publication (python -m scripts.pipeline --source BDIFF), journal D-CONSO-121 | 346 | `v is not None and v <= 180` | ⚠️ avertissement |
-| `meta_chargement` | Actualité | ISDIS (annuelle, complet) : dernière donnée de moins de 730 jours | 708 | `v is not None and v <= 730` | ✅ conforme |
-| `meta_chargement` | Actualité | ADMIN (annuelle, complet) : dernière donnée de moins de 425 jours | 342 | `v is not None and v <= 425` | ✅ conforme |
-| `meta_chargement` | Actualité | EFFIS (événementielle, complet) : dernière donnée de moins de 45 jours | 37 | `v is not None and v <= 45` | ✅ conforme |
+| `meta_chargement` | Actualité | BDIFF (annuelle, complet) : dernière donnée de moins de 180 jours ; ré-extraction attendue : Saison 2026 (mégafeu du bassin d'Arcachon) absente : ré-extraire dès publication (python -m scripts.pipeline --source BDIFF), journal D-CONSO-121 | 347 | `v is not None and v <= 180` | ⚠️ avertissement |
+| `meta_chargement` | Actualité | ISDIS (annuelle, complet) : dernière donnée de moins de 730 jours | 709 | `v is not None and v <= 730` | ✅ conforme |
+| `meta_chargement` | Actualité | ADMIN (annuelle, complet) : dernière donnée de moins de 425 jours | 343 | `v is not None and v <= 425` | ✅ conforme |
+| `meta_chargement` | Actualité | EFFIS (événementielle, complet) : dernière donnée de moins de 45 jours | 38 | `v is not None and v <= 45` | ✅ conforme |
 | `meta_chargement` | Actualité | MDF (quotidienne, complet) : dernière donnée de moins de 3 jours, attendue en saison seulement | 0 | `v is not None and v <= 3` | ✅ conforme |
-| `meta_chargement` | Actualité | SIM2 (quotidienne, incrémental) : dernière donnée de moins de 7 jours | 8 | `v is not None and v <= 7` | ⚠️ avertissement |
-| `meta_chargement` | Actualité | BDTOPO (annuelle, complet) : dernière donnée de moins de 400 jours | 85 | `v is not None and v <= 400` | ✅ conforme |
-| `meta_chargement` | Actualité | BDFORET (pluriannuelle, complet) : dernière donnée de moins de 3650 jours | 2991 | `v is not None and v <= 3650` | ✅ conforme |
-| `meta_chargement` | Actualité | CLC (pluriannuelle, complet) : dernière donnée de moins de 2920 jours | 2900 | `v is not None and v <= 2920` | ✅ conforme |
-| `meta_chargement` | Actualité | OCSGE (pluriannuelle, complet) : dernière donnée de moins de 1460 jours | 708 | `v is not None and v <= 1460` | ✅ conforme |
-| `meta_chargement` | Actualité | TMJA (pluriannuelle, complet) : dernière donnée de moins de 2190 jours | 708 | `v is not None and v <= 2190` | ✅ conforme |
-| `meta_chargement` | Actualité | OLD (annuelle, complet) : dernière donnée de moins de 400 jours | 342 | `v is not None and v <= 400` | ✅ conforme |
-| `meta_chargement` | Actualité | TOUR (annuelle, complet) : dernière donnée de moins de 730 jours | 707 | `v is not None and v <= 730` | ✅ conforme |
-| `meta_chargement` | Actualité | RP (annuelle, complet) : dernière donnée de moins de 1640 jours | 1438 | `v is not None and v <= 1640` | ✅ conforme |
-| `meta_chargement` | Actualité | GEOAPI (annuelle, complet) : dernière donnée de moins de 425 jours | 342 | `v is not None and v <= 425` | ✅ conforme |
-| `meta_chargement` | Actualité | CALSCOL (annuelle, complet) : dernière donnée de moins de 0 jours | -573 | `v is not None and v <= 0` | ✅ conforme |
-| `meta_chargement` | Actualité | FERIES (annuelle, complet) : dernière donnée de moins de 0 jours | -1842 | `v is not None and v <= 0` | ✅ conforme |
+| `meta_chargement` | Actualité | SIM2 (quotidienne, incrémental) : dernière donnée de moins de 7 jours | 9 | `v is not None and v <= 7` | ⚠️ avertissement |
+| `meta_chargement` | Actualité | BDTOPO (annuelle, complet) : dernière donnée de moins de 400 jours | 86 | `v is not None and v <= 400` | ✅ conforme |
+| `meta_chargement` | Actualité | BDFORET (pluriannuelle, complet) : dernière donnée de moins de 3650 jours | 2992 | `v is not None and v <= 3650` | ✅ conforme |
+| `meta_chargement` | Actualité | CLC (pluriannuelle, complet) : dernière donnée de moins de 2920 jours | 2901 | `v is not None and v <= 2920` | ✅ conforme |
+| `meta_chargement` | Actualité | OCSGE (pluriannuelle, complet) : dernière donnée de moins de 1460 jours | 709 | `v is not None and v <= 1460` | ✅ conforme |
+| `meta_chargement` | Actualité | TMJA (pluriannuelle, complet) : dernière donnée de moins de 2190 jours | 709 | `v is not None and v <= 2190` | ✅ conforme |
+| `meta_chargement` | Actualité | OLD (annuelle, complet) : dernière donnée de moins de 400 jours | 343 | `v is not None and v <= 400` | ✅ conforme |
+| `meta_chargement` | Actualité | TOUR (annuelle, complet) : dernière donnée de moins de 730 jours | 708 | `v is not None and v <= 730` | ✅ conforme |
+| `meta_chargement` | Actualité | RP (annuelle, complet) : dernière donnée de moins de 1640 jours | 1439 | `v is not None and v <= 1640` | ✅ conforme |
+| `meta_chargement` | Actualité | GEOAPI (annuelle, complet) : dernière donnée de moins de 425 jours | 343 | `v is not None and v <= 425` | ✅ conforme |
+| `meta_chargement` | Actualité | CALSCOL (annuelle, complet) : dernière donnée de moins de 0 jours | -572 | `v is not None and v <= 0` | ✅ conforme |
+| `meta_chargement` | Actualité | FERIES (annuelle, complet) : dernière donnée de moins de 0 jours | -1841 | `v is not None and v <= 0` | ✅ conforme |

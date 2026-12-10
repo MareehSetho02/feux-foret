@@ -1,13 +1,13 @@
 # Recette de la base consolidée
 
-Générée par `python -m scripts.quality.recette` le 09/12/2026 à 23:10. Deux reconstructions complètes sans retéléchargement (étapes : silver, consolidation, etoile, marts, qualite, indicateurs, non_regression, gouvernance).
+Générée par `python -m scripts.quality.recette` le 10/12/2026 à 10:44. Deux reconstructions complètes sans retéléchargement (étapes : silver, consolidation, etoile, marts, qualite, indicateurs, non_regression, gouvernance).
 
 | Vérification | Résultat | Détail |
 | --- | --- | --- |
-| Passage 1 terminé en code 0 | ✅ | code 0, 19.0 min |
-| Passage 2 terminé en code 0 | ✅ | code 0, 23.1 min |
+| Passage 1 terminé en code 0 | ✅ | code 0, 17.3 min |
+| Passage 2 terminé en code 0 | ✅ | code 0, 25.4 min |
 | Même nombre de lignes dans chaque table (hors journaux) | ✅ | 101 tables |
-| Journaux en ajout seul : le passage 2 ajoute ses lignes | ✅ | meta_chargement 364 → 407 |
+| Journaux en ajout seul : le passage 2 ajoute ses lignes | ✅ | meta_chargement 450 → 493 |
 | Aucune table résiduelle (nom en _…, hors tables temporaires) | ✅ | aucune |
 | Empreintes dim_*, fct_*, pont_*, gold_* identiques | ✅ | 28 tables |
 | Feux : 5 948 dont 3 555 en Gironde | ✅ | 5948 dont 3555 |
@@ -15,6 +15,7 @@ Générée par `python -m scripts.quality.recette` le 09/12/2026 à 23:10. Deux 
 | Non-perte : tous les contrôles conformes | ✅ | 19 contrôles, 0 en écart |
 | Combustible daté sans fuite du futur | ✅ | saisons 2006-2027, première forêt retirée en 2020 |
 | Plan de la branche en tête du récapitulatif, à jour du dernier commit | ✅ | conforme |
+| Sortie redirigée sans PYTHONIOENCODING | ✅ | python -m scripts.pipeline marts > fichier : code 0, sortie UTF-8 avec « → » |
 
 ## Nombre de lignes par table (passage 2)
 
@@ -70,7 +71,7 @@ Générée par `python -m scripts.quality.recette` le 09/12/2026 à 23:10. Deux 
 | `int_trafic_foret_commune_2019` | 1 180 |
 | `int_trafic_foret_commune_2024` | 1 180 |
 | `int_zone_foret_commune` | 1 180 |
-| `meta_chargement` | 407 |
+| `meta_chargement` | 493 |
 | `meta_comptage_bronze` | 21 |
 | `meta_lineage` | 206 |
 | `meta_non_perte` | 19 |

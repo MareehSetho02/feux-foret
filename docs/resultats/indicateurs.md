@@ -1,6 +1,6 @@
 # Résultats des indicateurs
 
-Généré par `python -m scripts.analysis.indicateurs` le 09/12/2026 à 23:10. Ne pas modifier à la main : relancer le pipeline.
+Généré par `python -m scripts.analysis.indicateurs` le 10/12/2026 à 10:42. Ne pas modifier à la main : relancer le pipeline.
 
 Périmètre : Gironde (33), Landes (40) et Lot-et-Garonne (47). Saison = juin à septembre.
 

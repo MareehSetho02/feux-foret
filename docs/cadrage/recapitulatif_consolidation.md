@@ -10,10 +10,10 @@ Dernière mise à jour : 2026-12-10, corrections de la relecture de la PR #6 (en
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126). Contrôle sur la branche de travail : `python -m scripts.quality.plan_branche` après chaque commit ; la recette l'exécute aussi, sauf sur `main` et sur un commit de fusion.
 
-- **Étape en cours** : corrections de la relecture de la PR #6 : sorties en UTF-8 dans chaque point d'entrée (D-CONSO-127), contrôle du plan sans objet sur `main` et sur un commit de fusion (D-CONSO-128) ; recette complète à relancer.
-- **Dernier commit** : « fix(console): sorties UTF-8 sous Windows, plan de la branche sans objet sur main » (commit précédent : 6f6b5ec).
+- **Étape en cours** : aucune ; corrections de la relecture de la PR #6 faites (D-CONSO-127, D-CONSO-128), recette 12 / 12 ✅ lancée sortie redirigée sans `PYTHONIOENCODING`.
+- **Dernier commit** : « test(recette): recette après la correction d'encodage, 12 vérifications conformes » (commit précédent : 3861a4a).
 - **Étapes restantes** :
-  1. recette complète, puis push de `feat/consolidation-bdd` pour mettre à jour la PR #6 (branche poussée, PR #6 ouverte) ;
+  1. push de `feat/consolidation-bdd` pour mettre à jour la PR #6 (branche poussée, PR #6 ouverte), sur accord de l'utilisateur ;
   2. fusion de la PR #6 dans `main`, **sur accord de l'utilisateur seulement** ;
   3. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
 - **Points bloqués** :
@@ -60,7 +60,8 @@ Réponses de l'utilisateur, à respecter :
 | de00ea9 | fix(combustible) : facteur daté par saison, sans fuite du futur (étape 10 bis) |
 | 842a288 | test(recette) : recette après le combustible daté, 11 vérifications conformes |
 | 6f6b5ec | docs(kpi) : arbre de KPI à jour, fausses alertes hors décision |
-| (ce commit) | fix(console) : sorties UTF-8 sous Windows, plan de la branche sans objet sur main (relecture PR #6) |
+| 3861a4a | fix(console) : sorties UTF-8 sous Windows, plan de la branche sans objet sur main (relecture PR #6) |
+| (ce commit) | test(recette) : recette après la correction d'encodage, 12 vérifications conformes |
 
 ## 2. Bronze (étape 2)
 
@@ -323,6 +324,7 @@ Journal § 6.10 (D-CONSO-120 à 125).
 - **Encodage** : une sortie redirigée vers un fichier est encodée en cp1252 sous Windows. Reproduction sans `PYTHONIOENCODING` : `python -m scripts.pipeline consolidation etoile marts > run.log` finit en **code 1** (`UnicodeEncodeError: 'charmap' codec can't encode character '\u2192'`, export des vues `data/gold/vues/`). Correction : `scripts.config.console_utf8()` (stdout et stderr en UTF-8, `errors="replace"`) appelée au démarrage des 23 points d'entrée `python -m` de `scripts/` ; les 7 appels ponctuels à `sys.stdout.reconfigure` sont remplacés par elle. Les points d'entrée de `analyses_kpi/_commun` sont sur `feat/protocole-validation-kpi` : corrigés là, après fusion de cette branche.
 - **Plan de la branche** : `plan_branche.sans_objet()` ; la recette n'applique `verifier()` que hors de `main` et hors d'un commit de fusion, et affiche sinon « plan de la branche : sans objet sur main ». La commande manuelle reste inchangée pour les branches de travail.
 - **Recette** : nouvelle vérification « Sortie redirigée sans PYTHONIOENCODING » (étape `marts` en sous-processus, sortie vers un fichier, `PYTHONIOENCODING` et `PYTHONUTF8` retirés de l'environnement, code 0 attendu).
+- **Vérification** : après correction, la même commande de reproduction finit en code 0 (sortie UTF-8 avec « → »). Recette complète, elle-même lancée sortie redirigée et sans `PYTHONIOENCODING` : **12 / 12 ✅**, code 0 (passages de 17,3 et 25,4 min) ; 101 tables de même nombre de lignes, `meta_chargement` 450 → 493, aucune table résiduelle, 28 empreintes identiques, 5 948 feux dont 3 555 en Gironde, MDF Gironde 2024 106/13/1, 2025 79/37/4, 2026 56/61/14, 19 contrôles de non-perte conformes, combustible daté sans fuite, plan conforme, sortie redirigée en code 0. Rapports régénérés identiques hors horodatage et âge des sources (+1 jour).
 
 ## 16. Reste à faire
 

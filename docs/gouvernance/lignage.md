@@ -1,6 +1,6 @@
 # Lignage des tables
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 23:10. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
+Généré par `python -m scripts.gouvernance.documenter` le 10/12/2026 à 10:42. Les tables lues sont relevées dans le SQL réellement exécuté (`meta.lineage`), sans déclaration manuelle.
 
 ## Vue d'ensemble : étoile et marts
 

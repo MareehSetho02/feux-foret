@@ -1,6 +1,6 @@
 # Licences des sources
 
-Généré par `python -m scripts.gouvernance.documenter` le 09/12/2026 à 23:10 depuis le registre `config/sources.yaml` et le lignage. Une table Gold hérite des obligations de chaque source en amont (mention, date d'extraction…).
+Généré par `python -m scripts.gouvernance.documenter` le 10/12/2026 à 10:42 depuis le registre `config/sources.yaml` et le lignage. Une table Gold hérite des obligations de chaque source en amont (mention, date d'extraction…).
 
 | Source | Producteur | Licence | Millésime | Tables Silver | Tables Gold qui en dépendent |
 | --- | --- | --- | --- | --- | --- |
