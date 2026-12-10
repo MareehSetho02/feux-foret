@@ -1,0 +1,41 @@
+# Sous-KPI : Fire Weather Index (IFM)
+
+## 1. Hypothèse
+
+> Plus l'indice forêt météo (IFM / FWI) du jour est élevé, plus la probabilité d'un départ de feu dans la commune ce jour-là est élevée.
+
+- **Place dans le KPI de pilotage** : facteur naturel « danger météorologique », en continu (indicateur P3.1). C'est le candidat pour remplacer ou compléter la Météo des forêts, qui n'a que 3 saisons d'archives.
+- **Mécanisme supposé** : sécheresse du combustible (FFMC, DMC, DC) et vent (ISI) facilitent l'éclosion et la propagation.
+
+## 2. Mesures
+
+| Rôle | Mesure | Grain | Table | Colonnes |
+| --- | --- | --- | --- | --- |
+| KPI | IFM approché, calculé depuis SIM2 sur la maille dominante de la commune | commune × jour | `fct_commune_jour` | `ifm` |
+| KPI | Composantes de l'IFM | maille SIM2 × jour | `int_ifm_maille_jour` | `ffmc`, `dmc`, `dc`, `isi`, `bui`, `ifm` |
+| Lien commune → maille | Maille SIM2 où se trouve le plus de forêt de la commune | commune | `int_commune_maille` | `id_maille`, `selon_foret` |
+| Météo brute | Température, humidité, vent, pluie, indice d'humidité des sols | maille × jour | `fct_meteo_maille_jour`, `silver_meteo_sim2` | `tsup_h_c`, `hu_pct`, `ff_ms`, `preliq_mm`, `swi` |
+| Cible | Feux du jour | commune × jour (juin-septembre 2006-2025) | `fct_commune_jour` | `nb_feux` |
+
+Lecture : `donnees.feux_commune_jour()` renvoie déjà `ifm` et `nb_feux` au même grain.
+
+## 3. Critères de verdict
+
+Critères communs, durcis : un indice quotidien doit séparer nettement les jours. **Retenu** seulement si le rapport classe extrême ≥ 3 et la monotonie = 1 (taux croissant à chaque classe), dans chaque département.
+
+## 4. Pièges connus
+
+- C'est un IFM **approché** (formules canadiennes appliquées à SIM2, maille 8 km), pas l'IFM officiel EWDS ou EFFIS (non ingéré : clé d'API manquante).
+- Les jours qui se suivent se ressemblent : la p-value par permutation est optimiste. Juger d'abord la stabilité par saison et par département.
+- 3 millions de lignes commune × jour : agréger avant de tracer un nuage (par classe, par jour, par département).
+- Le calcul démarre en mars : les premiers jours de juin héritent d'un printemps calculé, pas d'une valeur par défaut.
+
+## 5. Scripts
+
+Aucun pour l'instant. Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le taux est alors la probabilité de feu par commune-jour).
+
+## 6. Analyses
+
+Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
+
+- **Statut du sous-KPI** : non testé.
