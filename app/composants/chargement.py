@@ -20,12 +20,29 @@ DEPARTEMENTS = {"33": "Gironde", "40": "Landes", "47": "Lot-et-Garonne"}
 MAILLES = {"carreau": "Carreaux DFCI", "commune": "Communes"}
 
 
+# fichiers écrits par scripts.app.preparer, surveillés pour vider le cache quand ils changent
+SURVEILLES = ("meta.json", "indice.json", "analyses.json")
+
+
+@st.cache_resource
+def _etat_donnees() -> dict:
+    """Date des données préparées vues par ce serveur (partagée entre les sessions)."""
+    return {"date": None}
+
+
 def verifier_preparation() -> None:
-    """Arrête la page avec un message clair si data/app/ n'a pas été préparé."""
+    """Arrête la page avec un message clair si data/app/ n'a pas été préparé ; vide le cache des
+    données si scripts.app.preparer a été relancé depuis (D-APP-24), sans redémarrer le serveur."""
     if not (DONNEES / "meta.json").exists():
         st.error("Lancez d'abord `python -m scripts.app.preparer` (lecture seule de l'entrepôt).",
                  title="Données de l'application absentes")
         st.stop()
+    date = max((DONNEES / f).stat().st_mtime for f in SURVEILLES if (DONNEES / f).exists())
+    etat = _etat_donnees()
+    if etat["date"] != date:
+        if etat["date"] is not None:
+            st.cache_data.clear()
+        etat["date"] = date
 
 
 @st.cache_data

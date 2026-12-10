@@ -4,8 +4,8 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; indice v1 et seuil fixé (0,302) validés en groupe le 10/12/2026 : mentions « à relire en groupe » et « à valider en groupe » remplacées par « validé en groupe » (D-APP-23), 12 captures refaites.
-- **Dernier commit** : « feat(app): indice et seuil validés en groupe, mentions mises à jour » (commit précédent : 248cbf5, sélecteur de seuil sans erreur après une mise à jour).
+- **Étape en cours** : aucune ; indice v1 et seuil fixé validés en groupe (D-APP-23) ; le cache des données se vide quand `scripts.app.preparer` est relancé, sans redémarrer le serveur (D-APP-24).
+- **Dernier commit** : « fix(app): données relues après une nouvelle préparation, sans redémarrage » (commit précédent : d056787, indice et seuil validés en groupe).
 - **Étapes restantes** :
   1. aucune pour le push : historique de `origin/feat/streamlit` conservé (option A, D-APP-22), push normal ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
