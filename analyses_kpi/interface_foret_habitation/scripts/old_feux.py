@@ -4,6 +4,10 @@
         --question "Les communes à forte surface soumise au débroussaillement ont-elles plus de feux ?"
 
     python -m analyses_kpi.interface_foret_habitation.scripts.old_feux --cible nb_involontaires_particulier
+    python -m analyses_kpi.interface_foret_habitation.scripts.old_feux --annees 2024 2025
+
+`--annees DEBUT FIN` limite l'analyse à ces saisons et ajoute trois graphiques : courbe mensuelle
+des départs de feu selon le niveau d'interface, la même par département, et une carte.
 
 Cible : feux de juin à septembre par commune, cumulés sur les saisons publiées (période tirée
 de la donnée), exposition = nombre de saisons. `--cible nb_involontaires_particulier` pour les
@@ -17,6 +21,13 @@ rapport ≥ seuil « retenu » des critères communs dans au moins la part de gr
 sinon un verdict « retenu » est plafonné à « à creuser ».
 """
 from __future__ import annotations
+
+import json
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Polygon
 
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
@@ -32,8 +43,12 @@ def main(argv=None):
     p = fiche.parser(__doc__.splitlines()[0])
     p.add_argument("--mesure", default="part_old", choices=list(MESURES))
     p.add_argument("--cible", default="nb_feux", choices=list(CIBLES))
+    p.add_argument("--annees", nargs=2, type=int, default=None, metavar=("DEBUT", "FIN"),
+                   help="limiter aux saisons DEBUT à FIN et tracer les courbes mensuelles et la carte")
     args = p.parse_args(argv)
     sujet = args.mesure.replace("_", "-") + ("" if args.cible == "nb_feux" else "-involontaires")
+    if args.annees:
+        sujet += f"-{args.annees[0]}-{args.annees[1]}"
     a = fiche.Analyse(KPI, args, sujet_defaut=sujet)
     libelle, libelle_ref = MESURES[args.mesure]
     cible = args.cible
@@ -47,6 +62,10 @@ def main(argv=None):
         f["kpi"], f["ref"] = f["surface_old_m2"], f["surface_foret_m2"]
 
     saisons = donnees.feux_commune_saison(args.deps)
+    if args.annees:
+        saisons = saisons[saisons["saison"].between(*args.annees)]
+        if saisons.empty:
+            raise SystemExit("Aucune saison publiée sur cette période.")
     a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
     df = (saisons.groupby(["code_insee", "num_dep"], as_index=False)
                  .agg(nb_feux=(cible, "sum"), saisons=("saison", "nunique"))
@@ -107,6 +126,9 @@ def main(argv=None):
     a.graphique(fig, "taux_par_classe_strate_boisement",
                 f"Taux par classe de {libelle}, dans chaque strate de {libelle_ref}")
 
+    if args.annees:
+        graphiques_periode(a, f, args)
+
     a.tableau(t, "taux_par_classe")
     a.tableau(tr, "taux_par_classe_reference")
     a.tableau(g.reset_index(), "resume_par_departement")
@@ -118,6 +140,113 @@ def main(argv=None):
     a.chiffres({f"rho_{s}": v for s, v in st["rho_spearman"].items()})
     a.chiffres({f"rapport_{s}": v for s, v in st["rapport_classe_extreme"].items()})
     a.conclure(verdict, raisons)
+
+
+NIVEAUX = {1: "interface faible", 2: "interface moyenne", 3: "interface forte"}
+TEINTES = {1: "#FDBA74", 2: "#EA580C", 3: "#7C2D12"}  # une seule teinte, du clair au foncé
+NOMS_DEPS = {"33": "Gironde", "40": "Landes", "47": "Lot-et-Garonne"}
+MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
+        "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+
+
+def graphiques_periode(a, f, args):
+    """Courbes mensuelles et carte sur la période --annees. Les communes sont réparties
+    en trois groupes d'effectifs égaux selon le KPI (--mesure)."""
+    a0, a1 = args.annees
+    libelle = MESURES[args.mesure][0]
+    f = f[f["kpi"].notna()].copy()
+    # trois groupes d'effectifs égaux, 1 = KPI le plus faible
+    f["niveau"] = pd.qcut(f["kpi"].rank(method="first"), q=3, labels=False) + 1
+    feux = donnees.feux(args.deps, saison_seulement=False, annee_debut=a0, annee_fin=a1)
+    if args.cible != "nb_feux":
+        a.note("Les courbes et la carte montrent tous les feux, quelle que soit la cible choisie.")
+    total = len(feux)
+    feux = feux.merge(f[["code_insee", "niveau"]], on="code_insee", how="inner")
+    a.note(f"Courbes et carte {a0}-{a1} : tous les mois (les chiffres du verdict portent sur juin à "
+           f"septembre) ; {len(feux)} feux sur {total} rattachés à une commune.")
+    a.note(f"Sur {a1 - a0 + 1} saisons seulement, les effectifs sont faibles : à lire avec prudence.")
+    feux["mois"] = pd.to_datetime(feux["date"]).dt.to_period("M")
+    mois = pd.period_range(f"{a0}-01", f"{a1}-12", freq="M")
+    x = range(len(mois))
+    etiquettes = [f"{MOIS[m.month - 1]}\n{m.year}" if m.month == 1 else MOIS[m.month - 1] for m in mois]
+
+    def courbes(ax, d):
+        t = (d.groupby(["mois", "niveau"]).size().unstack(fill_value=0)
+              .reindex(index=mois, columns=list(NIVEAUX), fill_value=0))
+        for i, m in enumerate(mois):
+            if m.month == 6:  # saison des feux : juin à septembre
+                ax.axvspan(i - 0.5, i + 3.5, color="#F3F4F6", zorder=0)
+        for n, nom in NIVEAUX.items():
+            nb = int((f["niveau"] == n).sum())
+            ax.plot(x, t[n], color=TEINTES[n], linewidth=2, marker="o", markersize=3,
+                    label=f"{nom} ({nb} communes) : {int(t[n].sum())} feux")
+        ax.set_xticks([i for i, m in enumerate(mois) if m.month in (1, 4, 7, 10)])
+        ax.set_xticklabels([etiquettes[i] for i, m in enumerate(mois) if m.month in (1, 4, 7, 10)])
+        return t
+
+    fig, ax = graphiques.figure(f"Départs de feu par mois selon l'interface forêt-habitat, {a0}-{a1}",
+                                None, "Départs de feu dans le mois")
+    t = courbes(ax, feux)
+    ax.legend(frameon=False, title=f"Communes classées par {libelle}\n(fond gris : juin à septembre)",
+              fontsize=8, title_fontsize=8)
+    a.graphique(fig, "courbe_mensuelle", f"Départs de feu par mois selon le niveau d'interface, {a0}-{a1}")
+    t.columns = [NIVEAUX[c] for c in t.columns]
+    a.tableau(t.rename_axis("mois").reset_index(), "feux_par_mois_et_niveau")
+
+    deps = sorted(f["num_dep"].unique())
+    if len(deps) > 1:
+        fig, axes = plt.subplots(len(deps), 1, figsize=(9, 3 * len(deps)), sharex=True)
+        for ax, dep in zip(axes, deps):
+            d = feux[feux["num_dep"] == dep]
+            courbes(ax, d)
+            parts = ", ".join(f"{int(((d['niveau'] == n).sum()))} {NIVEAUX[n].split()[1]}" for n in NIVEAUX)
+            ax.set_title(f"{NOMS_DEPS.get(dep, dep)} : {len(d)} feux (par interface : {parts})", loc="left",
+                         fontsize=10, fontweight="bold")
+            ax.spines[["top", "right"]].set_visible(False)
+            ax.grid(axis="y", alpha=0.3)
+            ax.set_ylabel("Départs de feu")
+        poignees, noms = axes[0].get_legend_handles_labels()
+        axes[0].legend(poignees, [n.split(" (")[0] for n in noms], frameon=False, fontsize=8)
+        a.graphique(fig, "courbe_mensuelle_par_departement",
+                    f"Les mêmes courbes dans chaque département, {a0}-{a1}")
+
+    carte(a, f, feux, args, libelle)
+
+
+def carte(a, f, feux, args, libelle):
+    """Niveau d'interface par commune (fond) et départs de feu de la période (cercles)."""
+    a0, a1 = args.annees
+    donnees.exiger("dim_commune")
+    geo = donnees.requete("""
+        SELECT code_insee, ST_AsGeoJSON(ST_Simplify(contour, 150)) AS contour,
+               ST_X(point_interieur) AS x, ST_Y(point_interieur) AS y
+        FROM dim_commune WHERE courante AND commune_sk <> -1""")
+    geo = geo.merge(f[["code_insee", "niveau"]], on="code_insee", how="inner")
+    fonds = {1: "#F3F4F6", 2: "#BBF7D0", 3: "#4ADE80"}
+    fig, ax = plt.subplots(figsize=(8, 10))
+    for g, n in zip(geo["contour"], geo["niveau"]):
+        g = json.loads(g)
+        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+        for poly in polys:
+            ax.add_patch(Polygon(poly[0], closed=True, facecolor=fonds[n], edgecolor="white", linewidth=0.3))
+    nb = feux.groupby("code_insee").size().rename("feux")
+    pts = geo.merge(nb, on="code_insee")
+    ax.scatter(pts["x"], pts["y"], s=pts["feux"] * 14, color="#C2410C", alpha=0.75,
+               edgecolor="white", linewidth=0.6, zorder=3)
+    ax.autoscale_view()
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(f"Interface forêt-habitat et départs de feu, {a0}-{a1}", loc="left",
+                 fontsize=12, fontweight="bold")
+    cles = [Patch(facecolor=fonds[n], edgecolor="#6B7280", linewidth=0.6, label=NIVEAUX[n].capitalize())
+            for n in NIVEAUX]
+    cles += [Line2D([], [], marker="o", linestyle="", color="#C2410C", alpha=0.75,
+                    markersize=(k * 14) ** 0.5, label=f"{k} feu" + ("x" if k > 1 else ""))
+             for k in (1, 5, 10)]
+    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.66, 0.34), frameon=False,
+              fontsize=8, labelspacing=1.1, title_fontsize=8,
+              title="Fond : part de la commune\nà débroussailler\nCercles : feux par commune")
+    a.graphique(fig, "carte_interface_feux", f"Carte des communes : interface et départs de feu, {a0}-{a1}")
 
 
 if __name__ == "__main__":
