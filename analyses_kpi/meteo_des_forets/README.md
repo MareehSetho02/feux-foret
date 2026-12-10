@@ -30,10 +30,15 @@ Le niveau est déjà discret : utiliser `stats.resume(..., discret=True)` (une c
 
 ## 5. Scripts
 
-Aucun pour l'instant.
+| Script | Rôle | Paramètres |
+| --- | --- | --- |
+| [`scripts/niveau_feux.py`](scripts/niveau_feux.py) | Taux de feux par commune-jour selon le niveau MDF publié (classes = niveaux), département par département, robustesse au grain département × jour, comparaison à l'IFM des mêmes jours | `--echeance J1/J2`, `--deps`, `--classes` (quintiles de l'IFM) |
+| [`scripts/bilan_saisons.py`](scripts/bilan_saisons.py) | Mêmes tests, graphiques de présentation : feux pour 1 000 communes-jours par niveau, part des jours et part des feux, jours par niveau et par saison, calendrier niveau × feux par département | `--echeance J1/J2`, `--annees DEBUT FIN`, `--deps`, `--classes` (quintiles de l'IFM de comparaison) |
 
 ## 6. Analyses
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Graphique retenu pour la présentation (2024-2025)** : [part des jours et part des feux à chaque niveau J1](analyses/2026-12-10_dris_bilan-j1-2024-2025-3/part-jours-part-feux.png).
+
+- **Statut du sous-KPI** : Retenu : J1 ≥ 2 pour la décision, J2 ≥ 2 pour la pré-alerte. Niveau 3 à creuser (trop peu de jours, 2 saisons).
