@@ -31,8 +31,16 @@ MESURES = {
 }
 
 
-def kpi_reseau(deps, mesure: str = "trafic"):
+def kpi_reseau(deps, mesure: str = "trafic", millesime: int = 2019):
     code, conv, libelle = MESURES[mesure]
+    if mesure == "trafic" and millesime == 2024:
+        # Le facteur communal porte le TMJA 2019 ; le millésime 2024 a sa propre table
+        # (sans les autoroutes concédées).
+        donnees.exiger("int_trafic_foret_commune_2024")
+        t = donnees.requete("SELECT code_insee, vehicules_km_jour_foret AS kpi "
+                            "FROM int_trafic_foret_commune_2024")
+        f = donnees.communes(deps).merge(t, on="code_insee", how="left").fillna({"kpi": 0})
+        return f, libelle.replace("(véh", "2024 (véh")
     f = donnees.facteurs(code, deps=deps)
     f["kpi"] = f[code] * conv
     return f, libelle
@@ -75,13 +83,15 @@ def main(argv=None):
         k, libelle = kpi_route(args.route, args.millesime, args.deps)
         a.note("La route traverse peu de communes : vérifier l'effectif de chaque classe.")
     else:
-        k, libelle = kpi_reseau(args.deps, args.mesure)
+        k, libelle = kpi_reseau(args.deps, args.mesure, args.millesime)
         if args.mesure == "trafic":
             a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
                    "n'ont pas de comptage public.")
         else:
             a.note("Longueur à moins de 50 m de la forêt (tampon : hypothèse D-CONSO-82), BD TOPO 2026.")
-    saisons = donnees.feux_commune_saison(args.deps)
+    saisons = donnees.feux_commune_saison(args.deps, args.annee_debut, args.annee_fin)
+    if saisons.empty:
+        raise SystemExit("Aucune saison publiée dans la période demandée.")
     a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
     a.note(f"Couches statiques (trafic {args.millesime}, BD TOPO 2026, communes 2026) appliquées à toutes les saisons {a0}-{a1}.")
     # Surface de l'édition BD Forêt, pas la forêt « sur pied » : celle-ci retire la forêt
