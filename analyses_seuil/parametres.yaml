@@ -7,7 +7,13 @@ periodes:
   calibration: [2006, 2023]   # le seuil est choisi sur ces saisons uniquement
   evaluation: [2024, 2025]    # jamais vues pendant le choix ; comparées à la MDF J1 >= 2
 
-grille:                       # seuils testés sur l'indice 0-100
+grille:                       # seuils testés
+  # quantiles : un seuil à chaque millième de la distribution de l'indice en calibration
+  #   (arrondi à 3 chiffres significatifs). Indépendant de l'échelle : l'indice de pilotage
+  #   est une probabilité × 100 (de 0,0002 à 8,9), une grille entière 0-100 n'y a pas de sens.
+  # fixe : de min à max par pas (ex. indice déjà réparti sur 0-100).
+  mode: quantiles
+  points: 1001
   min: 0
   max: 100
   pas: 1
