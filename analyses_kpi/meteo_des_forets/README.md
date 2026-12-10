@@ -39,4 +39,6 @@ Le niveau est déjà discret : utiliser `stats.resume(..., discret=True)` (une c
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
+- **Graphique retenu pour la présentation (2024-2025)** : [part des jours et part des feux à chaque niveau J1](analyses/2026-12-10_dris_bilan-j1-2024-2025-3/part-jours-part-feux.png).
+
 - **Statut du sous-KPI** : Retenu : J1 ≥ 2 pour la décision, J2 ≥ 2 pour la pré-alerte. Niveau 3 à creuser (trop peu de jours, 2 saisons).
