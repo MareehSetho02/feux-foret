@@ -1,0 +1,200 @@
+# Configuration du tableau de bord (feat/streamlit).
+#
+# SEUL fichier à modifier après la décision du groupe : statuts, rôles, règle, seuils.
+# Changer « statut » d'un indicateur suffit à le déplacer de groupe dans la page Indicateurs.
+# Après une modification des paramètres de la règle ou du score, relancer :
+#   python -m scripts.app.preparer
+#
+# Textes et chiffres recopiés du rapport de décision (analyses_kpi/rapport_decision.md,
+# tableau de synthèse et « Recommandations d'ensemble »), généré le 10/12/2026.
+# Numéros de figure : analyses_kpi/visualisation.pdf ; scripts.app.preparer vérifie qu'ils
+# correspondent toujours au même graphique (dossier, fichier) et s'arrête sinon.
+
+source: "Rapport de décision du 10/12/2026, proposition non validée"
+mention_provisoire: "Provisoire, à valider en groupe"
+
+# Règle de déclenchement provisoire (D-APP-02). Remplacée par l'indice et le seuil validés.
+regle:
+  libelle: "MDF J1 ≥ 2 ET classe structurelle ≥ 4"
+  mdf_j1_min: 2          # niveau Météo des forêts J1 (départemental) à partir duquel la règle s'applique
+  classe_min: 4          # classe du score structurel provisoire (1 à 5) à partir de laquelle une zone est au-dessus du seuil
+  carreau: max           # classe d'un carreau DFCI : « max » = commune la plus risquée qu'il recoupe ; « surface » = commune qui en couvre la plus grande part
+
+# Score structurel provisoire (D-APP-03) : moyenne des rangs (0-1) des composantes, classes par quintiles.
+score:
+  classes: 5
+  composantes:
+    taux_boisement: "Taux de boisement (forêt sur pied au 1er juin de la saison)"
+    part_coniferes: "Part de conifères dans la forêt sur pied"
+    longueur_routes_foret: "Routes revêtues à moins de 50 m de la forêt"
+
+# Pré-alerte météo provisoire : quintile haut de l'IFM (rapport, section FWI, recommandation 3).
+ifm_seuil: 9.68
+
+groupes:
+  retenu: "Retenus (proposition)"
+  en_attente: "En attente, hors indice"
+  ecarte: "Écartés"
+
+indicateurs:
+  - id: decision_mdf_j1
+    nom: "Météo des forêts J1"
+    role: "Décision : règle officielle de référence (MDF J1 ≥ 2)"
+    statut: retenu
+    analyses:
+      - analyse: "2026-12-09_eslikdj0_niveau-j1-feux-2"
+        chiffres: "rho 0,025 ; p 0,001 ; rapport 5,68 ; monotonie 1"
+        recommandation: "Retenu ; facteur de décision et référence, seuil J1 ≥ 2, niveau 3 non distingué ; confiance moyenne."
+    figures:
+      - {numero: "1.1", kpi: meteo_des_forets, dossier: 2026-12-09_eslikdj0_niveau-j1-feux-2, fichier: taux-par-classe.png}
+      - {numero: "1.2", kpi: meteo_des_forets, dossier: 2026-12-09_eslikdj0_niveau-j1-feux-2, fichier: taux-par-niveau-departement.png}
+      - {numero: "1.3", kpi: meteo_des_forets, dossier: 2026-12-09_eslikdj0_niveau-j1-feux-2, fichier: comparaison-ifm-memes-jours.png}
+
+  - id: prealerte_mdf_j2
+    nom: "Météo des forêts J2"
+    role: "Pré-alerte (MDF J2 ≥ 2)"
+    statut: retenu
+    analyses:
+      - analyse: "2026-12-09_eslikdj0_niveau-j2-feux"
+        chiffres: "rho 0,025 ; p 0,001 ; rapport 2,51 ; monotonie 0,5"
+        recommandation: "À creuser ; pré-alerte J2 ≥ 2, niveau 3 non utilisé ; confiance faible à moyenne."
+    figures:
+      - {numero: "1.4", kpi: meteo_des_forets, dossier: 2026-12-09_eslikdj0_niveau-j2-feux, fichier: taux-par-classe.png}
+      - {numero: "1.5", kpi: meteo_des_forets, dossier: 2026-12-09_eslikdj0_niveau-j2-feux, fichier: taux-par-niveau-departement.png}
+      - {numero: "1.6", kpi: meteo_des_forets, dossier: 2026-12-09_eslikdj0_niveau-j2-feux, fichier: comparaison-ifm-memes-jours.png}
+
+  - id: meteo_ifm
+    nom: "Indice forêt météo (IFM, approché depuis SIM2)"
+    role: "Météo continue : pré-alerte au quintile haut (IFM ≥ 9,68)"
+    statut: retenu
+    analyses:
+      - analyse: "2026-12-09_eslikdj0_ifm-feux"
+        chiffres: "rho 0,018 ; p 0,001 ; rapport 4,91 ; monotonie 1"
+        recommandation: "Retenu ; facteur météo principal, seuil de pré-alerte à partir du quintile haut (IFM ≥ 9,68) ; confiance forte."
+    figures:
+      - {numero: "2.1", kpi: fwi, dossier: 2026-12-09_eslikdj0_ifm-feux, fichier: taux-par-classe.png}
+      - {numero: "2.2", kpi: fwi, dossier: 2026-12-09_eslikdj0_ifm-feux, fichier: taux-par-classe-departement.png}
+      - {numero: "2.3", kpi: fwi, dossier: 2026-12-09_eslikdj0_ifm-feux, fichier: stabilite-par-saison.png}
+
+  - id: combustible
+    nom: "Combustible (taux de boisement + part de conifères)"
+    role: "Combustible : un sous-indice fusionné, forêt sur pied datée par saison"
+    statut: retenu
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_taux-boisement"
+        chiffres: "rho 0,299 ; p 0,001 ; rapport 18,64 ; monotonie 1"
+        recommandation: "Retenu ; facteur structurel (pondération communale), à fusionner avec les conifères ; confiance forte."
+      - analyse: "2026-12-10_eslikdj0_part-coniferes"
+        chiffres: "rho 0,312 ; p 0,001 ; rapport 22,97 ; monotonie 1"
+        recommandation: "Retenu, fusionné avec le taux de boisement ; test à boisement comparable à faire ; confiance moyenne."
+    figures:
+      - {numero: "3.1", kpi: combustibles, dossier: 2026-12-10_eslikdj0_part-coniferes, fichier: taux-par-classe.png}
+      - {numero: "3.2", kpi: combustibles, dossier: 2026-12-10_eslikdj0_part-coniferes, fichier: taux-par-classe-departement.png}
+      - {numero: "3.3", kpi: combustibles, dossier: 2026-12-10_eslikdj0_part-coniferes, fichier: nuage-communes.png}
+      - {numero: "3.4", kpi: combustibles, dossier: 2026-12-10_eslikdj0_taux-boisement, fichier: taux-par-classe.png}
+      - {numero: "3.5", kpi: combustibles, dossier: 2026-12-10_eslikdj0_taux-boisement, fichier: taux-par-classe-departement.png}
+      - {numero: "3.6", kpi: combustibles, dossier: 2026-12-10_eslikdj0_taux-boisement, fichier: nuage-communes.png}
+
+  - id: voies_foret
+    nom: "Voies au contact de la forêt"
+    role: "Voies : routes revêtues à moins de 50 m de la forêt ; chemins en variante, sans cumul"
+    statut: retenu
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_longueur-routes-foret"
+        chiffres: "rho 0,662 ; p 0,001 ; rapport 61,41 ; monotonie 1"
+        recommandation: "Retenu ; facteur structurel, un seul entre routes et chemins ; tester la densité ; confiance moyenne."
+      - analyse: "2026-12-10_eslikdj0_longueur-chemins-foret"
+        chiffres: "rho 0,667 ; p 0,001 ; rapport 57,31 ; monotonie 1"
+        recommandation: "Variante des routes revêtues, non cumulée ; confiance moyenne."
+    figures:
+      - {numero: "4.3", kpi: routes, dossier: 2026-12-10_eslikdj0_longueur-routes-foret, fichier: taux-par-classe.png}
+      - {numero: "4.4", kpi: routes, dossier: 2026-12-10_eslikdj0_longueur-routes-foret, fichier: nuage-communes.png}
+      - {numero: "4.1", kpi: routes, dossier: 2026-12-10_eslikdj0_longueur-chemins-foret, fichier: taux-par-classe.png, variante: true}
+      - {numero: "4.2", kpi: routes, dossier: 2026-12-10_eslikdj0_longueur-chemins-foret, fichier: nuage-communes.png, variante: true}
+
+  - id: trafic_national
+    nom: "Trafic national en zone forestière"
+    role: "Hors indice"
+    statut: en_attente
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_trafic-reseau"
+        chiffres: "rho 0,165 ; p 0,001 ; rapport 3,46 ; monotonie 0,75"
+        recommandation: "À creuser (≠ verdict proposé) : trafic nul pour la plupart des communes à feux ; confiance moyenne."
+    figures:
+      - {numero: "4.5", kpi: routes, dossier: 2026-12-10_eslikdj0_trafic-reseau, fichier: taux-par-classe.png}
+      - {numero: "4.6", kpi: routes, dossier: 2026-12-10_eslikdj0_trafic-reseau, fichier: nuage-communes.png}
+
+  - id: population_brute
+    nom: "Population brute"
+    role: "Hors indice"
+    statut: en_attente
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_population"
+        chiffres: "rho 0,4 ; p 0,001 ; rapport 9,38 ; monotonie 1"
+        recommandation: "À creuser (≠ verdict proposé) : effet de taille de commune, la densité ne suit pas ; confiance moyenne."
+    figures:
+      - {numero: "5.4", kpi: population, dossier: 2026-12-10_eslikdj0_population, fichier: taux-par-classe.png}
+      - {numero: "5.5", kpi: population, dossier: 2026-12-10_eslikdj0_population, fichier: taux-par-classe-strate-boisement.png}
+      - {numero: "5.6", kpi: population, dossier: 2026-12-10_eslikdj0_population, fichier: nuage-communes.png}
+
+  - id: tourisme
+    nom: "Taux de fonction touristique (lits par habitant)"
+    role: "Hors indice"
+    statut: en_attente
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_taux-fonction-touristique"
+        chiffres: "rho 0,083 ; p 0,009 ; rapport 2,01 ; monotonie 0,5"
+        recommandation: "À creuser ; lien porté par les Landes et les communes très boisées ; confiance faible."
+    figures:
+      - {numero: "5.7", kpi: population, dossier: 2026-12-10_eslikdj0_taux-fonction-touristique, fichier: taux-par-classe.png}
+      - {numero: "5.8", kpi: population, dossier: 2026-12-10_eslikdj0_taux-fonction-touristique, fichier: taux-par-classe-strate-boisement.png}
+      - {numero: "5.9", kpi: population, dossier: 2026-12-10_eslikdj0_taux-fonction-touristique, fichier: nuage-communes.png}
+
+  - id: zonage_old
+    nom: "Zonage des obligations légales de débroussaillement (OLD)"
+    role: "Hors indice"
+    statut: en_attente
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_part-old"
+        chiffres: "rho 0,405 ; p 0,001 ; rapport 13,32 ; monotonie 1"
+        recommandation: "À creuser ; aucun apport à boisement comparable ; confiance forte."
+      - analyse: "2026-12-10_eslikdj0_part-old-involontaires"
+        chiffres: "rho 0,118 ; p 0,001 ; rapport 5,86 ; monotonie 1"
+        recommandation: "À creuser (≠ verdict proposé) : 134 feux, sens inverse en strate boisée ; confiance faible."
+      - analyse: "2026-12-10_eslikdj0_surface-old"
+        chiffres: "rho 0,606 ; p 0,001 ; rapport 25,14 ; monotonie 0,75"
+        recommandation: "À creuser (≠ verdict proposé) : la part OLD n'apporte rien, la surface boisée fait mieux ; confiance moyenne."
+    figures:
+      - {numero: "6.1", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_part-old, fichier: taux-par-classe.png}
+      - {numero: "6.2", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_part-old, fichier: comparaison-boisement.png}
+      - {numero: "6.3", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_part-old, fichier: taux-par-classe-strate-boisement.png}
+      - {numero: "6.4", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_part-old-involontaires, fichier: taux-par-classe.png}
+      - {numero: "6.5", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_part-old-involontaires, fichier: comparaison-boisement.png}
+      - {numero: "6.6", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_part-old-involontaires, fichier: taux-par-classe-strate-boisement.png}
+      - {numero: "6.7", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_surface-old, fichier: taux-par-classe.png}
+      - {numero: "6.8", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_surface-old, fichier: comparaison-boisement.png}
+      - {numero: "6.9", kpi: interface_foret_habitation, dossier: 2026-12-10_eslikdj0_surface-old, fichier: taux-par-classe-strate-boisement.png}
+
+  - id: densite_population
+    nom: "Densité de population"
+    role: "Écarté"
+    statut: ecarte
+    analyses:
+      - analyse: "2026-12-10_eslikdj0_densite-population"
+        chiffres: "rho -0,037 ; p 0,207 ; rapport 0,73 ; monotonie 0,5"
+        recommandation: "Rejeté ; effet positif seulement en commune peu boisée ; confiance moyenne."
+    figures:
+      - {numero: "5.1", kpi: population, dossier: 2026-12-10_eslikdj0_densite-population, fichier: taux-par-classe.png}
+      - {numero: "5.2", kpi: population, dossier: 2026-12-10_eslikdj0_densite-population, fichier: taux-par-classe-strate-boisement.png}
+      - {numero: "5.3", kpi: population, dossier: 2026-12-10_eslikdj0_densite-population, fichier: nuage-communes.png}
+
+# Limites connues (rapport de décision, « Points transversaux » ; journal D-CONSO).
+limites:
+  - "La Météo des forêts est départementale et n'existe que depuis la campagne 2024 ; ce qui distingue les zones d'un même département est le score structurel."
+  - "L'IFM est approché depuis SIM2 (Météo-France), il n'est pas l'IFM officiel."
+  - "56 % des causes de feux sont inconnues (BDIFF)."
+  - "La saison BDIFF 2026 n'est pas publiée : l'historique des feux s'arrête en 2025."
+  - "La BDIFF localise les feux à la commune : aucun point de départ n'est affiché."
+  - "Couches statiques (BD TOPO 2026, TMJA 2019, communes 2026) appliquées à toutes les saisons ; avant l'édition BD Forêt, la forêt est celle d'une édition postérieure."
+  - "Le tampon de 50 m autour de la forêt est une hypothèse, à valider avec le SDIS 33."
+  - "Score structurel et règle provisoires : ils seront remplacés par l'indice et le seuil validés en groupe."

@@ -4,14 +4,13 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : étape 1, outillage (maintien d'éveil, plan de la branche propre à chaque branche).
-- **Dernier commit** : « chore(outils): maintien d'éveil et plan de la branche propre à chaque branche » (premier commit de la branche, créée depuis 81579df de `feat/protocole-validation-kpi`).
+- **Étape en cours** : étape 2, configuration des indicateurs et préparation des données faites.
+- **Dernier commit** : « feat(app): configuration des indicateurs et préparation des données » (commit précédent : 39843fd).
 - **Étapes restantes** :
-  1. configuration des indicateurs (`app/config.yaml`) et préparation des données (`scripts/app/preparer.py`, `data/app/`) ;
-  2. application (`app/`) : accueil, départements, indicateurs, évaluation, données ;
-  3. captures d'écran de chaque page (`docs/resultats/streamlit/`) ;
-  4. push de `feat/streamlit`, **sur accord de l'utilisateur seulement** ;
-  5. après la décision du groupe : statuts, indice et seuil validés dans `app/config.yaml`, puis grain département × jour de l'évaluation.
+  1. application (`app/`) : accueil, départements, indicateurs, évaluation, données ;
+  2. captures d'écran de chaque page (`docs/resultats/streamlit/`) ;
+  3. push de `feat/streamlit`, **sur accord de l'utilisateur seulement** ;
+  4. après la décision du groupe : statuts, indice et seuil validés dans `app/config.yaml`, puis grain département × jour de l'évaluation.
 - **Points bloqués** :
   - indicateurs, score et règle **provisoires** : ils attendent la décision du groupe sur le rapport de décision du 10/12/2026 ;
   - évaluation au grain département × jour : emplacement prévu, pas encore calculée ;
