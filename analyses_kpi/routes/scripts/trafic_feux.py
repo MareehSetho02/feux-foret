@@ -109,4 +109,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    from scripts.config import console_utf8
+
+    console_utf8()
     main()

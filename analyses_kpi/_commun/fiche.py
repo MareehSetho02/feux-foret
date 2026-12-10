@@ -49,7 +49,13 @@ def _git(*args: str) -> str:
 
 
 def parser(description: str) -> argparse.ArgumentParser:
-    """Arguments communs à tous les scripts de KPI."""
+    """Arguments communs à tous les scripts de KPI.
+
+    Met aussi les sorties en UTF-8 (scripts.config.console_utf8, D-CONSO-127) : chaque script
+    de KPI appelle parser() au démarrage, une sortie redirigée ne plante donc plus sous Windows."""
+    from scripts.config import console_utf8
+
+    console_utf8()
     p = argparse.ArgumentParser(description=description)
     p.add_argument("--membre", default=None,
                    help="Auteur de l'analyse (par défaut : git config user.name)")
