@@ -4,14 +4,14 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; seuil de déclenchement fixé par `analyses_seuil` (PR #17, D-SEUIL-12 : 0,302) branché dans le tableau de bord, option par défaut du sélecteur de seuil, et section « Seuil de déclenchement fixé » dans Évaluation (D-APP-20) ; 12 captures refaites au seuil fixé (Gironde, 12/08/2025 : 1 621 / 2 805 carreaux en alerte) ; sélecteur de seuil tolérant aux données ou à l'état de session d'une version antérieure (D-APP-21).
-- **Dernier commit** : « fix(app): sélecteur de seuil sans erreur après une mise à jour » (commit précédent : 2042ad3, seuil de déclenchement fixé par défaut).
+- **Étape en cours** : aucune ; indice v1 et seuil fixé (0,302) validés en groupe le 10/12/2026 : mentions « à relire en groupe » et « à valider en groupe » remplacées par « validé en groupe » (D-APP-23), 12 captures refaites.
+- **Dernier commit** : « feat(app): indice et seuil validés en groupe, mentions mises à jour » (commit précédent : 248cbf5, sélecteur de seuil sans erreur après une mise à jour).
 - **Étapes restantes** :
-  1. aucune pour le push : `origin/dev` fusionné dans `origin/feat/streamlit` (option A, sans rebase ni `--force`, D-APP-22), puis les trois commits de l'indice et du seuil appliqués ; push normal ;
-  2. relecture en groupe de l'indice v1 (verdict proposé « retenu ») et du seuil fixé (0,302, « à valider en groupe ») ; si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
+  1. aucune pour le push : historique de `origin/feat/streamlit` conservé (option A, D-APP-22), push normal ;
+  2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
 - **Points bloqués** :
-  - indice v1 et seuil fixé : à relire et valider en groupe ;
+  - indice v1 et seuil fixé validés en groupe (D-APP-23) ; le seuil reste à présenter au SDIS ;
   - au seuil fixé 0,302, 23 communes de Gironde et 23 des Landes sont en alerte chaque jour de 2025 (18 et 14 au seuil 10 %) : la décision départementale est OUI les 122 jours de 2025 dans ces deux départements, 110 jours sur 122 en Lot-et-Garonne (D-APP-16, D-APP-20) ;
   - l'indice s'arrête au 30/09/2025 : sans IFM futur, la décision de demain est « Indéterminée » ;
   - BDIFF 2026 non publiée : l'historique des feux s'arrête en 2025 (D-CONSO-121).
