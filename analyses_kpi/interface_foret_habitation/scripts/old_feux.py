@@ -52,6 +52,8 @@ def main(argv=None):
     sujet = args.mesure.replace("_", "-") + ("" if args.cible == "nb_feux" else "-involontaires")
     if args.annees:
         sujet += f"-{args.annees[0]}-{args.annees[1]}"
+    if args.annees:  # pas de ligne de traçabilité en bas des images ; la fiche garde ces informations
+        graphiques.pied_de_page = lambda fig, texte: fig.tight_layout()
     a = fiche.Analyse(KPI, args, sujet_defaut=sujet)
     libelle, libelle_ref = MESURES[args.mesure]
     cible = args.cible
@@ -187,7 +189,9 @@ def graphiques_periode(a, f, args):
         ax.set_xticklabels([etiquettes[i] for i, m in enumerate(mois) if m.month in (1, 4, 7, 10)])
         return t
 
-    fig, ax = graphiques.figure(f"Départs de feu par mois selon l'interface forêt-habitat, {a0}-{a1}",
+    seul = f.num_dep.unique()
+    zone = f" en {NOMS_DEPS.get(seul[0], seul[0])}" if len(seul) == 1 else ""
+    fig, ax = graphiques.figure(f"Départs de feu par mois selon l'interface forêt-habitat{zone}, {a0}-{a1}",
                                 None, "Départs de feu dans le mois")
     t = courbes(ax, feux)
     ax.set_xlabel(f"Saison {a0} - {a1}")
@@ -215,6 +219,34 @@ def graphiques_periode(a, f, args):
                     f"Les mêmes courbes dans chaque département, {a0}-{a1}")
 
     carte(a, f, feux, args, libelle)
+    top_communes(a, f, feux, args)
+
+
+def top_communes(a, f, feux, args, n=10):
+    """Les communes avec le plus de départs de feu, colorées selon leur niveau d'interface."""
+    a0, a1 = args.annees
+    deps = f["num_dep"].unique()
+    zone = f" en {NOMS_DEPS.get(deps[0], deps[0])}" if len(deps) == 1 else ""
+    nb = feux.groupby("code_insee").size().rename("feux")
+    t = (f[["code_insee", "nom", "niveau", "kpi"]].merge(nb, on="code_insee")
+           .sort_values(["feux", "nom"], ascending=[False, True]))
+    seuil = t["feux"].iloc[min(n, len(t)) - 1]
+    top = t[t["feux"] >= seuil].iloc[::-1]  # les ex aequo de la dernière place sont gardés
+    fig, ax = plt.subplots(figsize=(10, max(5.5, 0.45 * len(top) + 1.5)))
+    barres = ax.barh(top["nom"], top["feux"], color=[TEINTES[v] for v in top["niveau"]])
+    ax.bar_label(barres, labels=[f"{v} feux" for v in top["feux"]], padding=4, fontsize=10,
+                 fontweight="bold")
+    ax.set_xlim(0, top["feux"].max() * 1.15)
+    ax.set_xlabel(f"Départs de feu, saison {a0} - {a1}")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x", alpha=0.3)
+    ax.legend(handles=[Patch(color=TEINTES[k], label=NIVEAUX[k].capitalize()) for k in sorted(NIVEAUX, reverse=True)],
+              frameon=False, loc="lower right", fontsize=9)
+    fig.suptitle(f"Les communes les plus touchées{zone}, {a0}-{a1}", x=0.01, ha="left", fontsize=13,
+                 fontweight="bold")
+    a.graphique(fig, "top_communes", f"Communes avec le plus de départs de feu, {a0}-{a1}")
+    a.tableau(top.iloc[::-1][["nom", "feux", "niveau", "kpi"]]
+                 .rename(columns={"kpi": "part_a_debroussailler"}), "top_communes")
 
 
 def _traces(geojsons):
@@ -284,12 +316,13 @@ def carte(a, f, feux, args, libelle):
     ax.autoscale_view()
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title(f"Forêts, interface forêt-habitat et départs de feu, {a0}-{a1}",
+    zone = f" en {NOMS_DEPS.get(deps[0], deps[0])}" if len(deps) == 1 else ""
+    ax.set_title(f"Forêts, interface et départs de feu{zone}, {a0}-{a1}",
                  loc="left", fontsize=12, fontweight="bold")
     for dep, d in communes.groupby("num_dep"):
         nom = f"{NOMS_DEPS.get(dep, dep)}\n{int((feux['num_dep'] == dep).sum())} feux"
         position = {"33": (0.07, 0.86), "40": (0.03, 0.30), "47": (0.78, 0.60)}.get(dep)
-        if position:
+        if position and len(deps) > 1:
             ax.text(*position, nom, transform=ax.transAxes, fontsize=10, fontweight="bold",
                     color="#374151")
     cles = [Patch(facecolor=couleurs["foret"], label="Forêts et landes"),
@@ -298,7 +331,7 @@ def carte(a, f, feux, args, libelle):
     cles += [Line2D([], [], marker="o", linestyle="", color=couleurs["feu"], markeredgecolor="white",
                     markersize=(k * 16) ** 0.5, label=f"{k} feu" + ("x" if k > 1 else "") + " dans la commune")
              for k in (1, 5, 10)]
-    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.66, 0.24), frameon=False,
+    ax.legend(handles=cles, loc="upper left", bbox_to_anchor=(0.66, 0.24) if len(deps) > 1 else (0.68, 0.96), frameon=False,
               fontsize=8.5, labelspacing=1.1)
     a.graphique(fig, "carte_interface_feux",
                 f"Carte : forêts, interface et départs de feu, {a0}-{a1}")
