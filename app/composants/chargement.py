@@ -40,8 +40,9 @@ def verifier_preparation() -> None:
     date = max((DONNEES / f).stat().st_mtime for f in SURVEILLES if (DONNEES / f).exists())
     etat = _etat_donnees()
     if etat["date"] != date:
-        if etat["date"] is not None:
-            st.cache_data.clear()
+        # aussi à la première lecture : un serveur lancé avant cette vérification (ou dont le code a
+        # été rechargé à chaud) peut garder en cache des données d'une préparation antérieure
+        st.cache_data.clear()
         etat["date"] = date
 
 

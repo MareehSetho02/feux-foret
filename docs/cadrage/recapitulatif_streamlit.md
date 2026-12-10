@@ -4,8 +4,8 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; indice v1 et seuil fixé validés en groupe (D-APP-23) ; le cache des données se vide quand `scripts.app.preparer` est relancé, sans redémarrer le serveur (D-APP-24).
-- **Dernier commit** : « fix(app): données relues après une nouvelle préparation, sans redémarrage » (commit précédent : d056787, indice et seuil validés en groupe).
+- **Étape en cours** : aucune ; indice v1 et seuil fixé validés en groupe (D-APP-23) ; le cache des données se vide quand `scripts.app.preparer` est relancé, et à la première vérification d'un serveur déjà lancé, sans redémarrage (D-APP-24, D-APP-25).
+- **Dernier commit** : « fix(app): cache vidé aussi à la première vérification d'un serveur déjà lancé » (commit précédent : 8d72222, données relues après une nouvelle préparation).
 - **Étapes restantes** :
   1. aucune pour le push : historique de `origin/feat/streamlit` conservé (option A, D-APP-22), push normal ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
