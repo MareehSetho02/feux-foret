@@ -19,7 +19,7 @@ COULEURS_COUCHES = {"effis": ([0, 0, 0, 0], [40, 40, 40, 230]), "old": ([37, 99,
 def _entites(dep: str, maille: str, e: Etat, j1: int | None) -> tuple[dict, list[float]]:
     entites, centre = ch.contours(dep, maille)
     z = e.zones.set_index("id")
-    mdf = "MDF J1 du département : " + ("non publiée" if j1 is None else str(j1))
+    mdf = "Référence Météo-France, MDF J1 du département : " + ("non publiée" if j1 is None else str(j1))
     out = []
     for f in entites:
         i = f["properties"]["id"]

@@ -79,13 +79,17 @@ def capturer(url: str, jour: str) -> None:
 
         page.goto(f"{url}/Indicateurs")
         _attendre(page)
-        page.get_by_text("Afficher les figures").first.click()
+        page.get_by_text("Afficher les graphiques").first.click()
         _attendre(page)
-        _capture(page, "07_indicateurs_retenus")
-        _cliquer(page, "En attente, hors indice (4)")
-        _capture(page, "08_indicateurs_en_attente")
+        _capture(page, "07_indicateurs_propension_locale")
+        _cliquer(page, "Sous-KPI d'entrée · danger météo (1)")
+        page.get_by_text("Afficher les graphiques").first.click()
+        _attendre(page)
+        _capture(page, "08_indicateurs_danger_meteo")
+        _cliquer(page, "Référence de validation (hors calcul) (3)")
+        _capture(page, "09_indicateurs_reference_validation")
 
-        for nom, chemin in (("09_evaluation", "Evaluation"), ("10_donnees", "Donnees")):
+        for nom, chemin in (("10_evaluation", "Evaluation"), ("11_donnees", "Donnees")):
             page.goto(f"{url}/{chemin}")
             _attendre(page)
             _capture(page, nom)

@@ -4,13 +4,15 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; branche replacée sur `dev` (D-APP-10), application et captures faites, critères d'acceptation vérifiés (§ 5).
-- **Dernier commit** : « docs(app): plan de la branche après le rebase sur dev » (commit précédent : 9737ed6).
+- **Étape en cours** : aucune ; `dev` fusionné après la PR #14 (sans rebase, la PR est ouverte), bandeau, Indicateurs et Évaluation alignés sur l'arbre des KPI du 10/12/2026 (D-APP-11 à D-APP-14), captures refaites.
+- **Dernier commit** : « feat(app): tableau de bord aligné sur l'arbre des KPI et les analyses de dev » (commit précédent : 586e5f4, fusion de `origin/dev`).
 - **Étapes restantes** :
-  1. push de `feat/streamlit` (`--force-with-lease`, la branche a été replacée sur `dev`), puis PR `feat/streamlit` → `dev` ouverte par l'utilisateur ;
-  2. après la décision du groupe : statuts, indice et seuil validés dans `app/config.yaml`, captures refaites (`python -m scripts.app.captures`), puis grain département × jour de l'évaluation.
+  1. push normal de `feat/streamlit` (mise à jour de la PR vers `dev`), **sur accord de l'utilisateur** ;
+  2. après la décision du groupe : indice et seuil validés à la place du score et de la règle provisoires (`app/config.yaml`, `scripts/app/preparer.py`), captures refaites (`python -m scripts.app.captures`) ;
+  3. évaluation : IFM seul, indice validé et grain département × jour, à calculer.
 - **Points bloqués** :
-  - indicateurs, score et règle **provisoires** : ils attendent la décision du groupe sur le rapport de décision du 10/12/2026 ;
+  - score et règle **provisoires** : ils attendent l'indice validé ; la règle utilise encore la MDF, devenue référence de validation dans l'arbre (D-APP-13) ;
+  - population et interface forêt-habitation : retenues dans l'arbre, statut « non testé », analyse « à creuser » : à confirmer en groupe ; interface sans table gold ;
   - évaluation au grain département × jour : emplacement prévu, pas encore calculée ;
   - BDIFF 2026 non publiée : l'historique des feux s'arrête en 2025 (D-CONSO-121).
 
@@ -21,7 +23,7 @@ Tableau de bord du risque de feux de forêt pour deux publics :
 - **décideur du SDIS 33** : bandeau « Déclencher le dispositif renforcé : OUI / NON » et carte d'un département, en lecture simple ;
 - **équipe et jury** : pages analytiques (indicateurs, évaluation, données).
 
-Tout ce qui est affiché comme indicateur, score ou règle suit le **rapport de décision du 10/12/2026, proposition non validée** (`analyses_kpi/rapport_decision.md`), et porte la mention « Provisoire, à valider en groupe ». Après la décision du groupe, seul `app/config.yaml` change.
+Les pages Indicateurs et Évaluation suivent l'**arbre des KPI du 10/12/2026** (`docs/cadrage/arbre_kpi.md`) et les analyses présentes dans `dev` : chaque texte est recopié mot pour mot de son fichier source, cité dans `app/config.yaml` (D-APP-11, D-APP-12). Le score structurel et la règle de déclenchement restent **provisoires** (D-APP-02, D-APP-03) et portent la mention « Provisoire, à valider en groupe ».
 
 ## 2. Lancer
 
@@ -31,20 +33,20 @@ python -m scripts.app.preparer        # data/app/ depuis feux.duckdb (lecture se
 streamlit run app/Accueil.py
 ```
 
-`python -m scripts.app.preparer --sans-figures` saute la copie des graphiques des branches `kpi/*` ; `--sans-couches` saute les couches EFFIS, OLD et forêt. Les données préparées (`data/app/`, ≈ 25 Mo) ne sont pas versionnées.
+`python -m scripts.app.preparer --sans-couches` saute les couches EFFIS, OLD et forêt. La préparation vérifie aussi `app/config.yaml` contre le dépôt (textes cités, graphiques présents) et s'arrête sinon (D-APP-12). Les données préparées (`data/app/`, ≈ 25 Mo) ne sont pas versionnées.
 
 ## 3. Structure
 
 | Fichier | Rôle |
 | --- | --- |
-| `app/config.yaml` | Seul fichier à modifier après la décision : source, mention provisoire, règle, score, seuil IFM, groupes, indicateurs (rôle, statut, chiffres clés, recommandation, figures), limites |
+| `app/config.yaml` | Source, mentions, règle et score provisoires, écart score / arbre, groupes de l'arbre, éléments (définition, formule, grain, données, statut, INDEX.md, graphiques, chacun avec son fichier source), éléments retirés, protocole d'évaluation, limites |
 | `app/Accueil.py` | La Gironde en grand, carreaux DFCI par défaut |
 | `app/pages/2_Departements.py` | Choix du département (33, 40, 47) et de la maille |
-| `app/pages/3_Indicateurs.py` | Indicateurs groupés par statut, avec rôle, chiffres clés, recommandation et numéros de figure ; figures à la demande |
-| `app/pages/4_Evaluation.py` | Référence MDF J1 ≥ 2 au grain commune × jour (`docs/resultats/indicateurs.md` § 4) ; grain département × jour prévu |
+| `app/pages/3_Indicateurs.py` | Éléments de l'arbre groupés par branche (propension locale, danger météo, référence de validation) : définition, formule, grain, données, statut, analyses de dev ; graphiques à la demande |
+| `app/pages/4_Evaluation.py` | Protocole de validation de l'arbre ; référence MDF J1 ≥ 2 au grain commune × jour (`docs/resultats/indicateurs.md` § 4) ; IFM seul, indice validé et grain département × jour à calculer |
 | `app/pages/5_Donnees.py` | Sources, fraîcheur (registre et `meta_chargement`), limites connues |
 | `app/composants/` | `chargement` (données en cache), `filtres`, `bandeau`, `carte`, `vue_carte` (filtres + bandeau + carte + détail) |
-| `scripts/app/preparer.py` | Prépare `data/app/` : contours WGS84 simplifiés, score provisoire, MDF, IFM, feux, couches, sources, évaluation, figures |
+| `scripts/app/preparer.py` | Prépare `data/app/` : contours WGS84 simplifiés, score provisoire, MDF, IFM, feux, couches, sources, évaluation ; vérifie `config.yaml` et recopie les INDEX.md (`analyses.json`) |
 | `scripts/app/captures.py` | Captures d'écran de chaque page (Playwright) |
 | `scripts/outils/eveil.py` | Empêche la mise en veille pendant une tâche longue |
 
@@ -62,12 +64,12 @@ Serveur lancé en local, pages pilotées par l'API agent de Streamlit et par Pla
 | Critère | Résultat |
 | --- | --- |
 | 1. Démarrage, 3 départements aux 2 mailles | Les 5 pages se chargent sans exception. Le 12/08/2025 : Gironde 2 077 / 2 805 carreaux et 189 / 534 communes au-dessus du seuil ; Landes 2 319 / 2 518 et 206 / 327 ; Lot-et-Garonne 702 / 1 490 et 77 / 319 |
-| 2. Bandeau, deux modes, règle provisoire | Le 12/08/2025 en Gironde : OUI, MDF J1 2, J2 2, IFM médiane 10,7 (62,7 % des communes ≥ 9,68). Le 10/07/2024 : NON, J1 1, IFM 0,6. Demain (11/12/2026) : « Indéterminé », avertissements MDF et IFM. Rétrospectif, Landes, 01/06–30/09/2025 : 20 jours déclenchés sur 119, MDF J1 max. 3, 89 feux observés |
+| 2. Bandeau, deux modes, règle provisoire | Le 12/08/2025 en Gironde : OUI, MDF J1 2, J2 2, IFM médiane 10,7 (affiché « Danger météo du jour (IFM) », sans seuil depuis D-APP-14) ; MDF sous « Référence officielle Météo-France ». Le 10/07/2024 : NON, J1 1, IFM 0,6. Demain (11/12/2026) : « Indéterminé », avertissements MDF et IFM. Rétrospectif, Landes, 01/06–30/09/2025 : 20 jours déclenchés sur 119, MDF J1 max. 3, 89 feux observés |
 | 3. Changement de département ou de maille | 0,3 à 0,5 s côté serveur ; 1,5 s avec les trois couches activées. Le dessin de la carte dans le navigateur s'y ajoute (WebGL) |
-| 4. Statut changé dans `config.yaml` | `densite_population` passé de `ecarte` à `en_attente` : le groupe « En attente » passe de 4 à 5 indicateurs, « Écartés » de 1 à 0, au rechargement suivant, sans redémarrage. Fichier rétabli ensuite |
-| 5. Captures | 10 captures dans `docs/resultats/streamlit/` (01 à 04 accueil, 05 et 06 départements, 07 et 08 indicateurs, 09 évaluation, 10 données), par `python -m scripts.app.captures` (D-APP-09) |
+| 4. Groupe changé dans `config.yaml` | `population` passé de `propension` à `meteo` : « propension locale » passe de 4 à 3 éléments, « danger météo » de 1 à 2, au rechargement suivant, sans redémarrage. Fichier rétabli ensuite (identique, `cmp`) |
+| 5. Captures | 11 captures dans `docs/resultats/streamlit/` (01 à 04 accueil, 05 et 06 départements, 07 à 09 indicateurs par groupe, 10 évaluation, 11 données), par `python -m scripts.app.captures` (D-APP-09) |
 
-Les chiffres de la page Évaluation sont identiques au tableau de `docs/resultats/indicateurs.md` § 4 (18 lignes). Les 39 numéros de figure de `app/config.yaml` sont vérifiés contre l'index de `visualisation.pdf` par `scripts/app/preparer.py` (arrêt en cas d'écart).
+Les chiffres de la page Évaluation sont identiques au tableau de `docs/resultats/indicateurs.md` § 4 (18 lignes). Les textes et les 28 graphiques de `app/config.yaml` sont vérifiés contre le dépôt par `scripts/app/preparer.py` ; un essai avec une légende modifiée et un graphique absent arrête bien la préparation, avec les deux défauts listés.
 
 ## 6. Points d'attention
 
@@ -75,4 +77,6 @@ Les chiffres de la page Évaluation sont identiques au tableau de `docs/resultat
 - **Routes** : la longueur de routes près de la forêt vient de la BD TOPO 2026 et de la forêt d'édition, la même pour toutes les saisons ; seul le combustible est daté par saison (D-CONSO-123).
 - **Évaluation** : la colonne « classe » du tableau de référence est celle de l'indicateur de causalité (`docs/resultats/indicateurs.md`), pas le score structurel provisoire de l'application.
 - **Fraîcheur** : « Dernier passage » est le dernier passage du pipeline (reconstruction), pas un nouveau téléchargement.
-- **Branches `kpi/*`** : elles n'ont pas encore fusionné la base `feat/protocole-validation-kpi` qui porte la correction d'encodage (D-CONSO-127).
+- **Règle et arbre** : la règle provisoire utilise la MDF J1, alors que l'arbre en fait une référence de validation hors calcul ; le bandeau le dit (D-APP-13).
+- **Score et arbre** : le score provisoire (boisement, conifères, routes revêtues) ne suit pas les définitions de l'arbre (forêt + landes ; routes revêtues + chemins carrossables) ; écart affiché en tête de la page Indicateurs.
+- **Limites connues** (page Données) : liste inchangée depuis D-APP-04.

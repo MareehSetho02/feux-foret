@@ -1,4 +1,6 @@
-"""Indicateurs groupés par statut (app/config.yaml), avec rôle, chiffres clés, recommandation et figures."""
+"""Indicateurs selon l'arbre des KPI (docs/cadrage/arbre_kpi.md) et les analyses de dev, groupés par
+branche de l'arbre (champ « groupe » de app/config.yaml)."""
+import pandas as pd
 import streamlit as st
 
 from composants import chargement as ch
@@ -7,35 +9,52 @@ st.set_page_config(page_title="Indicateurs", page_icon=":material/insights:", la
 ch.verifier_preparation()
 cfg = ch.config()
 st.title("Indicateurs")
-st.caption(f"{cfg['source']}. Chaque statut est provisoire et se change dans `app/config.yaml`.")
+st.caption(f"Source : {cfg['source']}. Textes recopiés mot pour mot ; le groupe de chaque élément se change "
+           "dans `app/config.yaml`.")
+st.info(cfg["ecart_score"], icon=":material/info:")
 
 groupes = cfg["groupes"]
-par_statut = {g: [i for i in cfg["indicateurs"] if i["statut"] == g] for g in groupes}
-inconnus = [i["id"] for i in cfg["indicateurs"] if i["statut"] not in groupes]
+par_groupe = {g: [i for i in cfg["indicateurs"] if i["groupe"] == g] for g in groupes}
+inconnus = [i["id"] for i in cfg["indicateurs"] if i["groupe"] not in groupes]
 if inconnus:
-    st.warning(f"Statut inconnu dans config.yaml pour : {', '.join(inconnus)}.", icon=":material/warning:")
-choix = st.segmented_control("Groupe", list(groupes), default="retenu", key="groupe_indicateurs",
+    st.warning(f"Groupe inconnu dans config.yaml pour : {', '.join(inconnus)}.", icon=":material/warning:")
+choix = st.segmented_control("Groupe", list(groupes), default=list(groupes)[0], key="groupe_indicateurs",
                              persist_state="session", required=True,
-                             format_func=lambda g: f"{groupes[g]} ({len(par_statut[g])})")
-figs = ch.figures()
-for ind in par_statut[choix]:
+                             format_func=lambda g: f"{groupes[g]} ({len(par_groupe[g])})")
+toutes = ch.analyses()
+for ind in par_groupe[choix]:
     with st.container(border=True):
         st.subheader(ind["nom"])
-        st.badge(cfg["mention_provisoire"], icon=":material/pending:", color="orange")
-        st.markdown(f"**Rôle** : {ind['role']}")
-        for a in ind["analyses"]:
-            st.markdown(f"- Analyse `{a['analyse']}` · **chiffres clés** : {a['chiffres']}  \n"
-                        f"  **Recommandation** : {a['recommandation']}")
-        nums = [f["numero"] for f in ind["figures"]]
-        st.caption("Figures de visualisation.pdf : " + ", ".join(
-            f"{f['numero']}" + (" (variante)" if f.get("variante") else "") for f in ind["figures"]))
-        montrer = st.toggle("Afficher les figures", key=f"figs_{ind['id']}")
-        if montrer:
-            cols = st.columns(3)
-            for k, n in enumerate(nums):
-                f = figs.get(n)
-                if f is None:
-                    cols[k % 3].warning(f"Figure {n} absente : relancer scripts.app.preparer.")
+        if ind["groupe"] != "validation":
+            st.badge(cfg["mention_provisoire"], icon=":material/pending:", color="orange")
+        for m in ind.get("mentions", []):
+            st.markdown(f":orange[:material/priority_high:] {m}")
+        lignes = [(lib, ind[c]) for c, lib in (("definition", "Définition"), ("formule", "Formule"),
+                                               ("grain", "Grain"), ("donnees", "Données")) if c in ind]
+        st.markdown("\n".join(f"- **{lib}** : {v}" for lib, v in lignes))
+        if "statut" in ind:
+            st.markdown(f"**Statut du sous-KPI** : {ind['statut']}  \n"
+                        f":gray[Source : `{ind['statut_source']}`]")
+        an = toutes.get(ind["id"])
+        if an is not None:
+            df = pd.DataFrame(an)
+            resume = df["verdict"].value_counts().to_dict()
+            with st.expander(f"Analyses dans dev ({len(df)}) · " + ", ".join(f"{v} : {n}" for v, n in resume.items())):
+                st.caption(f"Source : `{ind['index']}`")
+                st.dataframe(df[["date", "membre", "sujet", "verdict", "commit", "fiche"]], hide_index=True,
+                             column_config={"date": "Date", "membre": "Membre", "sujet": "Sujet",
+                                            "verdict": "Verdict", "commit": "Commit",
+                                            "fiche": st.column_config.TextColumn("Fiche", width="large")})
+        graphiques = ind.get("graphiques", [])
+        if graphiques and st.toggle(f"Afficher les graphiques ({len(graphiques)})", key=f"graph_{ind['id']}"):
+            cols = st.columns(2)
+            for k, g in enumerate(graphiques):
+                chemin = ch.RACINE / g["fichier"]
+                if not chemin.is_file():
+                    cols[k % 2].warning(f"Graphique absent : `{g['fichier']}`.")
                     continue
-                cols[k % 3].image(f["chemin"], caption=f"Figure {n} · {f['legende']} (p. {f['page']})",
-                                  alt=f"Figure {n} : {f['legende']}")
+                cols[k % 2].image(str(chemin), caption=g["legende"], alt=g["legende"])
+            st.caption("Sources : " + " · ".join(sorted({f"`{g['source']}`" for g in graphiques})))
+
+st.divider()
+st.caption(f":material/remove_circle_outline: {cfg['retires']['texte']} Source : `{cfg['arbre']}`.")

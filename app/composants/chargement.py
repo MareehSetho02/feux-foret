@@ -160,7 +160,7 @@ def evaluation_reference() -> pd.DataFrame:
 
 
 @st.cache_data
-def figures() -> dict[str, dict]:
-    """Index des figures recopiées : numéro → {legende, page, branche, commit, chemin}."""
-    lst = json.loads((DONNEES / "figures.json").read_text(encoding="utf-8"))
-    return {f["numero"]: {**f, "chemin": str(DONNEES / "figures" / f"{f['numero']}.png")} for f in lst}
+def analyses() -> dict[str, list[dict]]:
+    """Analyses de chaque élément de l'arbre, recopiées des INDEX.md (id → lignes)."""
+    f = DONNEES / "analyses.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}

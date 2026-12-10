@@ -1,7 +1,7 @@
 """Prépare data/app/ pour le tableau de bord Streamlit (app/), en lecture seule sur l'entrepôt.
 
     python -m scripts.app.preparer            # tout
-    python -m scripts.app.preparer --sans-couches --sans-figures
+    python -m scripts.app.preparer --sans-couches
 
 Écrit (data/app/, non versionné) :
     contours/{dep}_{commune|carreau}.parquet   id, nom, geojson (WGS84, simplifié)
@@ -11,7 +11,7 @@
     couches/{effis,old_{dep},foret_{dep}}.parquet   couches activables (WGS84, simplifiées)
     sources.parquet                            registre + fraîcheur (meta_chargement)
     evaluation_reference.parquet               docs/resultats/indicateurs.md § 4
-    figures/{numero}.png + figures.json        graphiques des analyses (branches kpi/*), numérotés
+    analyses.json                              tableaux INDEX.md des analyses citées dans app/config.yaml
     meta.json                                  périodes couvertes, commit, date de préparation
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import pathlib
 import re
 import subprocess
 import sys
@@ -161,33 +162,62 @@ def evaluation() -> None:
     _ecrire(df, "evaluation_reference.parquet")
 
 
-def figures() -> None:
-    """Graphiques des analyses (branches kpi/* via git), numérotés comme dans visualisation.pdf ;
-    s'arrête si un numéro de config.yaml ne désigne plus le même graphique."""
-    from analyses_kpi._commun import visualisation as V
+def _lire(chemin: str) -> str:
+    f = ROOT / chemin
+    return f.read_text(encoding="utf-8") if f.is_file() else ""
 
-    index = {(f["dossier"], f["fichier"]): f for f in V.generer(None)}
-    srcs = V.sources()
+
+def _index(chemin: str) -> list[dict]:
+    """Tableau d'un INDEX.md d'analyses : date, membre, sujet, verdict, commit, fiche (chemin du dépôt)."""
+    dossier = pathlib.PurePosixPath(chemin).parent
+    lignes = [l for l in _lire(chemin).splitlines() if l.startswith("|")][2:]
+    sortie = []
+    for l in lignes:
+        c = [x.strip() for x in l.strip("|").split("|")]
+        lien = re.search(r"\(([^)]+)\)", c[5])
+        sortie.append({"date": c[0], "membre": c[1], "sujet": c[2], "verdict": c[3], "commit": c[4].strip("`"),
+                       "fiche": str(dossier / lien.group(1)) if lien else ""})
+    return sortie
+
+
+def contenu() -> None:
+    """Vérifie que chaque texte de app/config.yaml figure mot pour mot dans son fichier source et que
+    chaque graphique cité existe dans le dépôt (arrêt sinon, D-APP-12) ; recopie les INDEX.md."""
     cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
-    ecarts, sortie = [], []
-    (SORTIE / "figures").mkdir(parents=True, exist_ok=True)
+    arbre = _lire(cfg["arbre"])
+    defauts, analyses, n_graph = [], {}, 0
+
+    def cite(texte: str, source: str, quoi: str) -> None:
+        if texte not in _lire(source):
+            defauts.append(f"{quoi} : texte absent de {source} : « {texte[:70]}… »")
+
+    if not arbre:
+        defauts.append(f"arbre introuvable : {cfg['arbre']}")
     for ind in cfg["indicateurs"]:
-        for fig in ind["figures"]:
-            f = index.get((fig["dossier"], fig["fichier"]))
-            if f is None or f["numero"] != fig["numero"]:
-                ecarts.append(f"{fig['numero']} {fig['dossier']}/{fig['fichier']} → "
-                              f"{f['numero'] if f else 'absent de visualisation.pdf'}")
-                continue
-            octets = srcs[fig["kpi"]].lire(f"analyses_kpi/{fig['kpi']}/analyses/{fig['dossier']}/{fig['fichier']}",
-                                          binaire=True)
-            (SORTIE / "figures" / f"{f['numero']}.png").write_bytes(octets)
-            sortie.append({**{k: f[k] for k in ("numero", "page", "legende", "branche", "commit", "dossier",
-                                                "fichier")}, "indicateur": ind["id"]})
-    if ecarts:
-        raise SystemExit("Numéros de figure de app/config.yaml différents de visualisation.pdf :\n  "
-                         + "\n  ".join(ecarts))
-    (SORTIE / "figures.json").write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"  {'figures/*.png':<40} {len(sortie):>10} figures")
+        if ind["groupe"] not in cfg["groupes"]:
+            defauts.append(f"{ind['id']} : groupe inconnu « {ind['groupe']} »")
+        for champ in ("definition", "formule", "grain", "donnees"):
+            if champ in ind:
+                cite(ind[champ], cfg["arbre"], f"{ind['id']}.{champ}")
+        if "statut" in ind:
+            cite(f"**Statut du sous-KPI** : {ind['statut']}", ind["statut_source"], f"{ind['id']}.statut")
+        if "index" in ind:
+            analyses[ind["id"]] = _index(ind["index"])
+            if not analyses[ind["id"]]:
+                defauts.append(f"{ind['id']} : aucune analyse lue dans {ind['index']}")
+        for g in ind.get("graphiques", []):
+            n_graph += 1
+            if not (ROOT / g["fichier"]).is_file():
+                defauts.append(f"{ind['id']} : graphique absent du dépôt : {g['fichier']}")
+            cite(g["legende"], g["source"], f"{ind['id']} légende")
+    cite(cfg["retires"]["citation"], cfg["arbre"], "retires")
+    for champ in ("protocole", "criteres"):
+        cite(cfg["evaluation"][champ], cfg["arbre"], f"evaluation.{champ}")
+    if defauts:
+        raise SystemExit("app/config.yaml ne correspond plus au dépôt :\n  " + "\n  ".join(defauts))
+    (SORTIE / "analyses.json").write_text(json.dumps(analyses, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"  {'analyses.json':<40} {sum(map(len, analyses.values())):>10} analyses "
+          f"({n_graph} graphiques et textes vérifiés)")
 
 
 def meta(con) -> None:
@@ -212,7 +242,6 @@ def meta(con) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--sans-couches", action="store_true", help="ne pas refaire les couches EFFIS, OLD, forêt")
-    p.add_argument("--sans-figures", action="store_true", help="ne pas recopier les graphiques des analyses")
     a = p.parse_args(argv)
     SORTIE.mkdir(parents=True, exist_ok=True)
     with garder_eveille():
@@ -226,8 +255,7 @@ def main(argv=None) -> int:
         meta(con)
         con.close()
         evaluation()
-        if not a.sans_figures:
-            figures()
+        contenu()
     return 0
 
 
