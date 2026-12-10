@@ -1,4 +1,0 @@
-strate_ref,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
-référence T1,394,23,0.073,0.151,1.64,0.75,5,63
-référence T2,393,21,0.076,0.149,2.0,0.5,5,78
-référence T3,393,90,-0.136,0.007,0.15,0.25,5,78
