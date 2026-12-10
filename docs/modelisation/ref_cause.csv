@@ -1,0 +1,7 @@
+nature,cause_groupe,famille_causalite
+Naturelle,Naturelle,combustible et météo (foudre)
+Accidentelle,Humaine,"infrastructures (véhicules, lignes électriques)"
+Involontaire (particulier),Humaine,"présence humaine (loisirs, particuliers)"
+Involontaire (travaux),Humaine,activités professionnelles
+Malveillance,Humaine,malveillance
+Inconnue,Inconnue,non attribuable

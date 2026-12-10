@@ -1,0 +1,47 @@
+table,colonne,decision,explication
+gold_commune_combustible,surface_commune_ha,D-CONSO-96,surface du contour ADMIN EXPRESS COG 2026 au lieu de la surface déclarée geo.api (2 512 478.57 → 2 510 841.09 ha)
+gold_commune_combustible,surface_foret_ha,D-CONSO-96 + D-CONSO-123,"chaque édition BD Forêt coupée à son département (−39.32 km²) ; changement de contour (−0.0002 km²) ; forêt sur pied : moins la forêt brûlée depuis l'édition BD Forêt (masque EFFIS, −716.73 km² dont 411.26 km² brûlés en 2026)"
+gold_commune_combustible,surface_coniferes_ha,D-CONSO-96 + D-CONSO-123,même coupe par édition que surface_foret_ha ; conifères sur pied : moins les conifères brûlés depuis l'édition (masque EFFIS)
+gold_commune_combustible,surface_pin_maritime_ha,D-CONSO-96 + D-CONSO-123,même coupe par édition que surface_foret_ha ; pin maritime sur pied : moins le pin maritime brûlé depuis l'édition (masque EFFIS)
+gold_commune_combustible,surface_lande_ha,D-CONSO-96,même coupe par édition que surface_foret_ha
+gold_commune_combustible,surface_sans_couvert_ha,D-CONSO-96 + D-CONSO-123,même coupe par édition que surface_foret_ha ; moins la forêt sans couvert brûlée depuis l'édition (masque EFFIS, 222.44 km² ; sous-ensemble de la forêt)
+gold_commune_combustible,taux_boisement,D-CONSO-96 + D-CONSO-123,ratio de surface_foret_ha sur surface_commune_ha : suit les deux ; suit la forêt sur pied
+gold_commune_combustible,part_coniferes,D-CONSO-96 + D-CONSO-123,ratio de surface_coniferes_ha sur surface_foret_ha : suit la coupe par édition ; conifères sur pied / forêt sur pied
+gold_commune_combustible,part_sans_couvert,D-CONSO-96 + D-CONSO-123,ratio de surface_sans_couvert_ha sur surface_foret_ha : suit la coupe par édition ; deux surfaces sur pied (≤ 1)
+gold_commune_route,km_routes_foret,D-CONSO-97,tronçons frontaliers BD TOPO dédoublonnés (−2 010.9 km) ; zone forêt coupée par édition (+11.8 km)
+gold_commune_route,km_chemins_foret,D-CONSO-97,dédoublonnage BD TOPO (−8 471.7 km) ; zone forêt (−3.2 km)
+gold_commune_route,km_sentiers_foret,D-CONSO-97,dédoublonnage BD TOPO (−178.6 km) ; zone forêt (+0.6 km)
+gold_commune_route,densite_routes_km_km2_foret,D-CONSO-97,suit km_routes_foret et surface_foret_ha
+gold_commune_route,vehicules_km_jour_foret,D-CONSO-97,zone forêt coupée par édition (+19 684 véh·km/j)
+gold_indice_causalite,feux_attendus_saison,D-CONSO-98 + D-CONSO-123,propagation des facteurs forêt et route au modèle de causalité ; combustible daté par saison, forêt sur pied au 1er juin 2027 pour le score (172.904 → 169.957)
+gold_evaluation_regles,commune_jours_declenches,D-CONSO-98 + D-CONSO-123,propagation de l'indice de causalité aux règles de déclenchement ; combustible daté par saison (forêt sur pied au 1er juin de la saison évaluée)
+gold_evaluation_regles,fausses_alertes,D-CONSO-98 + D-CONSO-123,propagation de l'indice de causalité aux règles de déclenchement ; combustible daté par saison (forêt sur pied au 1er juin de la saison évaluée)
+gold_evaluation_regles,charge,D-CONSO-98 + D-CONSO-123,propagation de l'indice de causalité aux règles de déclenchement ; combustible daté par saison (forêt sur pied au 1er juin de la saison évaluée)
+gold_evaluation_regles,part_fausses_alertes,D-CONSO-98 + D-CONSO-123,propagation de l'indice de causalité aux règles de déclenchement ; combustible daté par saison (forêt sur pied au 1er juin de la saison évaluée)
+silver_commune,surface_ha,D-CONSO-59,surface harmonisée en m² (colonne surface_m2)
+silver_commune,surface_m2,D-CONSO-59,surface harmonisée en m²
+silver_commune,millesime,D-CONSO-59,millésime porté par chaque couche statique
+silver_foret,surface_ha,D-CONSO-59,surface harmonisée en m² (colonne surface_m2)
+silver_foret,surface_m2,D-CONSO-59,surface harmonisée en m² après ST_MakeValid (D-CONSO-66)
+silver_foret,id_foret,D-CONSO-100,identifiant du polygone ajouté au contrat pour tracer la répartition
+silver_foret,millesime,D-CONSO-59,millésime porté par chaque couche statique
+silver_foret,date_edition,D-CONSO-100,date d'édition départementale ajoutée au contrat (masque EFFIS postérieur à l'édition)
+silver_route,*,D-CONSO-58,tronçons frontaliers livrés dans 2 ou 3 paquets départementaux dédoublonnés sur cleabs (985 055 → 923 709)
+silver_route,insee_commune_gauche,D-CONSO-58,suit le dédoublonnage
+silver_route,insee_commune_droite,D-CONSO-58,suit le dédoublonnage
+silver_route,longueur_m,D-CONSO-58,suit le dédoublonnage
+silver_route,millesime,D-CONSO-59,millésime porté par chaque couche statique
+silver_tmja,*,D-CONSO-60,TMJA 2019 et 2024 réunis dans une seule table (136 → 174 sections)
+silver_tmja,tmja,D-CONSO-60,sections 2024 ajoutées
+silver_tmja,ratio_pl,D-CONSO-60,renommée part_pl_pct (unité explicite ; 2024 publie pctPL)
+silver_tmja,annee_mesure,D-CONSO-60,sections 2024 ajoutées
+silver_tmja,longueur_m,D-CONSO-60,sections 2024 ajoutées
+silver_tmja,millesime,D-CONSO-60,colonne millésime distinguant 2019 et 2024
+silver_tmja,pr_debut,D-CONSO-55,PR de début (prD) ajouté au contrat de colonnes
+silver_tourisme,millesime,D-CONSO-59,millésime porté par chaque couche statique
+silver_tmja,pr_fin,D-CONSO-55,PR de fin (prF) ajouté au contrat de colonnes
+silver_tmja,part_pl_pct,D-CONSO-60,nouveau nom de ratio_pl (2019) et pctPL (2024)
+silver_tmja,concession,D-CONSO-55,indicateur de concession ajouté au contrat de colonnes
+gold_commune_combustible,surface_foret_edition_ha,D-CONSO-123,"nouvelle : surface boisée de l'édition BD Forêt, avant soustraction de la forêt brûlée"
+gold_commune_combustible,surface_foret_brulee_ha,D-CONSO-123,nouvelle : forêt brûlée depuis l'édition BD Forêt (masque EFFIS)
+gold_evaluation_regles,rappel,D-CONSO-98 + D-CONSO-123,"étape 10 (masque statique) : ±1 feu couvert par règle, somme du rappel différente de la référence ; depuis le combustible daté par saison, la somme du rappel est revenue à la référence (ligne gardée pour l'historique ; les règles bougent encore de ±1 feu entre départements, ex. Lot-et-Garonne, MDF J1 ≥ 2 et classe ≥ 4 : 3 → 4, Lot-et-Garonne, MDF J1 ≥ 3 ou classe 5 : 5 → 4)"

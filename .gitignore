@@ -4,3 +4,9 @@ __pycache__/
 
 # Fichiers verrou LibreOffice
 .~lock.*#
+
+# Environnement et couches générées par le pipeline
+.venv/
+data/silver/
+data/gold/
+data/warehouse/

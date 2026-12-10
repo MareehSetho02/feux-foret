@@ -6,7 +6,7 @@ d'environnement MF_API_KEY ou dans le fichier .env à la racine du projet.
 
 Usage :
     python3 scripts/extract/meteo_forets_api.py            # tous les endpoints, sortie dans data/raw/
-    python3 scripts/extract/meteo_forets_api.py --dep 69   # focus département
+    python3 scripts/extract/meteo_forets_api.py --dep 33   # focus département
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ import os
 import pathlib
 
 import requests
+from scripts.config import console_utf8
 
 BASE = "https://public-api.meteofrance.fr/public/DPMeteoForets/v1"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -43,7 +44,7 @@ def get(session: requests.Session, path: str, params: dict | None = None) -> req
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--dep", default="69", help="id département (ex: 69, 2A)")
+    p.add_argument("--dep", default="33", help="id département (ex: 33, 2A)")
     args = p.parse_args()
 
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M")
@@ -78,4 +79,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

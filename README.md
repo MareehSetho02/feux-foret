@@ -24,11 +24,15 @@ livrables/            Rendus (ajoutés par leurs branches docs/…)
 docs/
   sources/            Indicateurs × données (catalogue des sources au § 1), revue critique
   modelisation/       UML de la super BDD, règles d'alignement
+  resultats/          Rapports générés par le pipeline (qualité, indicateurs, état des lieux)
 cours/                Supports et notes de cours (noms d'origine conservés)
-data/                 Provenance des données (README) ; raw/ non versionné
+data/                 Provenance des données (README) ; raw/, silver/, gold/, warehouse/ non versionnés
 scripts/
-  extract/            Extraction depuis les API et portails
-  transform/          Nettoyage et alignement (à venir)
+  pipeline.py         Orchestrateur Bronze → Silver → consolidation → étoile → marts → qualité → indicateurs → non-régression
+  extract/            Extraction depuis les API et portails (Bronze)
+  transform/          Silver (nettoyage, alignement) et Gold (tables d'analyse)
+  quality/            Contrôles qualité ISO 25012
+  analysis/           Indicateurs et indicateur de causalité
   livrables/          Génération des tableaux et fiches
 .github/              Modèle de pull request
 ```
@@ -56,7 +60,57 @@ cp .env.example .env   # puis renseigner MF_API_KEY
 
 Le fichier `.env` contient une clé d'API : il ne doit jamais être commité.
 
-## Scripts
+## Pipeline de données
+
+```bash
+pip install -r requirements.txt
+python -m scripts.pipeline                 # toutes les étapes, dans l'ordre
+python -m scripts.pipeline silver consolidation etoile marts qualite indicateurs non_regression   # sans retélécharger
+python -m scripts.pipeline --frequence quotidienne      # actualise les sources quotidiennes (SIM2, MDF)
+python -m scripts.pipeline --source BDIFF               # ré-extraction d'une source (saison 2026 dès publication)
+python -m scripts.pipeline --source SIM2 --complet      # rechargement complet d'une source incrémentale
+```
+
+Périodicité : chaque source déclare au registre (`config/sources.yaml`) sa `periodicite`, son `mode_chargement` (complet ou incrémental avec `fenetre_recouvrement`), son `marqueur_changement` et son `seuil_actualite`. Aucune année de fin n'est fixée en dur : elle vient de la donnée disponible. La dernière date de donnée de chaque source est enregistrée dans `meta_chargement` ; `qualite.md` signale toute source au-delà de son seuil.
+
+Un premier lancement télécharge environ 1,4 Go (BD TOPO surtout) et prend une dizaine de minutes. Les données ne sont pas versionnées ; les rapports générés le sont :
+- [`docs/resultats/qualite.md`](docs/resultats/qualite.md) : contrôles qualité ISO 25012, avec mesure et seuil ;
+- [`docs/resultats/indicateurs.md`](docs/resultats/indicateurs.md) : résultats des indicateurs et de l'indicateur de causalité ;
+- [`docs/resultats/etat-des-lieux.md`](docs/resultats/etat-des-lieux.md) : ce qui est construit, ce qui manque, les écarts à la conception.
+
+| Module | Couche | Rôle |
+| --- | --- | --- |
+| `config/sources.yaml` + `scripts/extract/bronze.py` | Bronze | Registre déclaratif des sources ; téléchargement horodaté et idempotent, manifeste (`sha256`, licence, `retrieved_at`), journal `meta_chargement`. |
+| `scripts/transform/sources/<code>.py` | Silver | Un module par source, contrat de colonnes vérifié avant écriture (`docs/modelisation/correspondance_colonnes.csv`). |
+| `scripts/transform/silver.py` | Silver | Une table propre par source : codes INSEE au COG 2026, Lambert 93, heure de Paris. |
+| `scripts/consolidation/run.py` | Consolidation | Territoire, répartition forêt et réseau par commune, carreaux, météo (IFM), rapprochement BDIFF ↔ EFFIS ; non-perte prouvée (`meta_non_perte`). |
+| `scripts/modele/etoile.py` | Gold (étoile) | Dimensions `dim_*`, faits `fct_*`, pont carreau × commune ; grains dans `docs/modelisation/matrice_bus.md`. |
+| `scripts/modele/marts.py` | Gold (marts) | Tables `gold_*` dérivées de l'étoile : commune, commune × saison, commune × jour ; combustible daté par saison (`gold_commune_combustible_saison` : forêt sur pied au 1er juin, sans fuite du futur). |
+| `scripts/modele/vues.py` | Gold (vues) | Vues dénormalisées `v_feu`, `v_commune_jour`, `v_niveau_mdf` (faits + libellés), exportées en Parquet pour Power BI (`data/gold/vues/`), et fonction `filtrer()`. |
+| `scripts/quality/controles.py` | Qualité | Contrôles bloquants ou avertissements ; arrête le pipeline en cas d'échec. |
+| `scripts/quality/non_regression.py` | Qualité | Compare chaque table `gold_*` à l'empreinte de la base précédente ; tout écart doit figurer dans `docs/resultats/reference/ecarts_expliques.csv`. |
+| `scripts/quality/recette.py`, `scripts/quality/plan_branche.py` | Qualité | Recette (deux reconstructions identiques, chiffres de référence, combustible sans fuite du futur) ; contrôle du plan de la branche en tête du récapitulatif, à lancer après chaque commit. |
+| `scripts/analysis/indicateurs.py` | Analyse | Indicateur MDF, causes, indicateur de causalité, évaluation de règles de déclenchement. |
+
+### Filtrer l'entrepôt
+
+`filtrer(table, num_dep, saison, date_debut, date_fin, cause, niveau_mdf_min, statut_source)` renvoie un DataFrame pandas lu dans une des trois vues de filtrage ; chaque argument est facultatif et accepte une valeur ou une liste.
+
+```python
+from scripts.modele.vues import filtrer
+
+# Feux de malveillance en Gironde, saisons 2024 et 2025 (MDF publié depuis 2024), un jour de danger MDF ≥ 3
+feux = filtrer("v_feu", num_dep="33", saison=[2024, 2025], cause="Malveillance", niveau_mdf_min=3)
+
+# Communes-jours des Landes en août 2025, niveau MDF publié par une source intégrée
+jours = filtrer("v_commune_jour", num_dep="40", date_debut="2025-08-01", date_fin="2025-08-31",
+                statut_source="intégrée")
+print(jours.groupby("niveau_mdf_j1")["nb_feux"].sum())
+```
+
+Dans Power BI, les mêmes vues se chargent depuis `data/gold/vues/v_feu.parquet`, `v_commune_jour.parquet` et `v_niveau_mdf.parquet`.
+
+## Autres scripts
 
 | Commande | Rôle |
 | --- | --- |

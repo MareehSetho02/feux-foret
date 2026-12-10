@@ -9,6 +9,7 @@ import re
 import sys
 import zipfile
 from xml.sax.saxutils import escape
+from scripts.config import console_utf8
 
 HEADER = ("Jeu de données : Météo des forêts – Météo-France (API DPMeteoForets v1 + archives data.gouv)"
           "    Rédigé par : Théo Saminadin    Date : 17/11/2026")
@@ -144,4 +145,5 @@ def main(src: str, dst: str) -> None:
 
 
 if __name__ == "__main__":
+    console_utf8()
     main(sys.argv[1], sys.argv[2])

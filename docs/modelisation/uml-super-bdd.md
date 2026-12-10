@@ -4,6 +4,24 @@ Ce document décrit **comment la base est constituée** : quelles tables elle co
 
 Il s'appuie sur [`indicateurs-x-donnees.md`](../sources/indicateurs-x-donnees.md) (sources et statuts). Les diagrammes sont écrits en Mermaid : ils s'affichent dans GitHub, GitLab, VS Code (aperçu Markdown) ou sur [mermaid.live](https://mermaid.live).
 
+> **Implémentation (décembre 2026).** Ce document reste le modèle de conception. La base réellement construite (`data/warehouse/feux.duckdb`) est un modèle dimensionnel au grain commune, décrit dans [`matrice_bus.md`](matrice_bus.md) ; son dictionnaire, son lignage et ses licences sont générés dans [`docs/gouvernance/`](../gouvernance/). Les écarts à ce document sont tracés dans le [journal](../cadrage/journal_de_decisions.md) (D-CONSO-101) et résumés ci-dessous.
+>
+> | Classe de conception | Table construite | Statut |
+> | --- | --- | --- |
+> | `Departement` | `dim_departement` | construite |
+> | `Commune`, `PassageCommune` | `dim_commune` (SCD 2, une ligne par version) | construite ; la table de passage devient l'historique des versions |
+> | `Carreau`, `CarreauCommune` | `dim_carreau` (avec `maille_sk`), `pont_carreau_commune` | construite ; les attributs du carreau sont portés au grain commune par `fct_facteur_commune` |
+> | `MailleSIM2`, `MeteoMailleJour` | `dim_maille_meteo`, `fct_meteo_maille_jour` (+ IFM approché) | construite |
+> | `CelluleEWDS`, `EwdsCelluleJour` | — | en attente (EWDS à ingérer) |
+> | `Jour` | `dim_date` (fériés, vacances zone A, saison) | construite |
+> | `RefCause` | `dim_cause` | construite |
+> | `Feu` | `fct_feu` | construite |
+> | `DetectionSatellite` | `fct_detection_satellite` (EFFIS ; FIRMS à ingérer) | construite ; rapprochement à ±7 jours et 2 km + √surface (D-CONSO-86) |
+> | `NiveauMDF` | `fct_niveau_mdf` | construite |
+> | `CommuneJour`, `CommuneSaison` | `fct_commune_jour`, `fct_commune_saison` ; marts `gold_commune_jour`, `gold_commune_saison` | construite ; fenêtres glissantes dans le mart |
+> | `StatistiqueSDIS` | `fct_intervention_sdis` (ISDIS) | construite |
+> | `CarreauSaison`, `CarreauMois`, `TempsAcces`, `SiteSecours`, `BaremeSPV`, `PrixCarburant` | — | non construites (source absente, à ingérer ou écartée) |
+
 ---
 
 ## 1. Choix de modélisation

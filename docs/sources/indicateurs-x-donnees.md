@@ -94,6 +94,9 @@ Les mentions « à vérifier » correspondantes sont levées ci-dessous.
 | SUFOSAT | Suivi des coupes rases en France métropolitaine, plus d'une fois par mois, à partir de Sentinel-1 (Morin et al., 2024, IEEE JSTARS ; rappel 81 %, précision 99 %) | Recherche publique | Aucune plateforme de diffusion publique trouvée ; l'article est sous licence CC BY-NC-ND, les cartes ne sont pas diffusées. **Écarté** (à demander aux auteurs du CESBIO ou de GlobEO si besoin) | HD | Raster ou vecteur | Pixel ou polygone × date | 2018 à aujourd'hui (à vérifier) | Géométrie + date |
 | BLITZ | Blitzortung : impacts de foudre détectés par un réseau collaboratif. **Écarté** : données brutes réservées aux participants du réseau, usage commercial interdit, usage pour l'analyse de risque et l'alerte exclu (archive limaps.org) | Blitzortung.org | [blitzortung.org](https://www.blitzortung.org/en/compendium.php) | HD | JSON | 1 impact : point et heure | Archives réservées | Latitude et longitude + heure |
 | COG | Code officiel géographique : table de passage annuelle des communes (fusions de communes) | INSEE | [insee.fr : tables de passage des communes](https://www.insee.fr/fr/information/7671867) (table de passage annuelle, géographies 2003 à 2026) | HD | CSV | Commune × millésime | 2003 à aujourd'hui | Code INSEE |
+| GEOAPI | API Découpage administratif : communes 2026 (contour, centre, population légale, surface) | Etalab (ADMIN EXPRESS COG IGN, INSEE) | [geo.api.gouv.fr](https://geo.api.gouv.fr/decoupage-administratif/communes) | HD (entrepôt) | JSON, un fichier par département ; local : `data/raw/communes/` | Commune | COG 2026 | `code` (code INSEE) |
+| CALSCOL | Calendrier scolaire (vacances par zone) | Ministère de l'Éducation nationale | [data.education.gouv.fr](https://data.education.gouv.fr/explore/dataset/fr-en-calendrier-scolaire/) | HD (entrepôt) | CSV (export, séparateur `;`) | Période de vacances × zone × population | Zone A (Bordeaux) : années scolaires 2017-2018 et suivantes | `start_date`, `end_date`, `zones`, `location` |
+| FERIES | Jours fériés en France métropolitaine | Etalab | [data.gouv](https://www.data.gouv.fr/datasets/jours-feries-en-france/) | HD (entrepôt) | CSV | Jour férié | 2006 à 2031 | `date` |
 
 ---
 
@@ -365,7 +368,7 @@ Chaque source du catalogue doit servir au moins un indicateur ou une jointure.
 | GASPAR | Aucun (P4.7 fusionné) | Écarté : grain communal, redondant avec OLD et la BD Forêt |
 | BLITZ (HD) | Aucun | Écarté : conditions d'usage (participants seulement, analyse de risque exclue) |
 | R500 | Aucun | Écarté : doublon simplifié de la BD TOPO |
-| CLC | Aucun | Écarté : doublon grossier (25 ha) d'OCS GE et de la BD Forêt |
+| CLC | P3.2 (repli) | Intégrée le 09/12/2026 (journal D-CONSO-50) : dernier rang de la survivance de l'occupation forestière (après BD Forêt et OCS GE), repli homogène et contrôle de cohérence |
 | S1 | Aucun | Écarté : traitement d'images trop lourd |
 | FEST | Aucun | Écarté : référence 2019, sans dates exactes |
 | AROME, ARPEGE | Aucun indicateur historique | Écarté de la base historique ; utile seulement pour un calcul opérationnel en 2027 (prévision) |

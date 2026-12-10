@@ -1,0 +1,194 @@
+source,table_cible,colonne_source,colonne_cible,type,unite,transformation,conflit,cle
+COG,silver_passage_commune,CODGEO_INI,code_insee_historique,VARCHAR,code INSEE,texte tel quel,aucun,oui
+COG,silver_passage_commune,CODGEO_2026,code_insee,VARCHAR,code INSEE (COG 2026),"scission : code conservé, sinon le plus petit","codage, granularité",non
+COG,silver_passage_commune,CODGEO_INI (nombre de lignes),issu_scission,BOOLEAN,booléen,plus d'un code 2026 pour le code historique,granularité,non
+COG,silver_evenement_commune,(nom de la feuille),type_evenement,VARCHAR,fusion / scission / changement de code,feuille du classeur,aucun,oui
+COG,silver_evenement_commune,ANNEE_MODIF,annee_cog,INTEGER,année,entier,type,oui
+COG,silver_evenement_commune,COM_INI,code_insee_initial,VARCHAR,code INSEE,lpad sur 5 caractères,"type, codage",oui
+COG,silver_evenement_commune,COM_FIN,code_insee_final,VARCHAR,code INSEE,lpad sur 5 caractères,"type, codage",oui
+COG,silver_evenement_commune,LIB_COM_INI,libelle_initial,VARCHAR,texte,tel quel,aucun,non
+COG,silver_evenement_commune,LIB_COM_FIN,libelle_final,VARCHAR,texte,tel quel,aucun,non
+COG,silver_evenement_commune,DATE_EFF (v_mvt_commune_2026) / ANNEE_MODIF,date_effet,DATE,date,"date exacte des mouvements si trouvée, sinon 1er janvier de ANNEE_MODIF","granularité, valeur",non
+COG,silver_evenement_commune,(calculée),origine_date,VARCHAR,texte,source de date_effet,aucun,non
+COG,silver_mouvement_commune,MOD,code_mouvement,VARCHAR,code INSEE du mouvement,tel quel,aucun,non
+COG,silver_mouvement_commune,DATE_EFF,date_effet,DATE,date,AAAA-MM-JJ → DATE,type,non
+COG,silver_mouvement_commune,TYPECOM_AV,type_commune_avant,VARCHAR,"COM, COMA, COMD, ARM",tel quel,aucun,non
+COG,silver_mouvement_commune,COM_AV,code_insee_avant,VARCHAR,code INSEE,tel quel,aucun,non
+COG,silver_mouvement_commune,LIBELLE_AV,libelle_avant,VARCHAR,texte,tel quel (UTF-8),aucun,non
+COG,silver_mouvement_commune,TYPECOM_AP,type_commune_apres,VARCHAR,"COM, COMA, COMD, ARM",tel quel,aucun,non
+COG,silver_mouvement_commune,COM_AP,code_insee_apres,VARCHAR,code INSEE,tel quel,aucun,non
+COG,silver_mouvement_commune,LIBELLE_AP,libelle_apres,VARCHAR,texte,tel quel (UTF-8),aucun,non
+COG,silver_mouvement_commune,(calculée),id_mouvement,BIGINT,entier,"rang stable (date, mouvement, codes)",aucun,oui
+GEOAPI,silver_commune,code,code_insee,VARCHAR,code INSEE (COG 2026),renommé,nom,oui
+GEOAPI,silver_commune,nom,nom,VARCHAR,texte,tel quel,aucun,non
+GEOAPI,silver_commune,codeDepartement,num_dep,VARCHAR,2 caractères,renommé,nom,non
+GEOAPI,silver_commune,population,population,INTEGER,habitants (population légale en vigueur),entier,type,non
+GEOAPI,silver_commune,surface,surface_m2,DOUBLE,m²,ha × 10 000,"unité, nom",non
+GEOAPI,silver_commune,contour,geom,GEOMETRY,Lambert 93,GeoJSON WGS84 → EPSG:2154,"type, codage",non
+GEOAPI,silver_commune,centre,centre,GEOMETRY,Lambert 93,GeoJSON WGS84 → EPSG:2154,"type, codage",non
+GEOAPI,silver_commune,(registre),millesime,INTEGER,année du COG,constante 2026,aucun,non
+BDIFF,silver_feu,Année + Numéro,id_feu,VARCHAR,texte,« année-numéro »,granularité,oui
+BDIFF,silver_feu,Année,annee,INTEGER,année,entier,type,non
+BDIFF,silver_feu,Département,num_dep,VARCHAR,2 caractères,lpad 2,codage,non
+BDIFF,silver_feu,Code INSEE,code_insee_source,VARCHAR,code INSEE (géographie de la fiche),lpad 5,codage,non
+BDIFF,silver_feu,Code INSEE,code_insee,VARCHAR,code INSEE (COG 2026),silver_passage_commune ; à défaut code source,"codage, valeur",non
+BDIFF,silver_feu,(silver_passage_commune.issu_scission),commune_issue_scission,BOOLEAN,booléen,commune historique scindée,granularité,non
+BDIFF,silver_feu,Date de première alerte,alerte_paris,TIMESTAMP,heure de Paris,strptime AAAA-MM-JJ hh:mm:ss,"type, codage",non
+BDIFF,silver_feu,Date de première alerte,date,DATE,date locale,date de alerte_paris,granularité,non
+BDIFF,silver_feu,Date de première alerte,en_saison,BOOLEAN,booléen,mois de juin à septembre,aucun,non
+BDIFF,silver_feu,Surface parcourue (m2),surface_m2,DOUBLE,m²,réel,"type, nom",non
+BDIFF,silver_feu,Surface forêt (m2),surface_foret_m2,DOUBLE,m²,réel,"type, nom",non
+BDIFF,silver_feu,Précision des surfaces,precision_surfaces,VARCHAR,texte,vide → « Non renseignée »,valeur,non
+BDIFF,silver_feu,Nature,nature,VARCHAR,nomenclature BDIFF,vide → « Inconnue »,valeur,non
+BDIFF,silver_feu,"Nature, Précision de la donnée",certitude_cause,INTEGER,1 à 3,"proxy : 1 inconnue, 2 fiche partielle, 3 déclarée et valide",valeur,non
+BDIFF,silver_feu,Précision de la donnée,precision_donnee,VARCHAR,texte,vide → NULL,valeur,non
+BDIFF,silver_ref_cause,ref_cause.csv : nature,nature,VARCHAR,nomenclature BDIFF,table de correspondance versionnée,codage,oui
+BDIFF,silver_ref_cause,ref_cause.csv : cause_groupe,cause_groupe,VARCHAR,Naturelle / Humaine / Inconnue,table de correspondance versionnée,codage,non
+BDIFF,silver_ref_cause,ref_cause.csv : famille_causalite,famille_causalite,VARCHAR,famille de facteurs,table de correspondance versionnée,codage,non
+MDF,silver_niveau_mdf,num_dep,num_dep,VARCHAR,2 caractères,« 1 » ou « 01 » → lpad 2,"codage, type",oui
+MDF,silver_niveau_mdf,date,date_emission,DATE,date locale,"UTC → Europe/Paris, puis date ; réémissions : dernière gardée","codage, granularité",non
+MDF,silver_niveau_mdf,niveau_j1 / niveau_j2,echeance,VARCHAR,J1 ou J2,dépivotage des deux colonnes,granularité,oui
+MDF,silver_niveau_mdf,date,date_validite,DATE,date locale,date_emission + 1 (J1) ou + 2 (J2),granularité,oui
+MDF,silver_niveau_mdf,niveau_j1 / niveau_j2,niveau,INTEGER,1 faible à 4 très élevé,entier,type,non
+BDFORET,silver_foret,ID,id_foret,VARCHAR,identifiant BD Forêt,renommé,nom,oui
+BDFORET,silver_foret,(nom de l'archive),num_dep,VARCHAR,2 caractères,D0xx de l'archive,codage,non
+BDFORET,silver_foret,CODE_TFV,code_tfv,VARCHAR,code TFV,renommé (casse),nom,non
+BDFORET,silver_foret,TFV,tfv,VARCHAR,libellé TFV,renommé (casse),nom,non
+BDFORET,silver_foret,TFV_G11,tfv_g11,VARCHAR,groupe TFV,renommé (casse),nom,non
+BDFORET,silver_foret,ESSENCE,essence,VARCHAR,essence,renommé (casse),nom,non
+BDFORET,silver_foret,geom,geom,GEOMETRY,Lambert 93,ST_MakeValid,valeur,non
+BDFORET,silver_foret,geom,surface_m2,DOUBLE,m²,ST_Area (auparavant en ha),unité,non
+BDFORET,silver_foret,(nom de l'archive),millesime,BIGINT,année d'édition,année de la date d'édition,aucun,non
+BDFORET,silver_foret,(nom de l'archive),date_edition,DATE,date,date d'édition du département,aucun,non
+BDTOPO,silver_route,(nom de l'archive),num_dep,VARCHAR,2 caractères,D0xx de l'archive,codage,non
+BDTOPO,silver_route,cleabs,id_troncon,VARCHAR,identifiant IGN,renommé,nom,oui
+BDTOPO,silver_route,nature,nature,VARCHAR,nature BD TOPO,tel quel,aucun,non
+BDTOPO,silver_route,importance,importance,VARCHAR,1 à 6,tel quel,aucun,non
+BDTOPO,silver_route,insee_commune_gauche,insee_commune_gauche,VARCHAR,code INSEE,tel quel,aucun,non
+BDTOPO,silver_route,insee_commune_droite,insee_commune_droite,VARCHAR,code INSEE,tel quel,aucun,non
+BDTOPO,silver_route,nature,classe,VARCHAR,route revêtue / chemin carrossable / sentier / autre,table de correspondance des natures (module bdtopo),codage,non
+BDTOPO,silver_route,geometrie,geom,GEOMETRY,Lambert 93,ST_Force2D,type,non
+BDTOPO,silver_route,geometrie,longueur_m,DOUBLE,m,ST_Length,aucun,non
+BDTOPO,silver_route,(nom de l'archive),millesime,DATE,date d'édition,2026-09-15,aucun,non
+TMJA,silver_tmja,(fichier),millesime,INTEGER,année,2019 ou 2024 selon le fichier,granularité,non
+TMJA,silver_tmja,route,route,VARCHAR,texte,tel quel,aucun,non
+TMJA,silver_tmja,depPrD,num_dep,VARCHAR,2 caractères,lpad 2,codage,non
+TMJA,silver_tmja,prD,pr_debut,VARCHAR,PR,renommé,nom,non
+TMJA,silver_tmja,prF,pr_fin,VARCHAR,PR,renommé,nom,non
+TMJA,silver_tmja,TMJA (2019) / tmja (2024),tmja,DOUBLE,véhicules par jour,"2019 entier, 2024 texte → réel","nom, type",non
+TMJA,silver_tmja,ratio_PL (2019) / pctPL (2024),part_pl_pct,DOUBLE,% de poids lourds,"noms différents, même grandeur ; valeurs > 100 conservées (contrôle qualité)","nom, valeur",non
+TMJA,silver_tmja,anneeMesur,annee_mesure,INTEGER,année,"2019 entier, 2024 texte → entier",type,non
+TMJA,silver_tmja,concession,concession,VARCHAR,O/N/C,tel quel,aucun,non
+TMJA,silver_tmja,geom,geom,GEOMETRY,Lambert 93,2019 sans SCR déclaré : SCR posé EPSG:2154 ; 2024 Lambert 93 IGNF,codage,non
+TMJA,silver_tmja,geom,longueur_m,DOUBLE,m,ST_Length,aucun,non
+TOUR,silver_tourisme,GEO,code_insee,VARCHAR,code INSEE (COG 2026),géographie 2025 → silver_passage_commune ; fusionnées sommées,"codage, granularité",oui
+TOUR,silver_tourisme,"OBS_VALUE (I551, PLACE)",chambres_hotel,DOUBLE,chambres,somme,granularité,non
+TOUR,silver_tourisme,"OBS_VALUE (I553, PLACE)",emplacements_camping,DOUBLE,emplacements,somme,granularité,non
+TOUR,silver_tourisme,"OBS_VALUE (I552, BEDPLACE)",lits_autres_hebergements,DOUBLE,lits,somme,granularité,non
+TOUR,silver_tourisme,(registre),millesime,INTEGER,année,constante 2025,aucun,non
+RP,silver_logement,GEO,code_insee,VARCHAR,code INSEE,tel quel,nom,oui
+RP,silver_logement,TIME_PERIOD,annee,INTEGER,année,texte → entier,type,non
+RP,silver_logement,"OBS_VALUE (POP, DS_RP_SERIE_HISTORIQUE)",population,DOUBLE,habitants (RP 2023),format long → colonne,granularité,non
+RP,silver_logement,OBS_VALUE (DWELLINGS_OCS_DW_SEC_DW_OCC),residences_secondaires,DOUBLE,logements,format long → colonne,granularité,non
+ISDIS,silver_intervention_sdis,(nom du fichier),annee,INTEGER,année,année du fichier,aucun,oui
+ISDIS,silver_intervention_sdis,Numéro,num_dep,VARCHAR,"2 caractères (ou BSPP, BMPM, 2A…)",lpad 2 si numérique,codage,oui
+ISDIS,silver_intervention_sdis,(en-têtes de mesure),nature_intervention,VARCHAR,libellé d'origine,dépivotage ; libellés et niveaux d'agrégation variables selon l'année (2010-2013 agrégés),"nom, granularité",oui
+ISDIS,silver_intervention_sdis,(valeurs de mesure),nombre,BIGINT,interventions,"espaces des milliers retirés (2013), « ? » des milliers retiré si motif strict (2024), texte → entier ; non numérique → rejet","type, valeur",non
+ISDIS,silver_intervention_sdis,Catégorie / Catégorie A,categorie_sdis,VARCHAR,"A, B, C",renommé selon l'année,nom,non
+ISDIS,silver_intervention_sdis,(nom du fichier),fichier_source,VARCHAR,texte,traçabilité,aucun,non
+EFFIS,silver_surface_brulee_effis,id,id_effis,VARCHAR,identifiant EFFIS,renommé,nom,oui
+EFFIS,silver_surface_brulee_effis,FIREDATE,debut_utc,TIMESTAMP,UTC,texte → horodatage (avec ou sans millisecondes),"type, codage",non
+EFFIS,silver_surface_brulee_effis,FINALDATE,fin_utc,TIMESTAMP,UTC,texte → horodatage,"type, codage",non
+EFFIS,silver_surface_brulee_effis,LASTUPDATE,maj_utc,TIMESTAMP,UTC,texte → horodatage,type,non
+EFFIS,silver_surface_brulee_effis,COUNTRY,pays,VARCHAR,code ISO,tel quel,aucun,non
+EFFIS,silver_surface_brulee_effis,PROVINCE,province,VARCHAR,libellé,tel quel (jamais utilisé seul pour joindre),aucun,non
+EFFIS,silver_surface_brulee_effis,COMMUNE,commune_libelle,VARCHAR,libellé,tel quel (libellé : jamais une clé),codage,non
+EFFIS,silver_surface_brulee_effis,AREA_HA,surface_m2,DOUBLE,m²,texte en ha → réel × 10 000,"unité, type",non
+EFFIS,silver_surface_brulee_effis,BROADLEA,part_feuillus_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,CONIFER,part_coniferes_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,MIXED,part_mixte_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,SCLEROPH,part_sclerophylle_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,TRANSIT,part_transition_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,AGRIAREAS,part_agricole_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,ARTIFSURF,part_artificielle_pct,DOUBLE,% de la surface,texte → réel,type,non
+EFFIS,silver_surface_brulee_effis,CLASS,classe,VARCHAR,texte,tel quel,aucun,non
+EFFIS,silver_surface_brulee_effis,geom,geom,GEOMETRY,Lambert 93,"CRS84 → EPSG:2154, ST_MakeValid",codage,non
+EFFIS,silver_surface_brulee_effis,geom,surface_contour_m2,DOUBLE,m²,ST_Area du contour,aucun,non
+SIM2,silver_maille_sim2,"LAMBX, LAMBY",id_maille,VARCHAR,identifiant,« SIM2_<LAMBX>_<LAMBY> » (pas de numéro de maille dans le fichier),codage,oui
+SIM2,silver_maille_sim2,LAMBX,lambx_hm,INTEGER,"hm, Lambert II étendu",tel quel,aucun,non
+SIM2,silver_maille_sim2,LAMBY,lamby_hm,INTEGER,"hm, Lambert II étendu",tel quel,aucun,non
+SIM2,silver_maille_sim2,"LAMBX, LAMBY",x_l93,DOUBLE,"m, Lambert 93","hm × 100, EPSG:27572 → 2154","unité, codage",non
+SIM2,silver_maille_sim2,"LAMBX, LAMBY",y_l93,DOUBLE,"m, Lambert 93","hm × 100, EPSG:27572 → 2154","unité, codage",non
+SIM2,silver_maille_sim2,"LAMBX, LAMBY",centre,GEOMETRY,Lambert 93,point reprojeté,codage,non
+SIM2,silver_maille_sim2,"LAMBX, LAMBY",geom,GEOMETRY,Lambert 93,"carré de 8 km centré, reprojeté",granularité,non
+SIM2,silver_maille_sim2,"LAMBX, LAMBY",surface_m2,DOUBLE,m²,ST_Area,aucun,non
+SIM2,silver_meteo_sim2,"LAMBX, LAMBY",id_maille,VARCHAR,identifiant,« SIM2_<LAMBX>_<LAMBY> »,codage,oui
+SIM2,silver_meteo_sim2,DATE,date,DATE,"jour (moyennes 00-00 UTC, cumuls 06-06 UTC)",AAAAMMJJ → DATE ; fuseau de la journée météo conservé (documenté),"type, codage",oui
+SIM2,silver_meteo_sim2,PRELIQ,preliq_mm,DOUBLE,mm,tel quel,nom,non
+SIM2,silver_meteo_sim2,PRENEI,prenei_mm,DOUBLE,mm,tel quel,nom,non
+SIM2,silver_meteo_sim2,T,t_moy_c,DOUBLE,°C,tel quel,nom,non
+SIM2,silver_meteo_sim2,TINF_H,tinf_h_c,DOUBLE,°C,tel quel,nom,non
+SIM2,silver_meteo_sim2,TSUP_H,tsup_h_c,DOUBLE,°C,tel quel,nom,non
+SIM2,silver_meteo_sim2,FF,ff_ms,DOUBLE,m/s,tel quel,nom,non
+SIM2,silver_meteo_sim2,HU,hu_pct,DOUBLE,%,tel quel,nom,non
+SIM2,silver_meteo_sim2,SWI,swi,DOUBLE,indice d'humidité des sols,tel quel,nom,non
+SIM2,silver_meteo_sim2,SSWI_10J,sswi_10j,DOUBLE,indice standardisé,tel quel,nom,non
+SIM2,silver_meteo_sim2,ETP,etp_mm,DOUBLE,mm,tel quel,nom,non
+SIM2,silver_meteo_sim2,EVAP,evap_mm,DOUBLE,mm,tel quel,nom,non
+SIM2,silver_meteo_sim2,WG_RACINE,wg_racine,DOUBLE,contenu en eau de la zone racinaire,tel quel,nom,non
+CALSCOL,silver_vacances_scolaires,description,description,VARCHAR,libellé de la période,tel quel,aucun,oui
+CALSCOL,silver_vacances_scolaires,population,population,VARCHAR,"élèves, enseignants ou « - »",tel quel,aucun,oui
+CALSCOL,silver_vacances_scolaires,annee_scolaire,annee_scolaire,VARCHAR,AAAA-AAAA,tel quel,aucun,oui
+CALSCOL,silver_vacances_scolaires,start_date,date_debut,DATE,date locale (premier jour de vacances),"UTC → Europe/Paris, puis date","type, codage",non
+CALSCOL,silver_vacances_scolaires,end_date,date_reprise,DATE,"date locale (jour de reprise, exclu)","UTC → Europe/Paris, puis date","type, codage, nom",non
+CALSCOL,silver_vacances_scolaires,zones,zone,VARCHAR,zone,filtre Zone A,nom,non
+CALSCOL,silver_vacances_scolaires,location,academie,VARCHAR,académie,filtre Bordeaux,nom,non
+FERIES,silver_jour_ferie,date,date,DATE,date,texte → DATE,type,oui
+FERIES,silver_jour_ferie,nom_jour_ferie,nom,VARCHAR,libellé,renommé ; deux fêtes le même jour réunies par « ; » (2008-05-01),"nom, granularité",non
+FERIES,silver_jour_ferie,zone,zone,VARCHAR,Métropole,tel quel,aucun,non
+ADMIN,silver_admin_commune,code_insee,code_insee,VARCHAR,code INSEE (COG 2026),tel quel,aucun,oui
+ADMIN,silver_admin_commune,nom_officiel,nom,VARCHAR,texte,renommé,nom,non
+ADMIN,silver_admin_commune,code_insee_du_departement,num_dep,VARCHAR,2 caractères,renommé,nom,non
+ADMIN,silver_admin_commune,statut,statut,VARCHAR,"préfecture, sous-préfecture, commune simple",tel quel,aucun,non
+ADMIN,silver_admin_commune,population,population,INTEGER,habitants (population légale),tel quel,aucun,non
+ADMIN,silver_admin_commune,date_du_recensement,date_recensement,DATE,date,renommé,nom,non
+ADMIN,silver_admin_commune,superficie_cadastrale,superficie_cadastrale_m2,DOUBLE,m²,ha × 10 000,"unité, type, nom",non
+ADMIN,silver_admin_commune,geometrie,geom,GEOMETRY,Lambert 93,ST_MakeValid,nom,non
+ADMIN,silver_admin_commune,geometrie,surface_m2,DOUBLE,m²,ST_Area du contour,granularité,non
+ADMIN,silver_admin_commune,(registre),millesime,INTEGER,année du COG,constante 2026,aucun,non
+ADMIN,silver_admin_departement,code_insee,num_dep,VARCHAR,2 caractères,renommé,nom,oui
+ADMIN,silver_admin_departement,nom_officiel,nom,VARCHAR,texte,renommé,nom,non
+ADMIN,silver_admin_departement,code_insee_de_la_region,code_region,VARCHAR,code INSEE région,renommé,nom,non
+ADMIN,silver_admin_departement,(calculée),dans_etude,BOOLEAN,booléen,vrai pour 33/40/47 ; faux pour un voisin qui touche l'emprise,aucun,non
+ADMIN,silver_admin_departement,geometrie,geom,GEOMETRY,Lambert 93,ST_MakeValid,nom,non
+ADMIN,silver_admin_departement,geometrie,surface_m2,DOUBLE,m²,ST_Area du contour,granularité,non
+ADMIN,silver_admin_departement,(registre),millesime,INTEGER,année du COG,constante 2026,aucun,non
+ADMIN,silver_emprise,(registre),code_emprise,VARCHAR,texte,constante « emprise »,aucun,oui
+ADMIN,silver_emprise,(registre emprise.marge_m),marge_m,INTEGER,m,marge déclarée,aucun,non
+ADMIN,silver_emprise,geometrie (département),geom,GEOMETRY,Lambert 93,"ST_Buffer(ST_Union_Agg, marge)",granularité,non
+DFCI,silver_carreau_dfci,NOM,code_dfci,VARCHAR,code DFCI (ex. AA40D0),renommé,nom,oui
+DFCI,silver_carreau_dfci,geom,geom,GEOMETRY,Lambert 93,"CRS lu EPSG:1671 (BoundCRS du .prj) réétiqueté EPSG:2154, ST_MakeValid",codage,non
+DFCI,silver_carreau_dfci,geom,surface_m2,DOUBLE,m²,ST_Area,granularité,non
+DFCI,silver_carreau_dfci,geom,centre,GEOMETRY,Lambert 93,ST_Centroid,granularité,non
+OLD,silver_zone_old,ID,id_zone_old,VARCHAR,identifiant IGN,renommé,nom,oui
+OLD,silver_zone_old,DEPT,num_dep,VARCHAR,2 caractères,'033' → '33' (right 2),"codage, nom",non
+OLD,silver_zone_old,SOURCE,source_zonage,VARCHAR,texte,renommé,nom,non
+OLD,silver_zone_old,DATE_INTEG,date_integration,DATE,date,texte jj/mm/aa → DATE,"type, nom",non
+OLD,silver_zone_old,geom,geom,GEOMETRY,Lambert 93,"IGNF:LAMB93 réétiqueté EPSG:2154 (mêmes paramètres), ST_MakeValid",codage,non
+OLD,silver_zone_old,geom,surface_m2,DOUBLE,m²,ST_Area,granularité,non
+OLD,silver_zone_old,(registre),millesime,INTEGER,année d'édition,constante 2026 (édition 2026-03-01),aucun,non
+CLC,silver_clc,id,id_clc,VARCHAR,identifiant CLC (FR-…),renommé ; doublons de pagination en rejet,nom,oui
+CLC,silver_clc,code_18,code_clc,VARCHAR,nomenclature CLC niveau 3,renommé,nom,non
+CLC,silver_clc,code_18,code_clc_n1,VARCHAR,nomenclature CLC niveau 1,1er caractère,granularité,non
+CLC,silver_clc,code_18,code_clc_n2,VARCHAR,nomenclature CLC niveau 2,2 premiers caractères,granularité,non
+CLC,silver_clc,geom,geom,GEOMETRY,Lambert 93,ST_MakeValid (WFS servi en EPSG:2154),aucun,non
+CLC,silver_clc,area_ha / geom,surface_m2,DOUBLE,m²,ST_Area du contour (area_ha en ha non repris : même mesure),unité,non
+CLC,silver_clc,(nom de la couche clc18),millesime,INTEGER,année,constante 2018,aucun,non
+OCSGE,silver_ocsge,(nom du fichier D0xx),num_dep,VARCHAR,2 caractères,extrait du nom du paquet,codage,oui
+OCSGE,silver_ocsge,millesime,millesime,INTEGER,année,"texte → entier, contrôlé contre le nom du fichier",type,oui
+OCSGE,silver_ocsge,id,id_ocsge,VARCHAR,identifiant OCS GE,renommé,nom,oui
+OCSGE,silver_ocsge,code_cs,code_cs,VARCHAR,nomenclature couverture CS,tel quel,aucun,non
+OCSGE,silver_ocsge,code_us,code_us,VARCHAR,nomenclature usage US,tel quel,aucun,non
+OCSGE,silver_ocsge,source,source_saisie,VARCHAR,texte,renommé,nom,non
+OCSGE,silver_ocsge,the_geom,geom,GEOMETRY,Lambert 93,ST_MakeValid,nom,non
+OCSGE,silver_ocsge,the_geom,surface_m2,DOUBLE,m²,ST_Area,granularité,non

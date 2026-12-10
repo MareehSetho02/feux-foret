@@ -1,0 +1,489 @@
+{
+ "capturee_le": "2026-12-09T11:04:03",
+ "tables": {
+  "gold_commune_combustible": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "surface_commune_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 2512478.57
+    },
+    "surface_foret_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 1266900.254095
+    },
+    "surface_coniferes_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 574553.857534
+    },
+    "surface_pin_maritime_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 564908.019719
+    },
+    "surface_lande_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 30331.696648
+    },
+    "surface_sans_couvert_ha": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 312096.875851
+    },
+    "taux_boisement": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 392.929922
+    },
+    "part_coniferes": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 179.672665
+    },
+    "part_sans_couvert": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 111.140386
+    }
+   },
+   "md5": "b21d819069875d5ee3477669b34128f2"
+  },
+  "gold_commune_jour": {
+   "lignes": 280840,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "date": {
+     "type": "DATE",
+     "nuls": 0,
+     "distincts": 238
+    },
+    "saison": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 568560580.0
+    },
+    "niveau_j1": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 335705.0
+    },
+    "niveau_j2": {
+     "type": "INTEGER",
+     "nuls": 2360,
+     "somme": 327566.0
+    },
+    "nb_feux": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 244.0
+    }
+   },
+   "md5": "a1e84a2dc56e1178168911fcd36ecbee"
+  },
+  "gold_commune_route": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "km_routes_foret": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 29075.50596
+    },
+    "km_chemins_foret": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 67308.049409
+    },
+    "km_sentiers_foret": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 4169.487519
+    },
+    "densite_routes_km_km2_foret": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 7612.49992
+    },
+    "vehicules_km_jour_foret": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 13536272.290945
+    }
+   },
+   "md5": "225f2762fbd3103c1803b6d3badd4bae"
+  },
+  "gold_commune_saison": {
+   "lignes": 24780,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "saison": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 49956480.0
+    },
+    "nb_feux": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 3925.0
+    },
+    "nb_feux_humains": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 769.0
+    },
+    "nb_malveillance": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 156.0
+    },
+    "nb_accidentels": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 302.0
+    },
+    "nb_involontaires_particulier": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 134.0
+    },
+    "nb_feux_naturels": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 968.0
+    },
+    "nb_cause_inconnue": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 2188.0
+    },
+    "saison_non_publiee": {
+     "type": "BOOLEAN",
+     "nuls": 0,
+     "distincts": 2
+    },
+    "malveillance_5_saisons_prec": {
+     "type": "HUGEINT",
+     "nuls": 1180,
+     "somme": 625.0
+    },
+    "malveillance_10_saisons_prec": {
+     "type": "HUGEINT",
+     "nuls": 1180,
+     "somme": 1007.0
+    },
+    "feux_5_saisons_prec": {
+     "type": "HUGEINT",
+     "nuls": 1180,
+     "somme": 18138.0
+    },
+    "feux_10_saisons_prec": {
+     "type": "HUGEINT",
+     "nuls": 1180,
+     "somme": 32345.0
+    },
+    "nb_saisons_dispo_5": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 106200.0
+    }
+   },
+   "md5": "e819745b5f8b1a20898ba0854c1d9724"
+  },
+  "gold_commune_tourisme": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "population_2026": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 2457665.0
+    },
+    "chambres_hotel": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 20618.0
+    },
+    "emplacements_camping": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 74170.0
+    },
+    "lits_autres_hebergements": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 58325.0
+    },
+    "residences_secondaires": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 155499.48972
+    },
+    "capacite_touristique_lits": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 1099568.4486
+    },
+    "taux_fonction_touristique": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 533.338952
+    },
+    "population_estivale_max": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 3557233.4486
+    }
+   },
+   "md5": "77bef5accea4ad81d146c24bae97213d"
+  },
+  "gold_evaluation_regles": {
+   "lignes": 18,
+   "colonnes": {
+    "regle": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "feux": {
+     "type": "HUGEINT",
+     "nuls": 0,
+     "somme": 1464.0
+    },
+    "feux_couverts": {
+     "type": "HUGEINT",
+     "nuls": 0,
+     "somme": 699.0
+    },
+    "commune_jours": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 1685040.0
+    },
+    "commune_jours_declenches": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 229821.0
+    },
+    "fausses_alertes": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 229164.0
+    },
+    "rappel": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 8.439539
+    },
+    "charge": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 2.336995
+    },
+    "part_fausses_alertes": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 17.920769
+    }
+   },
+   "md5": "9ccf1316e73eee4ba42e539ce5e7cc98"
+  },
+  "gold_feu_cause": {
+   "lignes": 5948,
+   "colonnes": {
+    "id_feu": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 5948
+    },
+    "annee": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 11980351.0
+    },
+    "date": {
+     "type": "DATE",
+     "nuls": 0,
+     "distincts": 2410
+    },
+    "en_saison": {
+     "type": "BOOLEAN",
+     "nuls": 0,
+     "distincts": 2
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 758
+    },
+    "surface_m2": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 404772892.0
+    },
+    "nature": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    },
+    "cause_groupe": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "famille_causalite": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 6
+    },
+    "certitude_cause": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 11145.0
+    },
+    "certitude_libelle": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    }
+   },
+   "md5": "51c4186a89bc9f73d35ef3bb3da49870"
+  },
+  "gold_indice_causalite": {
+   "lignes": 1180,
+   "colonnes": {
+    "code_insee": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 1180
+    },
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "feux_attendus_saison": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 172.903635
+    },
+    "indice_causalite": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 590.0
+    },
+    "classe": {
+     "type": "INTEGER",
+     "nuls": 0,
+     "somme": 3540.0
+    },
+    "sous_indice_combustible": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 590.0
+    },
+    "sous_indice_routes_trafic": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 590.0
+    },
+    "sous_indice_tourisme_population": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 590.0
+    },
+    "sous_indice_malveillance": {
+     "type": "DOUBLE",
+     "nuls": 0,
+     "somme": 590.0
+    },
+    "famille_dominante": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 4
+    }
+   },
+   "md5": "7aac56bcae7fe2393a0f6fa66cc2d217"
+  },
+  "gold_mdf_jour": {
+   "lignes": 1122,
+   "colonnes": {
+    "num_dep": {
+     "type": "VARCHAR",
+     "nuls": 0,
+     "distincts": 3
+    },
+    "date": {
+     "type": "DATE",
+     "nuls": 0,
+     "distincts": 374
+    },
+    "niveau_j1": {
+     "type": "INTEGER",
+     "nuls": 9,
+     "somme": 1476.0
+    },
+    "niveau_j2": {
+     "type": "INTEGER",
+     "nuls": 9,
+     "somme": 1442.0
+    },
+    "revision": {
+     "type": "INTEGER",
+     "nuls": 18,
+     "somme": 34.0
+    },
+    "saison": {
+     "type": "BIGINT",
+     "nuls": 0,
+     "somme": 2272083.0
+    }
+   },
+   "md5": "f63dae1c79c7a33c8a28389e914db837"
+  }
+ }
+}
