@@ -6,7 +6,7 @@
 
 Étapes (hypothèses dans parametres.yaml, fixées avant de lire les résultats) :
     1. charger l'indice (contrat dans indice.py) et les feux du jour par commune ;
-    2. CALIBRATION : mesurer chaque seuil 0-100 et choisir le seuil selon chaque critère
+    2. CALIBRATION : mesurer chaque seuil de la grille et choisir le seuil selon chaque critère
        (détection, budget, coût, Youden), le critère principal donnant le seuil proposé ;
     3. ÉVALUATION sur des saisons jamais vues : rappel et charge au seuil proposé, contre
        la règle MDF J1 ≥ 2 sur les mêmes jours, aux grains commune × jour et département × jour,
@@ -44,6 +44,29 @@ def pct(x):
 
 def nb(x):
     return f"{int(x):,}".replace(",", " ")
+
+
+def fs(x):
+    """Seuil lisible : 3 chiffres significatifs, virgule décimale."""
+    return f"{x:.3g}".replace(".", ",")
+
+
+def construire_grille(g: dict, *series) -> np.ndarray:
+    """Seuils testés : grille fixe, ou quantiles de la calibration (indépendants de l'échelle)."""
+    if g.get("mode", "fixe") == "fixe":
+        return np.arange(g["min"], g["max"] + g["pas"] / 2, g["pas"])
+    q = np.linspace(0, 1, int(g["points"]))
+    v = np.concatenate([np.quantile(np.asarray(x, float), q) for x in series])
+    v = np.array([float(f"{x:.3g}") for x in v])
+    return np.unique(v)
+
+
+def axe_seuil(ax, log_x):
+    """Axe des seuils : logarithmique pour un indice très concentré près de 0."""
+    if log_x:
+        from matplotlib.ticker import FuncFormatter
+        ax.set_xscale("log")
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: fs(v)))
 
 
 def table_md(df: pd.DataFrame) -> list[str]:
@@ -90,6 +113,7 @@ def main(argv=None):
     p.add_argument("--membre", default=None)
     p.add_argument("--sujet", default=None)
     p.add_argument("--question", default=None)
+    p.add_argument("--note", action="append", default=None, help="Limite propre à l'indice, ajoutée à la fiche (répétable)")
     args = p.parse_args(argv)
     P = yaml.safe_load(Path(args.parametres).read_text(encoding="utf-8"))
     s = Sortie(args)
@@ -101,8 +125,16 @@ def main(argv=None):
     notes.append(f"Évaluation restreinte aux jours où la MDF est publiée ({nb(len(eva_m))} commune-jours sur "
                  f"{nb(len(eva))} ; {nb(eva['nb_feux'].sum() - eva_m['nb_feux'].sum())} feu(x) écarté(s)) "
                  "pour comparer la règle MDF et l'indice sur les mêmes jours.")
+    dj = ev.par_departement_jour(df, P["agregation_departement"])
+    dj_cal = dj[dj["periode"] == "calibration"]
     g = P["grille"]
-    grille = np.arange(g["min"], g["max"] + g["pas"] / 2, g["pas"])
+    grille = construire_grille(g, cal["indice"], dj_cal["indice"])
+    log_x = g.get("mode", "fixe") == "quantiles" and grille.min() > 0
+    if log_x:
+        notes.append(f"Seuils testés : {len(grille)} valeurs aux quantiles de la calibration "
+                     f"(de {fs(grille.min())} à {fs(grille.max())}), axes des seuils en échelle logarithmique.")
+    if args.note:
+        notes.extend(args.note)
 
     # ------------------------------------------------ 2. calibration et choix
     c_cal = ev.courbe(cal["indice"], cal["nb_feux"], grille)
@@ -123,8 +155,6 @@ def main(argv=None):
                             b["tirages"], b["graine"], b["niveau"])
 
     # ------------------------------------------------ évaluation département × jour
-    dj = ev.par_departement_jour(df, P["agregation_departement"])
-    dj_cal = dj[dj["periode"] == "calibration"]
     dj_eva = dj[(dj["periode"] == "evaluation") & dj["mdf_publie"].fillna(False) & dj["niveau_mdf_j1"].notna()]
     dc_cal = ev.courbe(dj_cal["indice"], dj_cal["nb_feux"], grille)
     s0_dj = ev.seuil_principal(ev.choisir(dc_cal, P["criteres"]), pr)
@@ -160,9 +190,10 @@ def main(argv=None):
     ax.plot(c_cal["seuil"], 100 * c_cal["rappel"], color=ORANGE, lw=2, label="feux couverts (rappel)")
     ax.plot(c_cal["seuil"], 100 * c_cal["charge"], color=GRIS, lw=2, label="communes-jours mobilisés (charge)")
     ax.axvline(s0, color=NOIR, ls="--", lw=1)
-    ax.annotate(f"seuil proposé {s0:g}\n{pct(lc['rappel'])} des feux\n{pct(lc['charge'])} des communes-jours",
+    ax.annotate(f"seuil proposé {fs(s0)}\n{pct(lc['rappel'])} des feux\n{pct(lc['charge'])} des communes-jours",
                 (s0, 100 * lc["rappel"]), xytext=(8, 6), textcoords="offset points", fontsize=9)
     ax.set_ylim(0, 102)
+    axe_seuil(ax, log_x)
     ax.legend(frameon=False, loc="upper right")
     s.graphique(fig, "seuil-rappel-charge", "Calibration : part des feux couverts et part des communes-jours "
                                              "mobilisés pour chaque seuil ; tirets = seuil proposé")
@@ -174,7 +205,7 @@ def main(argv=None):
     ax.plot([0, 100], [0, 100], color=GRIS, ls=":", lw=1)
     ax.text(70, 62, "hasard", color=GRIS, fontsize=8)
     ax.scatter([100 * r_ind["charge"]], [100 * r_ind["rappel"]], s=70, color=ORANGE, edgecolor="white", zorder=3)
-    ax.annotate(f"indice ≥ {s0:g} ({a_eva})", (100 * r_ind["charge"], 100 * r_ind["rappel"]),
+    ax.annotate(f"indice ≥ {fs(s0)} ({a_eva})", (100 * r_ind["charge"], 100 * r_ind["rappel"]),
                 xytext=(8, -14), textcoords="offset points", fontsize=9)
     ax.scatter([100 * r_mdf["charge"]], [100 * r_mdf["rappel"]], s=70, marker="s", color=NOIR, zorder=3)
     ax.annotate(f"{REF} ({a_eva})", (100 * r_mdf["charge"], 100 * r_mdf["rappel"]), xytext=(-8, 8),
@@ -190,17 +221,18 @@ def main(argv=None):
         ax.plot(c_cal["seuil"], cout / cout.min(), color=coul, lw=2, label=f"{nom} : 1 feu manqué = {k} communes-jours")
         i = cout[cout == cout.min()].index.max()
         ax.scatter([c_cal.loc[i, "seuil"]], [1], color=coul, zorder=3)
-        ax.annotate(f"{c_cal.loc[i, 'seuil']:g}", (c_cal.loc[i, "seuil"], 1), xytext=(0, -14),
+        ax.annotate(f"{fs(c_cal.loc[i, 'seuil'])}", (c_cal.loc[i, "seuil"], 1), xytext=(0, -14),
                     textcoords="offset points", ha="center", fontsize=8)
     ax.set_ylim(0.9, 3)
+    axe_seuil(ax, log_x)
     ax.legend(frameon=False)
     s.graphique(fig, "cout-par-scenario", "Coût = communes-jours mobilisés + k × feux non couverts ; point = seuil "
                                            "le moins coûteux de chaque scénario")
 
     fig, axes = graphiques.plt.subplots(1, 2, figsize=graphiques.TAILLE, sharey=True)
-    lot = [("commune × jour", [(f"indice ≥ {s0:g}", r_ind, ORANGE), (f"indice ≥ {s_eq:g}\n(même charge)", r_eq, GRIS),
+    lot = [("commune × jour", [(f"indice ≥ {fs(s0)}", r_ind, ORANGE), (f"indice ≥ {fs(s_eq)}\n(même charge)", r_eq, GRIS),
                                (REF, r_mdf, NOIR)]),
-           ("département × jour", [(f"indice ≥ {s0_dj:g}", rd_ind, ORANGE), (REF, rd_mdf, NOIR)])]
+           ("département × jour", [(f"indice ≥ {fs(s0_dj)}", rd_ind, ORANGE), (REF, rd_mdf, NOIR)])]
     for ax, (titre, regles) in zip(axes, lot):
         x = np.arange(2)
         larg = 0.8 / len(regles)
@@ -226,7 +258,7 @@ def main(argv=None):
     s.graphique(fig, "evaluation-contre-mdf", f"Évaluation {a_eva} ; traits fins = intervalle à {b['niveau']:.0%} "
                                               "(rééchantillonnage des jours)")
 
-    fig, ax = graphiques.figure(f"Au seuil proposé ({s0:g}) : saison par saison",
+    fig, ax = graphiques.figure(f"Au seuil proposé ({fs(s0)}) : saison par saison",
                                 "Saison", "Part du total (%)")
     ax.plot(sai["saison"], 100 * sai["rappel"], color=ORANGE, lw=2, marker="o", ms=4, label="feux couverts")
     ax.plot(sai["saison"], 100 * sai["charge"], color=GRIS, lw=2, marker="o", ms=4, label="communes-jours mobilisés")
@@ -249,29 +281,29 @@ def main(argv=None):
 
     # ------------------------------------------------ fiche
     choix_aff = pd.DataFrame({
-        "Critère": choix["critere"], "Paramètre": choix["parametre"], "Seuil": choix["seuil"],
+        "Critère": choix["critere"], "Paramètre": choix["parametre"], "Seuil": choix["seuil"].map(fs),
         "Feux couverts (calib.)": choix["rappel"].map(pct), "Mobilisation (calib.)": choix["charge"].map(pct)})
     icx = ic.set_index("regle")
     eval_aff = pd.DataFrame([
-        {"Grain": "commune × jour", "Règle": f"indice ≥ {s0:g} (proposé)", "Feux couverts": pct(r_ind["rappel"]),
+        {"Grain": "commune × jour", "Règle": f"indice ≥ {fs(s0)} (proposé)", "Feux couverts": pct(r_ind["rappel"]),
          "IC": f"{pct(icx.loc['indice', 'rappel_bas'])} – {pct(icx.loc['indice', 'rappel_haut'])}",
          "Mobilisation": pct(r_ind["charge"]), "Feux pour 1 000 déclenchés": f"{r_ind['feux_pour_1000']:.2f}"},
-        {"Grain": "commune × jour", "Règle": f"indice ≥ {s_eq:g} (même charge que la MDF, lu sur l'évaluation)",
+        {"Grain": "commune × jour", "Règle": f"indice ≥ {fs(s_eq)} (même charge que la MDF, lu sur l'évaluation)",
          "Feux couverts": pct(r_eq["rappel"]), "IC": "–", "Mobilisation": pct(r_eq["charge"]),
          "Feux pour 1 000 déclenchés": f"{r_eq['feux_pour_1000']:.2f}"},
         {"Grain": "commune × jour", "Règle": REF, "Feux couverts": pct(r_mdf["rappel"]),
          "IC": f"{pct(icx.loc['mdf', 'rappel_bas'])} – {pct(icx.loc['mdf', 'rappel_haut'])}",
          "Mobilisation": pct(r_mdf["charge"]), "Feux pour 1 000 déclenchés": f"{r_mdf['feux_pour_1000']:.2f}"},
-        {"Grain": "département × jour", "Règle": f"indice ({P['agregation_departement']}) ≥ {s0_dj:g}",
+        {"Grain": "département × jour", "Règle": f"indice ({P['agregation_departement']}) ≥ {fs(s0_dj)}",
          "Feux couverts": pct(rd_ind["rappel"]), "IC": "–", "Mobilisation": pct(rd_ind["charge"]),
          "Feux pour 1 000 déclenchés": f"{rd_ind['feux_pour_1000']:.1f}"},
         {"Grain": "département × jour", "Règle": REF, "Feux couverts": pct(rd_mdf["rappel"]), "IC": "–",
          "Mobilisation": pct(rd_mdf["charge"]), "Feux pour 1 000 déclenchés": f"{rd_mdf['feux_pour_1000']:.1f}"},
     ])
     dep_aff = pd.DataFrame({
-        "Dép.": par_dep["dep"], "Seuil local": par_dep["seuil_local"], "Feux (éval.)": par_dep["feux_eval"],
+        "Dép.": par_dep["dep"], "Seuil local": par_dep["seuil_local"].map(fs), "Feux (éval.)": par_dep["feux_eval"],
         "Seuil local : feux / mobilisation": [f"{pct(a)} / {pct(b_)}" for a, b_ in zip(par_dep["rappel_seuil_local"], par_dep["charge_seuil_local"])],
-        f"Seuil commun {s0:g} : feux / mobilisation": [f"{pct(a)} / {pct(b_)}" for a, b_ in zip(par_dep["rappel_seuil_commun"], par_dep["charge_seuil_commun"])],
+        f"Seuil commun {fs(s0)} : feux / mobilisation": [f"{pct(a)} / {pct(b_)}" for a, b_ in zip(par_dep["rappel_seuil_commun"], par_dep["charge_seuil_commun"])],
         f"{REF} : feux / mobilisation": [f"{pct(a)} / {pct(b_)}" for a, b_ in zip(par_dep["rappel_mdf"], par_dep["charge_mdf"])]})
     try:
         import duckdb
@@ -283,7 +315,7 @@ def main(argv=None):
         f"# Seuil de déclenchement · {s.sujet}", "",
         "| Rubrique | Valeur |", "| --- | --- |",
         f"| Date | {s.date} |", f"| Membre | {s.membre} |", f"| Indice | `{args.indice}` |",
-        f"| Seuil proposé | **{s0:g}** (critère `{pr['nom']}` = {pr['valeur']}, calibration {a_cal}) |",
+        f"| Seuil proposé | **{fs(s0)}** (critère `{pr['nom']}` = {pr['valeur']}, calibration {a_cal}) |",
         f"| Commit | `{s.commit}` |", f"| Environnement | Python {platform.python_version()}, DuckDB {v_duck} |", "",
         "## Question posée", "", args.question or "_(non précisée : passer --question)_", "",
         "## Reproduire", "", "```bash",
@@ -316,9 +348,9 @@ def main(argv=None):
                          "| Date | Membre | Indice | Seuil proposé | Feux couverts (éval.) | Mobilisation (éval.) | "
                          "Commit | Fiche |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
     with index.open("a", encoding="utf-8") as f:
-        f.write(f"| {s.date} | {s.membre} | `{args.indice}` | {s0:g} | {pct(r_ind['rappel'])} | {pct(r_ind['charge'])} | "
+        f.write(f"| {s.date} | {s.membre} | `{args.indice}` | {fs(s0)} | {pct(r_ind['rappel'])} | {pct(r_ind['charge'])} | "
                 f"`{s.commit.split()[0]}` | [fiche]({s.dossier.name}/fiche.md) |\n")
-    print(f"[seuil] fiche : {(s.dossier / 'fiche.md').relative_to(DEPOT)} · seuil proposé {s0:g}")
+    print(f"[seuil] fiche : {(s.dossier / 'fiche.md').relative_to(DEPOT)} · seuil proposé {fs(s0)}")
 
 
 if __name__ == "__main__":

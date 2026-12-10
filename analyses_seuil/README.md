@@ -2,7 +2,7 @@
 
 **Question** : à partir de quelle valeur de l'indice de risque (KPI de pilotage, 0 à 100) le SDIS 33 doit-il déclencher son dispositif renforcé, pour couvrir assez de départs de feu sans mobiliser trop de communes-jours ?
 
-Ce dossier est la base du calcul. Il est prêt avant l'indice : dès que l'indice de pilotage existe au format ci-dessous, une commande donne le seuil, son évaluation et la fiche qui les justifie. En attendant, la chaîne tourne sur un indice **provisoire** (l'IFM converti en 0-100), qui ne fixe pas le seuil 2027.
+Une commande donne le seuil, son évaluation et la fiche qui les justifie, pour tout indice au format ci-dessous. L'indice de pilotage est celui de [`analyses_kpi/indice`](../analyses_kpi/indice/README.md) (régression logistique sur les 5 sous-KPI, probabilité de départ × 100), exporté en `data/gold/gold_indice_risque.parquet`. Un indice **provisoire** (l'IFM converti en 0-100) reste disponible pour comparaison ; il ne fixe pas le seuil 2027.
 
 ## 1. Contrat de l'indice (à respecter par l'indice de pilotage)
 
@@ -21,7 +21,7 @@ Ce dossier est la base du calcul. Il est prêt avant l'indice : dès que l'indic
 
 | Étape | Ce qui est fait | Sur quelles saisons |
 | --- | --- | --- |
-| Calibration | Pour chaque seuil de 0 à 100 : part des feux couverts (rappel), part des communes-jours mobilisés (charge), fausses alertes. Choix du seuil selon chaque critère. | 2006-2023 |
+| Calibration | Pour chaque seuil de la grille (par défaut un seuil à chaque millième de la distribution de l'indice en calibration, quelle que soit son échelle) : part des feux couverts (rappel), part des communes-jours mobilisés (charge), fausses alertes. Choix du seuil selon chaque critère. | 2006-2023 |
 | Évaluation | Le seuil choisi est appliqué tel quel à des saisons jamais vues, et comparé à la règle officielle **MDF J1 ≥ 2** sur les mêmes jours, avec un intervalle de confiance (rééchantillonnage des jours). | 2024-2025 |
 | Deux grains | commune × jour (grain d'évaluation du projet) et département × jour (indice moyen du département, référence demandée par la décision transversale). | les deux |
 | Local | Seuil recalculé département par département, comparé au seuil commun. | les deux |
@@ -47,11 +47,15 @@ Fixés **avant** de lire les résultats ; les changer = un commit à part, avec 
 Depuis la racine du dépôt, avec l'environnement du dépôt :
 
 ```bash
+# indice de pilotage (le Parquet n'est pas versionné : le régénérer d'abord)
+.venv/Scripts/python -m analyses_kpi.indice.scripts.export_indice
+.venv/Scripts/python -m analyses_seuil.calculer --indice fichier:data/gold/gold_indice_risque.parquet --question "<la demande>"
+
 .venv/Scripts/python -m analyses_seuil.calculer --question "<la demande>"                     # indice provisoire (IFM)
 .venv/Scripts/python -m analyses_seuil.calculer --indice table:<table_de_l_indice> --question "<la demande>"
 ```
 
-Options : `--deps 33`, `--parametres <autre.yaml>`, `--sujet`, `--membre`.
+Options : `--deps 33`, `--parametres <autre.yaml>`, `--sujet`, `--membre`, `--note "<limite propre à l'indice>"` (répétable, ajoutée à la fiche).
 
 ## 5. Sorties
 
