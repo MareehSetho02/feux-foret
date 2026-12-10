@@ -45,6 +45,8 @@ Une régression logistique sur les cinq sous-KPI, apprise sur 2006-2023, classe 
 | --- | --- |
 | [`scripts/batiments_interface.py`](scripts/batiments_interface.py) | bâtiments d'habitation dans la zone OLD, par commune et année d'apparition → `donnees/batiments_interface.csv` |
 | [`scripts/regression_logistique.py`](scripts/regression_logistique.py) | table commune-jour, régression, test 2024-2025, validation glissante, seuils, fiche |
+| [`scripts/graphe_alertes_justifiees.py`](scripts/graphe_alertes_justifiees.py) | alertes suivies d'un départ pour 1 000, à part d'alertes égale |
+| [`scripts/export_indice.py`](scripts/export_indice.py) | indice de toutes les communes-jours 2006-2025 → `data/gold/gold_indice_risque.parquet` (`code_insee`, `date`, `indice` entre 0 et 100, contrôles de doublons, de valeurs manquantes et de couverture) |
 
 ## Statut
 
