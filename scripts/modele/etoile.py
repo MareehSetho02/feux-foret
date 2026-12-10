@@ -16,7 +16,7 @@ Usage : python -m scripts.modele.etoile
 from __future__ import annotations
 
 from scripts import meta, registre
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 from scripts.consolidation import survivance
 from scripts.consolidation.cadre import creer, existe, temp, valeur
 
@@ -604,4 +604,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     raise SystemExit(main())

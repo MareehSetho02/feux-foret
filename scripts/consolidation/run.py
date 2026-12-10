@@ -10,7 +10,7 @@ Usage : python -m scripts.consolidation.run [étape ...]   (territoire forêt r�
 from __future__ import annotations
 
 from scripts import meta
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 from scripts.consolidation import carreau, foret, meteo, rapprochement, territoire
 from scripts.consolidation.cadre import valeur
 
@@ -48,4 +48,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     raise SystemExit(main())

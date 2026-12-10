@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections import Counter
 
 from scripts import registre
-from scripts.config import ROOT
+from scripts.config import ROOT, console_utf8
 
 SORTIE = ROOT / "docs" / "modelisation" / "triage_sources.md"
 ORDRE = {s: i for i, s in enumerate(registre.STATUTS)}
@@ -57,4 +57,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

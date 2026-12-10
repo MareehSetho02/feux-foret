@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 
 from scripts.consolidation.cadre import creer
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 
 LE = [6.5, 7.5, 9.0, 12.8, 13.9, 13.9, 12.4, 10.9, 9.4, 8.0, 7.0, 6.0]   # DMC, ~46° N
 LF = [-1.6, -1.6, -1.6, 0.9, 3.8, 5.8, 6.4, 5.0, 2.4, 0.4, -1.6, -1.6]   # DC
@@ -158,4 +158,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

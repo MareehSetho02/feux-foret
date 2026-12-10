@@ -17,6 +17,7 @@ import os
 import pathlib
 
 import requests
+from scripts.config import console_utf8
 
 BASE = "https://public-api.meteofrance.fr/public/DPMeteoForets/v1"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -78,4 +79,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

@@ -1,21 +1,23 @@
 # Récapitulatif : consolidation de la base `feux.duckdb`
 
-Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Rien n'a été poussé ni fusionné ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
+Branche `feat/consolidation-bdd`. Mis à jour à la fin de chaque étape. Branche poussée sur origin, PR #6 ouverte vers `main`, pas encore fusionnée ; `data/raw` n'a jamais été modifié. Les décisions détaillées sont dans le [journal](journal_de_decisions.md) § 6 (D-CONSO-xx).
 
-Dernière mise à jour : 2026-12-09, étape 10 bis recettée (11 / 11), arbre de KPI ajouté, branche poussée sur origin.
+Dernière mise à jour : 2026-12-10, corrections de la relecture de la PR #6 (encodage des sorties, plan de la branche sans objet sur `main`).
 
 ## Plan de la branche
 
-Mis à jour dans chaque commit de la branche (D-CONSO-126). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit ; la recette l'exécute aussi.
+> **Archivé à la fusion dans main.** Ce plan décrit la branche de travail `feat/consolidation-bdd` jusqu'à sa fusion par la PR #6. Après la fusion, il ne décrit plus l'état courant de `main` : la recette affiche alors « plan de la branche : sans objet sur main » (D-CONSO-128).
 
-- **Étape en cours** : aucune ; étape 10 bis (combustible daté par saison) terminée, recette 11 / 11 ✅. Branche poussée sur `origin/feat/consolidation-bdd` sur accord de l'utilisateur (push simple, ni merge ni PR).
-- **Dernier commit** : « docs(kpi): arbre de KPI à jour, fausses alertes hors décision » (commit précédent : 842a288). Ajoute `docs/sources/Arbre_KPI_SDIS33.pdf`, l'arbre de KPI à jour (« Fausses alertes » hors décision), référence de l'évaluation avant / après.
+Mis à jour dans chaque commit de la branche (D-CONSO-126). Contrôle sur la branche de travail : `python -m scripts.quality.plan_branche` après chaque commit ; la recette l'exécute aussi, sauf sur `main` et sur un commit de fusion.
+
+- **Étape en cours** : corrections de la relecture de la PR #6 : sorties en UTF-8 dans chaque point d'entrée (D-CONSO-127), contrôle du plan sans objet sur `main` et sur un commit de fusion (D-CONSO-128) ; recette complète à relancer.
+- **Dernier commit** : « fix(console): sorties UTF-8 sous Windows, plan de la branche sans objet sur main » (commit précédent : 6f6b5ec).
 - **Étapes restantes** :
-  1. évaluation avant / après sur l'arbre de KPI à jour (`docs/sources/Arbre_KPI_SDIS33.pdf`, fausses alertes hors décision) ;
-  2. merge ou PR vers `main` **sur accord de l'utilisateur seulement** ;
+  1. recette complète, puis push de `feat/consolidation-bdd` pour mettre à jour la PR #6 (branche poussée, PR #6 ouverte) ;
+  2. fusion de la PR #6 dans `main`, **sur accord de l'utilisateur seulement** ;
   3. ré-extraction de la BDIFF dès publication de la saison 2026 (`python -m scripts.pipeline --source BDIFF`), puis recette.
 - **Points bloqués** :
-  - BDIFF 2026 non publiée (avertissement d'actualité : 346 j > 180) : la saison la plus extrême manque au modèle ; l'indice 2027 garde les antécédents 2021-2025 ;
+  - BDIFF 2026 non publiée (avertissement d'actualité) : la saison la plus extrême manque au modèle ; l'indice 2027 garde les antécédents 2021-2025 ;
   - EWDS et FIRMS « à ingérer » (compte requis, variables dans `.env.example`) ;
   - saisons antérieures à l'édition BD Forêt (2006-2016 en Gironde, 2006-2018 dans les Landes et le Lot-et-Garonne) : forêt d'une édition postérieure, aucune édition antérieure au registre (limite notée, D-CONSO-123) ;
   - densité de routes calculée sur la forêt d'édition (`int_zone_foret_commune`), pas sur la forêt sur pied.
@@ -38,7 +40,7 @@ Réponses de l'utilisateur, à respecter :
 - archive complète en Bronze, Silver limité à l'emprise + 2 km ;
 - la tolérance de non-perte forêt (1e-4) n'est pas modifiée.
 
-## 1. Commits (locaux, non poussés)
+## 1. Commits
 
 | Commit | Étape |
 | --- | --- |
@@ -57,7 +59,8 @@ Réponses de l'utilisateur, à respecter :
 | 4f0f3a6 | test(recette) : recette après l'étape 10, 9 vérifications conformes |
 | de00ea9 | fix(combustible) : facteur daté par saison, sans fuite du futur (étape 10 bis) |
 | 842a288 | test(recette) : recette après le combustible daté, 11 vérifications conformes |
-| (ce commit) | docs(kpi) : arbre de KPI à jour, fausses alertes hors décision |
+| 6f6b5ec | docs(kpi) : arbre de KPI à jour, fausses alertes hors décision |
+| (ce commit) | fix(console) : sorties UTF-8 sous Windows, plan de la branche sans objet sur main (relecture PR #6) |
 
 ## 2. Bronze (étape 2)
 
@@ -315,8 +318,14 @@ Journal § 6.10 (D-CONSO-120 à 125).
 - Rapports régénérés identiques au commit de00ea9 hors horodatage (indicateurs, qualité, non-régression, gouvernance).
 - Fichier non suivi `docs/sources/Arbre_KPI_SDIS33.pdf` apparu pendant la recette : non créé par cette étape, laissé hors du commit de recette ; commité à part ensuite sur demande de l'utilisateur (arbre de KPI à jour, fausses alertes hors décision).
 
-## 15. Reste à faire
+## 15. Corrections de la relecture de la PR #6 (2026-12-10, D-CONSO-127, D-CONSO-128)
 
+- **Encodage** : une sortie redirigée vers un fichier est encodée en cp1252 sous Windows. Reproduction sans `PYTHONIOENCODING` : `python -m scripts.pipeline consolidation etoile marts > run.log` finit en **code 1** (`UnicodeEncodeError: 'charmap' codec can't encode character '\u2192'`, export des vues `data/gold/vues/`). Correction : `scripts.config.console_utf8()` (stdout et stderr en UTF-8, `errors="replace"`) appelée au démarrage des 23 points d'entrée `python -m` de `scripts/` ; les 7 appels ponctuels à `sys.stdout.reconfigure` sont remplacés par elle. Les points d'entrée de `analyses_kpi/_commun` sont sur `feat/protocole-validation-kpi` : corrigés là, après fusion de cette branche.
+- **Plan de la branche** : `plan_branche.sans_objet()` ; la recette n'applique `verifier()` que hors de `main` et hors d'un commit de fusion, et affiche sinon « plan de la branche : sans objet sur main ». La commande manuelle reste inchangée pour les branches de travail.
+- **Recette** : nouvelle vérification « Sortie redirigée sans PYTHONIOENCODING » (étape `marts` en sous-processus, sortie vers un fichier, `PYTHONIOENCODING` et `PYTHONUTF8` retirés de l'environnement, code 0 attendu).
+
+## 16. Reste à faire
+
+- Fusion de la PR #6 dans `main`, sur accord de l'utilisateur seulement.
 - Ré-extraction BDIFF dès publication de la saison 2026.
-- Branche poussée sur origin le 2026-12-09 (accord de l'utilisateur) ; aucun merge ni PR sans nouvel accord.
-- Évaluation avant / après sur l'arbre de KPI à jour (fausses alertes hors décision).
+- L'évaluation avant / après (référence MDF J1 ≥ 2) se fait côté analyses de KPI (`analyses_kpi/`, rapport de décision), plus dans cette branche.

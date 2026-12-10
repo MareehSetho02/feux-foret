@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import glob
 
-from scripts.config import RAW, ROOT, connect
+from scripts.config import RAW, ROOT, connect, console_utf8
 
 SORTIE = ROOT / "docs" / "resultats" / "entonnoir_effis.md"
 ETAPES = ["bronze", "silver_effis", "post_edition", "bdforet_toutes", "bdforet_foret", "masque", "bdiff_foret"]
@@ -103,4 +103,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

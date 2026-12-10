@@ -15,7 +15,7 @@ import datetime as dt
 import sys
 from dataclasses import dataclass
 
-from scripts.config import RESULTATS, connect
+from scripts.config import RESULTATS, connect, console_utf8
 from scripts.quality import actualite, generiques
 
 
@@ -121,7 +121,7 @@ CONTROLES = [
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
+    console_utf8()
     con = connect(read_only=True)
     tables = {r[0] for r in con.sql("SHOW TABLES").fetchall()}
     lignes, echecs = [], 0
@@ -183,4 +183,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     sys.exit(main())

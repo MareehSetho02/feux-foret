@@ -27,7 +27,7 @@ import fnmatch
 import sys
 
 from scripts import registre
-from scripts.config import ROOT, connect
+from scripts.config import ROOT, connect, console_utf8
 from scripts.modele.etoile import GRAINS
 
 GOUV = ROOT / "docs" / "gouvernance"
@@ -176,7 +176,7 @@ def licences(tables, lues):
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
+    console_utf8()
     defs = {(r["colonne"], r["table"]): r for r in _csv(GOUV / "definitions.csv")}
     resp = _csv(GOUV / "responsabilites.csv")
     corr = _csv(CORRESPONDANCE)
@@ -196,4 +196,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     sys.exit(main())

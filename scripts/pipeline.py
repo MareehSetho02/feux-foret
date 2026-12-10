@@ -23,7 +23,7 @@ import argparse
 import sys
 
 from scripts.analysis import indicateurs
-from scripts.config import ROOT
+from scripts.config import ROOT, console_utf8
 from scripts.consolidation import run as consolidation
 from scripts.extract import bronze
 from scripts.gouvernance import documenter
@@ -100,4 +100,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     sys.exit(main())

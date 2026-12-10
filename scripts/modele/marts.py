@@ -10,7 +10,7 @@ Usage : python -m scripts.modele.marts
 """
 from __future__ import annotations
 
-from scripts.config import GOLD, connect
+from scripts.config import GOLD, connect, console_utf8
 from scripts.consolidation.cadre import creer
 from scripts.modele import vues
 
@@ -186,4 +186,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     raise SystemExit(main())

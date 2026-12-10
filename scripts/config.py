@@ -15,6 +15,20 @@ MOIS_SAISON = (6, 7, 8, 9)             # saison feux : juin à septembre
 MILLESIME_COG = 2026                   # millésime de référence des communes
 
 
+def console_utf8() -> None:
+    """Sorties standard en UTF-8 (caractères impossibles remplacés).
+
+    Sous Windows, une sortie redirigée vers un fichier ou un tube est encodée en cp1252 :
+    un « → » ou un « ≥ » y lève UnicodeEncodeError et arrête le programme. Chaque point
+    d'entrée (python -m …) l'appelle au démarrage ; sans effet si la sortie est déjà en UTF-8.
+    """
+    import sys
+
+    for flux in (sys.stdout, sys.stderr):
+        if hasattr(flux, "reconfigure"):
+            flux.reconfigure(encoding="utf-8", errors="replace")
+
+
 def http_session():
     """Session requests qui utilise le magasin de certificats du système.
 

@@ -23,7 +23,7 @@ import json
 import pathlib
 import sys
 
-from scripts.config import RESULTATS, ROOT, connect
+from scripts.config import RESULTATS, ROOT, connect, console_utf8
 
 NUM = ("TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT", "DOUBLE", "FLOAT", "DECIMAL",
        "UTINYINT", "USMALLINT", "UINTEGER", "UBIGINT", "REAL")
@@ -164,7 +164,7 @@ def comparer(chemin: pathlib.Path, prefixe: str, rapport: bool = True) -> int:
 
 
 def main(argv=None) -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
+    console_utf8()
     p = argparse.ArgumentParser()
     p.add_argument("action", choices=["capturer", "comparer"])
     p.add_argument("fichier")
@@ -179,4 +179,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     sys.exit(main())

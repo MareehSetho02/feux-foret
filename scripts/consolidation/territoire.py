@@ -21,7 +21,7 @@ from __future__ import annotations
 from scripts import registre
 from scripts.consolidation import survivance
 from scripts.consolidation.cadre import creer, temp, valeur
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 
 DEBUT_COG = "2003-01-01"   # première géographie de la table de passage
 FIN_OUVERTE = "9999-12-31"
@@ -100,4 +100,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

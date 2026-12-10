@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from scripts import meta
 from scripts.consolidation.cadre import creer, valeur
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 
 
 def carreau_commune(con):
@@ -60,4 +60,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

@@ -21,7 +21,7 @@ from __future__ import annotations
 import sys
 
 from scripts import registre
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 from scripts.consolidation import survivance, territoire
 from scripts.modele import etoile, marts
 from scripts.quality import controles
@@ -68,7 +68,7 @@ def _reconstruire():
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
+    console_utf8()
     echecs = []
     avant = _empreintes()
     sources0, corr0, regles0 = registre.sources, silver_cadre.correspondance, survivance.regles
@@ -121,4 +121,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     sys.exit(main())

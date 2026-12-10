@@ -12,18 +12,25 @@
    saison S ne croît que d'une saison à l'autre, et seulement s'il existe un contour
    EFFIS daté entre le 1er juin de S-1 et le 1er juin de S (contrôle temporel
    indépendant du calcul géométrique) ; elle est nulle avant le premier contour.
-6. Plan de la branche en tête du récapitulatif, à jour du dernier commit (D-CONSO-126).
+6. Plan de la branche en tête du récapitulatif, à jour du dernier commit (D-CONSO-126) ;
+   sans objet sur main et sur un commit de fusion (affiché, pas compté en échec).
+7. Sortie redirigée sans PYTHONIOENCODING : une étape courte du pipeline (marts, qui écrit
+   des caractères hors cp1252), lancée en sous-processus, sortie vers un fichier et
+   PYTHONIOENCODING / PYTHONUTF8 retirés de l'environnement, finit en code 0.
 
 Rapport : docs/resultats/recette.md. Usage : python -m scripts.quality.recette (≈ 25 min).
 """
 from __future__ import annotations
 
 import datetime as dt
+import os
+import subprocess
 import sys
+import tempfile
 import time
 
 from scripts import pipeline
-from scripts.config import RESULTATS, connect
+from scripts.config import RESULTATS, ROOT, connect, console_utf8
 from scripts.quality import plan_branche
 from scripts.quality.non_regression import empreinte, identiques
 
@@ -74,8 +81,21 @@ def _sans_fuite() -> tuple[bool, str]:
                          + (f" ; {', '.join(defauts)}" if defauts else ""))
 
 
+def _sortie_redirigee() -> tuple[bool, str]:
+    """Étape marts en sous-processus, sortie vers un fichier, sans réglage d'encodage."""
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+    with tempfile.TemporaryFile() as sortie:
+        code = subprocess.run([sys.executable, "-m", "scripts.pipeline", "marts"], cwd=ROOT, env=env,
+                              stdout=sortie, stderr=subprocess.STDOUT).returncode
+        sortie.seek(0)
+        brut = sortie.read()
+    hors_cp1252 = "→".encode("utf-8") in brut
+    return code == 0, (f"python -m scripts.pipeline marts > fichier : code {code}"
+                       + (", sortie UTF-8 avec « → »" if hors_cp1252 else ""))
+
+
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows cp1252
+    console_utf8()
     passages, etats = [], []
     for i in (1, 2):
         t0 = time.time()
@@ -88,7 +108,9 @@ def main() -> int:
     journaux_ok = all(b["comptes"].get(t, 0) > a["comptes"].get(t, 0) for t in JOURNAUX)
     residus = sorted(t for t in b["comptes"] if t.startswith("_"))
     fuite_ok, fuite_detail = _sans_fuite()
-    plan = plan_branche.verifier()
+    plan_hs = plan_branche.sans_objet()
+    plan = [] if plan_hs else plan_branche.verifier()
+    redirige_ok, redirige_detail = _sortie_redirigee()
     diff_empr = sorted(t for t in a["empreintes"]
                        if t not in b["empreintes"] or not identiques(a["empreintes"][t], b["empreintes"][t]))
     verifs = [
@@ -110,7 +132,8 @@ def main() -> int:
          f"{b['non_perte'][0]} contrôles, {b['non_perte'][1]} en écart"),
         ("Combustible daté sans fuite du futur", fuite_ok, fuite_detail),
         ("Plan de la branche en tête du récapitulatif, à jour du dernier commit", not plan,
-         "; ".join(plan) or "conforme"),
+         f"plan de la branche : {plan_hs}" if plan_hs else ("; ".join(plan) or "conforme")),
+        ("Sortie redirigée sans PYTHONIOENCODING", redirige_ok, redirige_detail),
     ]
     md = ["# Recette de la base consolidée", "",
           f"Générée par `python -m scripts.quality.recette` le {dt.datetime.now():%d/%m/%Y à %H:%M}. "
@@ -127,4 +150,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     sys.exit(main())

@@ -31,7 +31,7 @@ import json
 import os
 
 from scripts import meta, registre
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 from scripts.extract.ingest import ingest, unpack
 
 
@@ -170,4 +170,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    console_utf8()
     raise SystemExit(main())

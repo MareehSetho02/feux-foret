@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from scripts import meta
 from scripts.consolidation.cadre import creer, temp, valeur
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 
 SEUIL_HAUT, SEUIL_BAS = 0.75, 0.50
 RATIO_MIN = 0.30
@@ -106,4 +106,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

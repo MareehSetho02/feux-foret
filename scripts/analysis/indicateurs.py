@@ -35,7 +35,7 @@ from sklearn.linear_model import PoissonRegressor
 from sklearn.preprocessing import StandardScaler
 
 from scripts import meta
-from scripts.config import GOLD, RESULTATS, connect
+from scripts.config import GOLD, RESULTATS, connect, console_utf8
 
 FAMILLES = {
     "combustible": ["l_surface_foret", "part_coniferes", "l_surface_lande", "part_sans_couvert"],
@@ -432,4 +432,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

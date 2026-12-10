@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from scripts import meta
 from scripts.consolidation.cadre import creer, existe, temp, valeur
-from scripts.config import connect
+from scripts.config import connect, console_utf8
 
 TAMPON_FORET_M = 50
 CONIFERES = ("%pin%", "%conif%", "%sapin%", "%douglas%", "%mélèze%")
@@ -266,4 +266,5 @@ def main():
 
 
 if __name__ == "__main__":
+    console_utf8()
     main()

@@ -21,7 +21,7 @@ from __future__ import annotations
 import sys
 
 from scripts import meta
-from scripts.config import GOLD, connect
+from scripts.config import GOLD, connect, console_utf8
 
 VUES = {
     "v_feu": """
@@ -143,7 +143,7 @@ def filtrer(table: str, num_dep=None, saison=None, date_debut=None, date_fin=Non
 
 
 def main(argv=None) -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    console_utf8()
     con = connect()
     creer_vues(con)
     con.close()
@@ -151,4 +151,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    console_utf8()
     raise SystemExit(main())
