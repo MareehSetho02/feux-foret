@@ -23,3 +23,4 @@ Une ligne par analyse, ajoutée automatiquement par `fiche.Analyse.conclure()`. 
 | 2026-12-10 | Théo Saminadin | sentiers-2024-2025 | retenu | `357abd3` | [fiche](2026-12-10_theo-saminadin_sentiers-2024-2025/fiche.md) |
 | 2026-12-10 | Théo Saminadin | trafic-A63-2024-2025 | à creuser | `357abd3` | [fiche](2026-12-10_theo-saminadin_trafic-a63-2024-2025/fiche.md) |
 | 2026-12-10 | Théo Saminadin | trafic-A64-2024-2025 | à creuser | `357abd3` | [fiche](2026-12-10_theo-saminadin_trafic-a64-2024-2025/fiche.md) |
+| 2026-12-10 | Théo Saminadin | justification-acces-2024-2025 | retenu | `25b868e` | [fiche](2026-12-10_theo-saminadin_justification-acces-2024-2025/fiche.md) |
