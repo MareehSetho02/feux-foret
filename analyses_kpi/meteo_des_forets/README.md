@@ -33,6 +33,7 @@ Le niveau est déjà discret : utiliser `stats.resume(..., discret=True)` (une c
 | Script | Rôle | Paramètres |
 | --- | --- | --- |
 | [`scripts/niveau_feux.py`](scripts/niveau_feux.py) | Taux de feux par commune-jour selon le niveau MDF publié (classes = niveaux), département par département, robustesse au grain département × jour, comparaison à l'IFM des mêmes jours | `--echeance J1/J2`, `--deps`, `--classes` (quintiles de l'IFM) |
+| [`scripts/bilan_saisons.py`](scripts/bilan_saisons.py) | Mêmes tests, graphiques de présentation : feux pour 1 000 communes-jours par niveau, part des jours et part des feux, jours par niveau et par saison, calendrier niveau × feux par département | `--echeance J1/J2`, `--annees DEBUT FIN`, `--deps`, `--classes` (quintiles de l'IFM de comparaison) |
 
 ## 6. Analyses
 
