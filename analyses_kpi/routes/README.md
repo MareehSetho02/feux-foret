@@ -35,10 +35,13 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 | Script | Ce qu'il teste | Paramètres utiles |
 | --- | --- | --- |
-| [`scripts/trafic_feux.py`](scripts/trafic_feux.py) | Trafic en zone forestière (ou TMJA d'une route) et feux par commune-saison | `--route A64`, `--millesime 2019\|2024`, `--deps 33`, `--classes 5` |
+| [`scripts/trafic_feux.py`](scripts/trafic_feux.py) | Trafic en zone forestière (ou TMJA d'une route) et feux par commune-saison | `--mesure trafic\|routes\|chemins\|sentiers`, `--route A64`, `--millesime 2019\|2024`, `--deps 33`, `--classes 5` |
+| [`scripts/carte_routes.py`](scripts/carte_routes.py) | Cartes des routes en forêt par commune et par carreau DFCI, feux par commune | `--sortie`, `--tolerance 100` |
+
+**Graphiques.** Pour les routes, l'équipe a choisi le 2026-12-10 des graphiques continus à la place des barres par classe : courbe de risque avec intervalle à 95 % (`outils.courbe_risque`), courbe de concentration des feux (`outils.concentration`) et carte de chaleur classes du KPI × tiers de surface boisée (`outils.chaleur_strates`). Le tableau `taux-par-classe.csv` reste produit : les critères de verdict ne changent pas. Ces graphiques et la période d'étude (`--annee-debut`, `--annee-fin`) vivent dans [`scripts/outils.py`](scripts/outils.py) : la base `_commun` ne change pas dans une branche de sous-KPI.
 
 ## 6. Analyses
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Statut du sous-KPI** : premières analyses le 2026-12-09 (trafic, routes, chemins, sentiers en forêt, A63, A64) ; verdicts proposés, à relire par l'équipe.

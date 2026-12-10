@@ -17,14 +17,34 @@ aux communes traversées par tranches de trafic.
 """
 from __future__ import annotations
 
+from analyses_kpi.routes.scripts import outils
 from analyses_kpi._commun import criteres, donnees, fiche, graphiques, stats
 
 KPI = "routes"
 
 
-def kpi_reseau(deps):
-    f = donnees.facteurs("vehicules_km_jour_foret", "surface_foret_m2", deps=deps)
-    return f.rename(columns={"vehicules_km_jour_foret": "kpi"}), "Trafic en zone forestière (véh·km/jour)"
+# --mesure → (facteur de fct_facteur_commune, conversion, libellé)
+MESURES = {
+    "trafic": ("vehicules_km_jour_foret", 1, "Trafic en zone forestière (véh·km/jour)"),
+    "routes": ("longueur_routes_foret_m", 1e-3, "Routes revêtues à moins de 50 m de la forêt (km)"),
+    "chemins": ("longueur_chemins_foret_m", 1e-3, "Chemins carrossables à moins de 50 m de la forêt (km)"),
+    "sentiers": ("longueur_sentiers_foret_m", 1e-3, "Sentiers à moins de 50 m de la forêt (km)"),
+}
+
+
+def kpi_reseau(deps, mesure: str = "trafic", millesime: int = 2019):
+    code, conv, libelle = MESURES[mesure]
+    if mesure == "trafic" and millesime == 2024:
+        # Le facteur communal porte le TMJA 2019 ; le millésime 2024 a sa propre table
+        # (sans les autoroutes concédées).
+        donnees.exiger("int_trafic_foret_commune_2024")
+        t = donnees.requete("SELECT code_insee, vehicules_km_jour_foret AS kpi "
+                            "FROM int_trafic_foret_commune_2024")
+        f = donnees.communes(deps).merge(t, on="code_insee", how="left").fillna({"kpi": 0})
+        return f, libelle.replace("(véh", "2024 (véh")
+    f = donnees.facteurs(code, deps=deps)
+    f["kpi"] = f[code] * conv
+    return f, libelle
 
 
 def kpi_route(route: str, millesime: int, deps):
@@ -49,24 +69,32 @@ def kpi_route(route: str, millesime: int, deps):
 
 
 def main(argv=None):
-    p = fiche.parser(__doc__.splitlines()[0])
+    p = outils.parser(__doc__.splitlines()[0])
     p.add_argument("--route", default=None, help="Nom de la route TMJA, ex. A64, N10 (défaut : tout le réseau)")
     p.add_argument("--millesime", type=int, default=2019, choices=(2019, 2024),
                    help="Millésime TMJA (2024 ne couvre pas les autoroutes concédées)")
+    p.add_argument("--mesure", choices=sorted(MESURES), default="trafic",
+                   help="Sans --route : trafic (défaut), ou longueur de routes, chemins, sentiers en forêt")
     args = p.parse_args(argv)
-    sujet = f"trafic-{args.route}" if args.route else "trafic-reseau"
+    sujet = f"trafic-{args.route}" if args.route else (
+        "trafic-reseau" if args.mesure == "trafic" else f"{args.mesure}-foret")
     a = fiche.Analyse(KPI, args, sujet_defaut=sujet)
 
     if args.route:
         k, libelle = kpi_route(args.route, args.millesime, args.deps)
         a.note("La route traverse peu de communes : vérifier l'effectif de chaque classe.")
     else:
-        k, libelle = kpi_reseau(args.deps)
-        a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
-               "n'ont pas de comptage public.")
-    saisons = donnees.feux_commune_saison(args.deps)
+        k, libelle = kpi_reseau(args.deps, args.mesure, args.millesime)
+        if args.mesure == "trafic":
+            a.note("Trafic connu sur le seul réseau national (TMJA) : les départementales forestières "
+                   "n'ont pas de comptage public.")
+        else:
+            a.note("Longueur à moins de 50 m de la forêt (tampon : hypothèse D-CONSO-82), BD TOPO 2026.")
+    saisons = outils.feux_commune_saison(args.deps, args.annee_debut, args.annee_fin)
+    if saisons.empty:
+        raise SystemExit("Aucune saison publiée dans la période demandée.")
     a0, a1 = int(saisons["saison"].min()), int(saisons["saison"].max())
-    a.note(f"Couches statiques (trafic {args.millesime}, communes 2026) appliquées à toutes les saisons {a0}-{a1}.")
+    a.note(f"Couches statiques (trafic {args.millesime}, BD TOPO 2026, communes 2026) appliquées à toutes les saisons {a0}-{a1}.")
     # Surface de l'édition BD Forêt, pas la forêt « sur pied » : celle-ci retire la forêt
     # brûlée pendant la période étudiée et dépend donc des feux eux-mêmes (D-CONSO-123).
     foret = donnees.facteurs("surface_foret_m2", deps=args.deps)[["code_insee", "surface_foret_m2"]]
@@ -78,7 +106,7 @@ def main(argv=None):
     # Critère propre au KPI (README § 3) : le lien doit tenir à surface boisée
     # comparable, sinon il ne mesure que la taille de la forêt.
     df["strate_foret"] = stats.classes(df["surface_foret_m2"].fillna(0), n=3).map(
-        lambda c: f"forêt T{int(c)}")
+        lambda c: {1: "T1 petite forêt", 2: "T2 forêt moyenne", 3: "T3 grande forêt"}[int(c)])
 
     r = stats.resume(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
     g = stats.par_groupe(df, "num_dep", "kpi", "nb_feux", n=args.classes, exposition="saisons")
@@ -89,15 +117,28 @@ def main(argv=None):
     if verdict == "retenu" and meme_sens < criteres.SEUILS["part_groupes_min"]:
         verdict = "à creuser"
         raisons.append("lien non confirmé à surface boisée comparable : plafonné à « à creuser »")
+    concernees = int((df["kpi"] > 0).sum())
+    if concernees < 10:
+        verdict = "à creuser"
+        raisons.append(f"seulement {concernees} communes concernées : lien non testable sur l'historique, "
+                       "plafonné à « à creuser »")
     t = stats.taux_par_classe(df, "kpi", "nb_feux", n=args.classes, exposition="saisons")
 
-    fig, _ = graphiques.taux_par_classe(t, f"Feux par commune et par saison selon {libelle}",
-                                        libelle, "Feux par commune-saison")
-    a.graphique(fig, "taux_par_classe", f"Feux par commune-saison selon les classes de {libelle}")
-    fig, _ = graphiques.nuage(df, "kpi", "feux_par_saison", f"{libelle} et feux, une commune par point",
-                              libelle, f"Feux par saison (moyenne {a0}-{a1})", couleur_par="num_dep",
-                              log_x=True)
-    a.graphique(fig, "nuage_communes", f"{libelle} et feux moyens par saison, par commune")
+    # Graphiques continus plutôt que des barres (choix de l'équipe pour les routes,
+    # 2026-12-10) : la courbe montre la forme du lien, la concentration sa force,
+    # la carte de chaleur s'il tient à surface boisée comparable.
+    fig, _ = outils.courbe_risque(df, "kpi", "nb_feux", "saisons",
+                                      f"Risque de feu selon {outils.minuscule(libelle)}",
+                                      libelle, "Feux par commune et par saison")
+    a.graphique(fig, "courbe_risque", f"Feux par commune-saison selon {libelle}, en courbe avec intervalle à 95 %")
+    fig, _ = outils.concentration(df, "kpi", "nb_feux",
+                                      f"Concentration des feux selon {outils.minuscule(libelle)}",
+                                      libelle)
+    a.graphique(fig, "concentration", f"Part cumulée des feux, communes triées par {libelle}")
+    fig, _ = outils.chaleur_strates(df, "kpi", "nb_feux", "saisons", "strate_foret",
+                                        "Le lien tient-il à surface boisée comparable ?", libelle,
+                                        "Feux par commune-saison", n=4)
+    a.graphique(fig, "chaleur_strates", f"Feux par commune-saison, classes de {libelle} × tiers de surface boisée")
 
     a.tableau(t, "taux_par_classe")
     a.tableau(g.reset_index(), "resume_par_departement")
