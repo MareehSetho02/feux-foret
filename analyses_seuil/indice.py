@@ -44,7 +44,11 @@ def _lire(source: str) -> pd.DataFrame:
         donnees.exiger(valeur)
         return donnees.requete(f"SELECT code_insee, date, indice FROM {valeur}")
     if genre == "fichier":
-        return pd.read_parquet(Path(valeur), columns=["code_insee", "date", "indice"])
+        chemin = Path(valeur)
+        if not chemin.exists():
+            raise SystemExit(f"Fichier d'indice introuvable : {chemin}")
+        # lu par DuckDB (dépendance du projet), sans exiger pyarrow
+        return donnees.requete("SELECT * FROM read_parquet($chemin)", chemin=chemin.as_posix())
     raise SystemExit(f"Source d'indice inconnue : {source!r} (ifm, table:<nom>, fichier:<chemin>)")
 
 
