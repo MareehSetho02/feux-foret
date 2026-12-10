@@ -111,13 +111,18 @@ def feux(deps=None, saison_seulement: bool = True,
         deps=_deps(deps), a0=a0, a1=a1)
 
 
-def feux_commune_saison(deps=None) -> pd.DataFrame:
+def feux_commune_saison(deps=None, annee_debut: int | None = None,
+                        annee_fin: int | None = None) -> pd.DataFrame:
     """Commune 2026 × saison publiée (mart gold_commune_saison) : nb_feux,
-    décomptes par cause et antécédents. La saison non publiée (2026) est exclue."""
+    décomptes par cause et antécédents. La saison non publiée (2026) est exclue.
+    annee_debut / annee_fin restreignent les saisons (bornes incluses)."""
     exiger("gold_commune_saison")
     return requete("""
         SELECT * FROM gold_commune_saison
-        WHERE list_contains($deps, num_dep) AND NOT saison_non_publiee""", deps=_deps(deps))
+        WHERE list_contains($deps, num_dep) AND NOT saison_non_publiee
+          AND saison BETWEEN $a0 AND $a1""", deps=_deps(deps),
+        a0=annee_debut if annee_debut is not None else 0,
+        a1=annee_fin if annee_fin is not None else 9999)
 
 
 def feux_commune_jour(deps=None, annee_debut: int | None = None,

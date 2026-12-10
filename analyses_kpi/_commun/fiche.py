@@ -65,6 +65,10 @@ def parser(description: str) -> argparse.ArgumentParser:
     p.add_argument("--deps", nargs="+", default=None,
                    help="Départements (défaut : 33 40 47)")
     p.add_argument("--classes", type=int, default=5, help="Nombre de classes du KPI (défaut 5)")
+    p.add_argument("--annee-debut", type=int, default=None,
+                   help="Première saison étudiée (défaut : début de l'emprise du registre)")
+    p.add_argument("--annee-fin", type=int, default=None,
+                   help="Dernière saison étudiée (défaut : dernière saison publiée)")
     return p
 
 
