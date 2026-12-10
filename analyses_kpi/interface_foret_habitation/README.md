@@ -30,7 +30,9 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 ## 5. Scripts
 
-Aucun pour l'instant.
+| Script | Ce qu'il teste | Paramètres utiles |
+| --- | --- | --- |
+| [`scripts/old_feux.py`](scripts/old_feux.py) | Surface soumise au débroussaillement (part ou surface) et feux par commune, comparée au boisement (critère § 3) | `--mesure part_old\|surface_old`, `--cible nb_feux\|nb_involontaires_particulier`, `--deps 33`, `--classes 5` |
 
 ## 6. Analyses
 
