@@ -32,10 +32,17 @@ Critères communs, durcis : un indice quotidien doit séparer nettement les jour
 
 ## 5. Scripts
 
-Aucun pour l'instant. Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le taux est alors la probabilité de feu par commune-jour).
+Dans `stats.resume()`, utiliser `exposition=None` au grain commune × jour (le taux est alors la probabilité de feu par commune-jour).
+
+| Script | Rôle | Paramètres |
+| --- | --- | --- |
+| [`scripts/ifm_feux.py`](scripts/ifm_feux.py) | Taux de feux par commune-jour selon les quintiles de l'IFM (ou d'une composante), département par département (critère durci), stabilité saison par saison | `--indice ifm/ffmc/dmc/dc/isi/bui`, `--deps`, `--classes` |
+| [`scripts/bilan_saisons.py`](scripts/bilan_saisons.py) | Mêmes tests (critère durci compris) sur une période choisie, graphiques de présentation : feux pour 1 000 communes-jours par quintile, IFM des jours avec et sans feu, mois par mois, chronologie | `--annees DEBUT FIN`, `--deps`, `--classes` |
 
 ## 6. Analyses
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Graphique retenu pour la présentation (2024-2025)** : [feux pour 1 000 communes-jours selon l'IFM du jour](analyses/2026-12-10_dris_bilan-ifm-2024-2025-2/taux-par-classe.png).
+
+- **Statut du sous-KPI** : Retenu : gradient régulier de l'IFM (×12,9 entre quintiles extrêmes en 2024-2025), critère durci tenu en 33 et 40, non tenu en 47 sur trop peu de feux (12). IFM approché sur SIM2.
