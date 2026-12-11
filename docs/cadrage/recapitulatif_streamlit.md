@@ -5,7 +5,7 @@
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
 - **Étape en cours** : interface recentrée sur le SDIS 33 sur `feat/streamlit-sdis` (D-APP-31 à D-APP-36) ; priorité 2 de l'audit, points 2 et 3 : saison rejouée avec les feux observés (D-APP-37) et historique des feux dans la fiche (D-APP-38).
-- **Dernier commit** : « feat(app): saison rejouée avec les feux observés, historique des feux en fiche » (commit précédent : 2b2437b, mentions « à confirmer » retirées).
+- **Dernier commit** : « fix(app): points des feux lisibles, capture de l'historique en fiche » (commit précédent : 84d2338, saison rejouée et historique des feux).
 - **Étapes restantes** :
   1. re-préparer les données (`indice_moyen`, points des communes `lon`, `lat`), refaire les captures (`python -m scripts.app.captures`), puis pousser avec l'accord de Théo ;
   1 ter. passage sur `dev` : statuts des README de `analyses_kpi/<kpi>/` (« non testé », « à relire »), puis `statut` de `config.yaml` (D-APP-36) ;
@@ -72,7 +72,7 @@ Serveur lancé en local, pages pilotées par `streamlit.testing` et par Playwrig
 | 3. Fiche d'une zone | Commune et carreau, deux modes : niveaux 1 et 2 affichés ; Lacanau le 12/08/2025 : voies 985,3 km (rang 1 / 1 180), végétation 84,2 %, 5 549 habitations en zone OLD, 5 739 habitants, IFM 15,9 |
 | 4. Évaluation | Rappels à part d'alertes égale à MDF J1 ≥ 2 : MDF 53 %, IFM seul 44 %, indice 81 %, identiques à la fiche |
 | 5. Pages | Les 5 pages se chargent sans exception |
-| 6. Captures | 12 captures dans `docs/resultats/streamlit/` (01 accueil demain, 02 carreaux, 03 fiche d'un carreau, 04 fiche d'une commune, 05 départements et couches, 06 rétrospectif avec feux observés, 06b feux de la période, 07 à 10 méthode, 11 évaluation, 12 données), par `python -m scripts.app.captures` |
+| 6. Captures | 15 captures dans `docs/resultats/streamlit/` (01 accueil, 02 carreaux, 03 fiche d'un carreau, 04 fiche d'une commune, 04b historique des feux en fiche, 05 départements et couches, 06 rétrospectif avec feux observés, 06b feux de la période, 07 à 10 méthode, 11 évaluation, 12 données), par `python -m scripts.app.captures` |
 
 ## 6. Points d'attention
 

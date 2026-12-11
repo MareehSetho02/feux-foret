@@ -48,6 +48,15 @@ def _cliquer_carte(page, x: float = 0.45, y: float = 0.5) -> None:
         _attendre(page)
 
 
+def _defiler(page) -> None:
+    """Fait défiler la zone principale jusqu'en bas (la page Streamlit défile dans un conteneur, la
+    capture pleine page n'en montre que le haut)."""
+    boite = page.locator("[data-testid='stDeckGlJsonChart']").first.bounding_box()
+    page.mouse.move(boite["x"] + boite["width"] + 200, 400) if boite else page.mouse.move(1200, 400)
+    page.mouse.wheel(0, 5000)
+    _attendre(page)
+
+
 def _capture(page, nom: str) -> None:
     chemin = SORTIE / f"{nom}.png"
     page.screenshot(path=str(chemin), full_page=True)
@@ -73,6 +82,8 @@ def capturer(url: str, jour: str) -> None:
         _cliquer(page, "Communes")
         _cliquer_carte(page)
         _capture(page, "04_accueil_fiche_commune")
+        _defiler(page)
+        _capture(page, "04b_accueil_fiche_historique")   # bas de la fiche : historique des feux
 
         page.goto(f"{url}/Départements")
         _attendre(page)

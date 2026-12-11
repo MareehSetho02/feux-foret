@@ -15,11 +15,12 @@ import streamlit as st
 
 from composants import chargement as ch
 
-# Point plein : tous les feux de la commune sont tombés un jour d'alerte ; point blanc cerclé : au moins
-# un feu est tombé hors alerte (feu manqué par le seuil choisi). Bleu nuit : lisible sur les orangés.
-COUVERT = [8, 48, 107, 235]
-MANQUE = [255, 255, 255, 235]
-TRAIT = [8, 48, 107, 255]
+# Point blanc : tous les feux de la commune sont tombés un jour d'alerte ; point jaune : au moins un feu
+# est tombé hors alerte (feu manqué par le seuil choisi). Couleurs claires cerclées de noir : lisibles sur
+# les rouges foncés des communes en alerte comme sur les orangés clairs (le bleu nuit s'y perdait).
+COUVERT = [255, 255, 255, 240]
+MANQUE = [255, 214, 0, 250]
+TRAIT = [10, 10, 10, 255]
 
 
 def periode(dep: str, debut, fin, v: pd.DataFrame, seuil: float) -> pd.DataFrame:
@@ -61,7 +62,7 @@ def calque(f: pd.DataFrame) -> pdk.Layer | None:
                 "info": f"{ch.fmt(r.surface / 1e4, 1)} ha brûlés · point placé dans la commune : la BDIFF "
                         "ne donne pas le lieu de départ"} for r in g.itertuples()]
     return pdk.Layer("ScatterplotLayer", id="feux", data=donnees, pickable=True, stroked=True, filled=True,
-                     get_position="position", get_radius="rayon", radius_min_pixels=3, radius_max_pixels=14,
+                     get_position="position", get_radius="rayon", radius_min_pixels=4, radius_max_pixels=16,
                      get_fill_color="remplissage", get_line_color=TRAIT, line_width_min_pixels=1.5)
 
 
@@ -69,9 +70,9 @@ def legende(f: pd.DataFrame) -> None:
     if ch.points_communes() is None:
         st.caption(":orange[Feux non placés sur la carte : relancez `python -m scripts.app.preparer`.]")
         return
-    st.caption("Points bleus : communes où un feu a été observé sur la période (BDIFF), taille selon le nombre de "
-               "feux. Plein : tous ses feux sont tombés un jour où la commune était en alerte ; blanc : au moins "
-               "un feu est tombé hors alerte. Le point est placé dans la commune, pas au lieu de départ.")
+    st.caption("Points : communes où un feu a été observé sur la période (BDIFF), taille selon le nombre de feux. "
+               "Blanc : tous ses feux sont tombés un jour où la commune était en alerte ; jaune : au moins un feu "
+               "est tombé hors alerte. Le point est placé dans la commune, pas au lieu de départ.")
 
 
 def bilan(f: pd.DataFrame) -> str:
