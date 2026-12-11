@@ -5,7 +5,7 @@
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
 - **Étape en cours** : interface recentrée sur le SDIS 33 sur `feat/streamlit-sdis` (D-APP-31 à D-APP-36) ; priorité 2 de l'audit, points 2 et 3 : saison rejouée avec les feux observés (D-APP-37) et historique des feux dans la fiche (D-APP-38).
-- **Dernier commit** : « fix(app): points des feux lisibles, capture de l'historique en fiche » (commit précédent : 84d2338, saison rejouée et historique des feux).
+- **Dernier commit** : « fix(app): dernier feu de la fiche en une ligne » (commit précédent : 5d684bb, points des feux lisibles).
 - **Étapes restantes** :
   1. re-préparer les données (`indice_moyen`, points des communes `lon`, `lat`), refaire les captures (`python -m scripts.app.captures`), puis pousser avec l'accord de Théo ;
   1 ter. passage sur `dev` : statuts des README de `analyses_kpi/<kpi>/` (« non testé », « à relire »), puis `statut` de `config.yaml` (D-APP-36) ;

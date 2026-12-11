@@ -121,13 +121,14 @@ def historique(code: str, nom: str, dep: str) -> None:
         return
     rang = ch.rang_feux(dep)
     total = int(ch.noms()["num_dep"].eq(dep).sum())
-    c = st.columns(3)
+    # deux chiffres seulement : une date en « metric » était tronquée dans la colonne de la fiche
+    c = st.columns(2)
     c[0].metric("Feux", ch.fmt(len(f), 0))
-    c[1].metric("Surface brûlée", f"{ch.fmt(f['surface_m2'].sum() / 1e4, 1)} ha")
+    sb = f["surface_m2"].sum() / 1e4
+    c[1].metric("Surface brûlée", f"{ch.fmt(sb, 2 if sb < 1 else 1)} ha")
     d = f.iloc[0]
-    c[2].metric("Dernier feu", f"{pd.Timestamp(d['date']):%d/%m/%Y}",
-                help=f"{ch.fmt(d['surface_m2'] / 1e4, 2)} ha ; cause : "
-                     f"{'non renseignée' if pd.isna(d['cause_groupe']) else d['cause_groupe']}.")
+    st.markdown(f"Dernier feu : **{pd.Timestamp(d['date']):%d/%m/%Y}**, {ch.fmt(d['surface_m2'] / 1e4, 2)} ha, cause "
+                f"{'non renseignée' if pd.isna(d['cause_groupe']) else d['cause_groupe']}.")
     if code in rang.index:
         r = int(rang[code])
         st.caption(f"{r}{'re' if r == 1 else 'e'} commune du département sur {total} pour le nombre de feux "
