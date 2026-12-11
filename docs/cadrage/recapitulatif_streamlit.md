@@ -4,10 +4,12 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : corrections de l'audit du 11/12 sur `fix/streamlit-audit` (D-APP-26 à D-APP-30) : vue d'ouverture en communes au 12/08/2025, classes de la carte alignées sur le seuil choisi, évaluation réordonnée, nombres à la française, `streamlit>=1.59`.
-- **Dernier commit** : « fix(app): corrections de l'audit du 11/12 (vue d'ouverture, classes, évaluation, formats) » (commit précédent : a90871e, cache vidé à la première vérification).
+- **Étape en cours** : interface recentrée sur le SDIS 33 sur `feat/streamlit-sdis` (D-APP-31 à D-APP-36) ; priorité 2 de l'audit, points 2 et 3 : saison rejouée avec les feux observés (D-APP-37) et historique des feux dans la fiche (D-APP-38).
+- **Dernier commit** : « fix(app): dernier feu de la fiche en une ligne » (commit précédent : 5d684bb, points des feux lisibles).
 - **Étapes restantes** :
-  1. refaire les captures (`python -m scripts.app.captures`), puis pousser `fix/streamlit-audit` avec l'accord de Théo ;
+  1. re-préparer les données (`indice_moyen`, points des communes `lon`, `lat`), refaire les captures (`python -m scripts.app.captures`), puis pousser avec l'accord de Théo ;
+  1 ter. passage sur `dev` : statuts des README de `analyses_kpi/<kpi>/` (« non testé », « à relire »), puis `statut` de `config.yaml` (D-APP-36) ;
+  1 bis. priorité 2 de l'audit, reste : curseur de seuil (`courbe-evaluation.csv`) ; règle `surface` des carreaux (abandon proposé : la règle `max` reste) ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
 - **Points bloqués** :
@@ -42,11 +44,11 @@ streamlit run app/Accueil.py
 | --- | --- |
 | `app/config.yaml` | Source, mentions, indice (fichiers de `analyses_kpi/indice`, seuil par défaut, règle des carreaux, sous-KPI de la fiche, textes et graphiques cités), groupes de l'arbre, éléments (définition, formule, grain, données, statut, INDEX.md, graphiques), éléments retirés, protocole d'évaluation, limites |
 | `app/Accueil.py` | La Gironde en grand, carreaux DFCI par défaut |
-| `app/pages/2_Departements.py` | Choix du département (33, 40, 47) et de la maille |
-| `app/pages/3_Indicateurs.py` | En tête, l'indice de risque (modèle, variables, odds ratios, chiffres de la fiche, 6 graphiques) ; puis les éléments de l'arbre groupés par branche |
-| `app/pages/4_Evaluation.py` | Protocole de l'arbre ; indice, MDF J1 et IFM seul à part d'alertes égale (ensemble et par département) ; seuil fixé (évaluation 2024-2025 contre MDF J1 ≥ 2, par département) ; seuils candidats |
-| `app/pages/5_Donnees.py` | Sources, fraîcheur (registre et `meta_chargement`), limites connues et limites de l'indice |
-| `app/composants/` | `chargement` (données en cache, classes et zones), `filtres` (date, seuil, département, maille, couches), `bandeau` (KPI de décision), `carte` (carte et fiche d'une zone), `vue_carte` |
+| `app/pages/2_Départements.py` | Choix du département (33, 40, 47) et de la maille |
+| `app/pages/3_Méthode.py` | « Ce qui fait monter le risque » (odds ratios en phrases), l'indice de risque (textes, seuil fixé ; détail du modèle replié) ; puis les éléments de l'arbre groupés par branche (D-APP-33) |
+| `app/pages/4_Évaluation.py` | Protocole de l'arbre ; indice, MDF J1 et IFM seul à part d'alertes égale (ensemble et par département) ; seuil fixé (évaluation 2024-2025 contre MDF J1 ≥ 2, par département) ; seuils candidats |
+| `app/pages/5_Données.py` | Sources, fraîcheur (registre et `meta_chargement`), limites connues et limites de l'indice |
+| `app/composants/` | `chargement` (données en cache, classes et zones), `filtres` (date, seuil, département, maille, couches), `bandeau` (KPI de décision), `carte` (carte et fiche d'une zone), `liste` (communes à renforcer), `feux_observes` (saison rejouée, historique des feux), `vue_carte` |
 | `scripts/app/preparer.py` | Prépare `data/app/` : contours, indice commune × jour, entrées du modèle par commune et leurs rangs, MDF, IFM, feux, couches, sources ; vérifie `config.yaml` et les sorties de l'indice (`indice.json`) |
 | `scripts/app/captures.py` | Captures d'écran de chaque page, fiches d'un carreau et d'une commune comprises (Playwright) |
 | `scripts/outils/eveil.py` | Empêche la mise en veille pendant une tâche longue |
@@ -70,7 +72,7 @@ Serveur lancé en local, pages pilotées par `streamlit.testing` et par Playwrig
 | 3. Fiche d'une zone | Commune et carreau, deux modes : niveaux 1 et 2 affichés ; Lacanau le 12/08/2025 : voies 985,3 km (rang 1 / 1 180), végétation 84,2 %, 5 549 habitations en zone OLD, 5 739 habitants, IFM 15,9 |
 | 4. Évaluation | Rappels à part d'alertes égale à MDF J1 ≥ 2 : MDF 53 %, IFM seul 44 %, indice 81 %, identiques à la fiche |
 | 5. Pages | Les 5 pages se chargent sans exception |
-| 6. Captures | 12 captures dans `docs/resultats/streamlit/` (01 accueil demain, 02 carreaux, 03 fiche d'un carreau, 04 fiche d'une commune, 05 départements et couches, 06 rétrospectif, 07 à 10 indicateurs, 11 évaluation, 12 données), par `python -m scripts.app.captures` |
+| 6. Captures | 15 captures dans `docs/resultats/streamlit/` (01 accueil, 02 carreaux, 03 fiche d'un carreau, 04 fiche d'une commune, 04b historique des feux en fiche, 05 départements et couches, 06 rétrospectif avec feux observés, 06b feux de la période, 07 à 10 méthode, 11 évaluation, 12 données), par `python -m scripts.app.captures` |
 
 ## 6. Points d'attention
 

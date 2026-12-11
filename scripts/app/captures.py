@@ -48,6 +48,15 @@ def _cliquer_carte(page, x: float = 0.45, y: float = 0.5) -> None:
         _attendre(page)
 
 
+def _defiler(page) -> None:
+    """Fait défiler la zone principale jusqu'en bas (la page Streamlit défile dans un conteneur, la
+    capture pleine page n'en montre que le haut)."""
+    boite = page.locator("[data-testid='stDeckGlJsonChart']").first.bounding_box()
+    page.mouse.move(boite["x"] + boite["width"] + 200, 400) if boite else page.mouse.move(1200, 400)
+    page.mouse.wheel(0, 5000)
+    _attendre(page)
+
+
 def _capture(page, nom: str) -> None:
     chemin = SORTIE / f"{nom}.png"
     page.screenshot(path=str(chemin), full_page=True)
@@ -73,8 +82,10 @@ def capturer(url: str, jour: str) -> None:
         _cliquer(page, "Communes")
         _cliquer_carte(page)
         _capture(page, "04_accueil_fiche_commune")
+        _defiler(page)
+        _capture(page, "04b_accueil_fiche_historique")   # bas de la fiche : historique des feux
 
-        page.goto(f"{url}/Departements")
+        page.goto(f"{url}/Départements")
         _attendre(page)
         _cliquer(page, "40 · Landes")
         _cliquer(page, "Carreaux DFCI")
@@ -86,24 +97,28 @@ def capturer(url: str, jour: str) -> None:
         _cliquer(page, "Communes")
         _cliquer(page, "Mode rétrospectif (une période)")
         _cliquer_carte(page)
-        _capture(page, "06_departements_retrospectif")
-
-        page.goto(f"{url}/Indicateurs")
+        _capture(page, "06_departements_retrospectif")   # saison rejouée : feux observés, historique en fiche
+        page.get_by_text("Feux de la période", exact=False).first.click()
         _attendre(page)
+        _capture(page, "06b_departements_feux_periode")
+
+        page.goto(f"{url}/Méthode")
+        _attendre(page)
+        _capture(page, "07_methode")                     # ce qui fait monter le risque, indice (détail replié)
+        _cliquer(page, "Détail du modèle : variables, odds ratios, chiffres, graphiques")
         _cliquer(page, "Afficher les graphiques (6)")
-        _capture(page, "07_indicateurs_indice")
+        _capture(page, "07b_methode_detail")
         _cliquer(page, "Afficher les graphiques (6)")    # replie les graphiques de l'indice
-        page.get_by_text("Afficher les graphiques").nth(1).click()
-        _attendre(page)
-        _capture(page, "08_indicateurs_propension_locale")
+        _cliquer(page, "Détail du modèle : variables, odds ratios, chiffres, graphiques")
+        _cliquer(page, "Afficher les graphiques (8)")    # routes et trafic
+        _capture(page, "08_methode_propension_locale")
         _cliquer(page, "Sous-KPI d'entrée · danger météo (1)")
-        page.get_by_text("Afficher les graphiques").nth(1).click()
-        _attendre(page)
-        _capture(page, "09_indicateurs_danger_meteo")
+        _cliquer(page, "Afficher les graphiques (4)")    # IFM
+        _capture(page, "09_methode_danger_meteo")
         _cliquer(page, "Référence de validation (hors calcul) (3)")
-        _capture(page, "10_indicateurs_reference_validation")
+        _capture(page, "10_methode_reference_validation")
 
-        for nom, chemin in (("11_evaluation", "Evaluation"), ("12_donnees", "Donnees")):
+        for nom, chemin in (("11_evaluation", "Évaluation"), ("12_donnees", "Données")):
             page.goto(f"{url}/{chemin}")
             _attendre(page)
             _capture(page, nom)

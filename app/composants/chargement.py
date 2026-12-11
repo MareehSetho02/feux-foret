@@ -142,6 +142,30 @@ def fmt(x: float, d: int = 1) -> str:
     return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
 
 
+def fois_moyenne(x: float) -> str | None:
+    """Indice lu par rapport à la moyenne des communes-jours de calibration (D-APP-32) : « × 6,2 ».
+    None si data/app/ a été préparé avant l'ajout de cette moyenne."""
+    moy = meta().get("indice_moyen")
+    if not moy or x != x:
+        return None
+    r = x / moy
+    return f"× {fmt(r, 1 if r < 10 else 0)}"
+
+
+def lecture_indice(x: float, d: int = 2) -> str:
+    """« 0,31 (× 6,2 la moyenne) », ou la valeur seule."""
+    f = fois_moyenne(x)
+    return fmt(x, d) + (f" ({f} la moyenne)" if f else "")
+
+
+@st.cache_data
+def sous_kpi_saison(saison: int) -> pd.DataFrame:
+    """Entrées du modèle et rangs de toutes les communes pour une saison (bornée), indexées par code_insee."""
+    s = _parquet("sous_kpi_commune.parquet")
+    saison = min(max(saison, int(s["saison"].min())), int(s["saison"].max()))
+    return s[s["saison"] == saison].set_index("code_insee")
+
+
 def indice_dispo(d1: dt.date, d2: dt.date) -> bool:
     a, b = meta()["indice"]
     return d2 >= a and d1 <= b
@@ -237,6 +261,31 @@ def feux() -> pd.DataFrame:
     f = _parquet("feux.parquet")
     f["date"] = pd.to_datetime(f["date"]).dt.date
     return f
+
+
+@st.cache_data
+def points_communes() -> pd.DataFrame | None:
+    """code_insee → lon, lat : point intérieur de la commune (ST_PointOnSurface), où la carte place ses
+    feux (la BDIFF ne donne pas le lieu de départ). None si data/app/ a été préparé avant D-APP-37."""
+    t = [_parquet(f"contours/{d}_commune.parquet") for d in DEPARTEMENTS]
+    if any("lon" not in x.columns for x in t):
+        return None
+    return pd.concat(t)[["id", "lon", "lat"]].rename(columns={"id": "code_insee"}).set_index("code_insee")
+
+
+@st.cache_data
+def feux_commune(code_insee: str) -> pd.DataFrame:
+    """Feux BDIFF d'une commune, du plus récent au plus ancien."""
+    f = feux()
+    return f[f["code_insee"] == code_insee].sort_values("date", ascending=False).reset_index(drop=True)
+
+
+@st.cache_data
+def rang_feux(dep: str) -> pd.Series:
+    """Rang de chaque commune du département par nombre de feux BDIFF (1 = le plus de feux)."""
+    f = feux()
+    n = f[f["num_dep"] == dep].groupby("code_insee").size()
+    return n.rank(method="min", ascending=False).astype(int)
 
 
 @st.cache_data

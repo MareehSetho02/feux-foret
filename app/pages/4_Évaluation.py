@@ -58,15 +58,19 @@ with st.container(border=True):
                      f"{ch.fmt(ici['indice']['rappel_bas'] * 100, 1)} – {ch.fmt(ici['indice']['rappel_haut'] * 100, 1)} %.")
     c[1].metric("Communes-jours en alerte · 2024-2025", f"{ch.fmt(ev['charge'] * 100, 1)} %",
                 help=f"{ch.fmt(ev['declenches'], 0)} communes-jours déclenchés.")
-    c[2].metric("Feux pour 1 000 alertes", ch.fmt(ev["feux_pour_1000"], 2))
+    c[2].metric("Feux pour 1 000 déclenchés", ch.fmt(ev["feux_pour_1000"], 2))
     c[3].metric("Calibration 2006-2023", f"{ch.fmt(ca['rappel'] * 100, 1)} %",
                 help=f"Feux couverts en calibration, pour {ch.fmt(ca['charge'] * 100, 1)} % des communes-jours "
                      "en alerte : le seuil tient hors échantillon.")
     st.markdown("**Évaluation 2024-2025, contre MDF J1 ≥ 2** (tableau de la fiche)")
-    st.dataframe(pd.DataFrame(fx["tableau_evaluation"], columns=["Grain", "Règle", "Feux couverts", "IC",
-                                                                 "Mobilisation", "Feux pour 1 000 déclenchés"]),
-                 hide_index=True)
-    st.markdown("**Par département** : seuil commun, seuil local (adaptation locale, non retenu) et MDF J1 ≥ 2")
+    # tableau de la fiche : « (proposé) » → « (fixé) » (seuil validé, D-APP-23) ; virgule décimale (D-APP-35)
+    tab = pd.DataFrame(fx["tableau_evaluation"], columns=["Grain", "Règle", "Feux couverts", "IC",
+                                                          "Mobilisation", "Feux pour 1 000 déclenchés"])
+    tab["Règle"] = tab["Règle"].str.replace("(proposé)", "(fixé)", regex=False)
+    tab["Feux pour 1 000 déclenchés"] = tab["Feux pour 1 000 déclenchés"].str.replace(".", ",", regex=False)
+    st.dataframe(tab, hide_index=True)
+    st.markdown("**Par département** : seuil commun, seuil local (adaptation locale, non retenu) et MDF J1 ≥ 2 · "
+                "couverts = part des feux couverts, mobil. = part des communes-jours en alerte")
     dep = pd.DataFrame(fx["departements"])
     for col in [k for k in dep.columns if k.startswith(("rappel", "charge"))]:
         dep[col] = dep[col].map(lambda x: f"{ch.fmt(x * 100, 1)} %")
@@ -76,9 +80,9 @@ with st.container(border=True):
     st.dataframe(dep, hide_index=True, column_config={
         "dep": "Département", "seuil_local": "Seuil local",
         "feux_eval": "Feux (2024-2025)",
-        "rappel_seuil_commun": pc("Feux couverts, seuil commun"), "charge_seuil_commun": pc("Mobilisation, seuil commun"),
-        "rappel_seuil_local": pc("Feux couverts, seuil local"), "charge_seuil_local": pc("Mobilisation, seuil local"),
-        "rappel_mdf": pc("Feux couverts, MDF J1 ≥ 2"), "charge_mdf": pc("Mobilisation, MDF J1 ≥ 2")},
+        "rappel_seuil_commun": pc("Couverts, seuil commun"), "charge_seuil_commun": pc("Mobil., seuil commun"),
+        "rappel_seuil_local": pc("Couverts, seuil local"), "charge_seuil_local": pc("Mobil., seuil local"),
+        "rappel_mdf": pc("Couverts, MDF J1 ≥ 2"), "charge_mdf": pc("Mobil., MDF J1 ≥ 2")},
         column_order=["dep", "feux_eval", "rappel_seuil_commun", "charge_seuil_commun", "seuil_local",
                       "rappel_seuil_local", "charge_seuil_local", "rappel_mdf", "charge_mdf"])
     g = sf["graphique"]
@@ -104,7 +108,7 @@ for ref in comp["ref"].unique():
                 c = st.columns(2)
                 c[0].metric("Feux détectés", f"{ch.fmt(r['rappel'] * 100, 0)} %",
                             help=f"{int(r['feux_detectes'])} feux tombés une commune-jour en alerte.")
-                c[1].metric("Feux pour 1 000 alertes",
+                c[1].metric("Feux pour 1 000 déclenchés",
                             ch.fmt(r["feux_detectes"] / r["communes_jours_alerte"] * 1000, 1),
                             help=f"{int(r['feux_detectes'])} feux pour {ch.fmt(r['communes_jours_alerte'], 0)} "
                                  f"communes-jours en alerte. Fausses alertes : {ch.fmt(r['fausses_alertes'] * 100, 2)} % "
@@ -137,8 +141,3 @@ st.dataframe(cand.rename(columns=PCT)[
                    "communes_jours_alerte": "Communes-jours en alerte", "feux_detectes": "Feux détectés",
                    "part_alerte_33": "Part en alerte, Gironde", "rappel_33": "Feux détectés, Gironde",
                    "communes_jours_alerte_33_par_jour": "Communes en alerte par jour, Gironde"})
-
-with st.expander("Règles évaluées dans indicateurs.md § 4 (avant l'indice)"):
-    st.caption("Source : docs/resultats/indicateurs.md § 4. La « classe » de ce tableau est celle de "
-               "l'indicateur de causalité (indicateurs.md § 3).")
-    st.dataframe(ch.evaluation_reference(), hide_index=True)

@@ -6,7 +6,7 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-from composants import chargement as ch
+from composants import chargement as ch, feux_observes
 from composants.bandeau import Etat
 from composants.filtres import Periode
 
@@ -35,7 +35,8 @@ def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[flo
         if k is None:
             valeur, info = "pas d'indice", ""
         else:
-            valeur = f"{'indice maximal' if p.retro else 'indice'} {ch.fmt(r['indice'], 2)} · {libelles[k]}"
+            valeur = (f"{'indice maximal' if p.retro else 'indice'} {ch.lecture_indice(r['indice'])} · "
+                      f"classe {libelles[k]}")
             info = "" if maille == "commune" else f"valeur de {r['nom_ref']} ({r['commune_ref']})"
             if p.retro:
                 info = (info + " · " if info else "") + f"{int(r['jours_alerte'])} jours en alerte"
@@ -47,8 +48,10 @@ def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[flo
     return {"type": "FeatureCollection", "features": out}, centre
 
 
-def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle: str) -> str | None:
-    """Dessine la carte ; renvoie l'identifiant de la zone cliquée, ou None."""
+def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle: str,
+             feux: pd.DataFrame | None = None) -> str | None:
+    """Dessine la carte (feux : feux observés de la période, en points) ; renvoie l'identifiant de la
+    zone cliquée, ou None."""
     donnees, centre = _entites(dep, maille, e, p)
     # Épaisseur fixe en mètres + minimum en pixels : avec line_width_units="pixels", les traits
     # recouvraient toute la carte (rendu gris uniforme, D-APP-06). Le contour des zones en alerte
@@ -65,6 +68,10 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle
         calques.append(pdk.Layer("GeoJsonLayer", id=f"couche_{c}", data=ch.couche(nom), pickable=False,
                                  stroked=c == "effis", filled=True, get_fill_color=rempl, get_line_color=trait,
                                  get_line_width=1, line_width_min_pixels=1.5))
+    if feux is not None:   # au-dessus des couches, pour rester lisible
+        c = feux_observes.calque(feux)
+        if c is not None:
+            calques.append(c)
     deck = pdk.Deck(layers=calques, initial_view_state=pdk.ViewState(longitude=centre[0], latitude=centre[1],
                                                                        zoom=7.6, pitch=0),
                     tooltip={"html": "<b>{nom}</b> <b>{alerte}</b><br/>{valeur}<br/><small>{info}</small>",
@@ -100,6 +107,11 @@ def _valeur(x: float, fmt: str) -> str:
     return ch.fmt(x, 0)
 
 
+def _moy(x: float) -> str:
+    f = ch.fois_moyenne(x)
+    return f"{f} l'indice moyen d'une commune-jour de 2006-2023." if f else ""
+
+
 def _or(o: pd.Series) -> str:
     return f"{ch.fmt(o['odds_ratio'], 2)} ({o['unite']})"
 
@@ -128,9 +140,13 @@ def detail(zone: str, maille: str, e: Etat, p: Periode) -> None:
             c[0].metric("Indice maximal" if p.retro else "Indice du jour", "—", help="Pas d'indice pour cette date.")
         elif p.retro:
             c[0].metric("Indice maximal", ch.fmt(z["indice"], 2),
-                        help=f"Le {pd.Timestamp(z['date_max']):%d/%m/%Y}, {nom_ref}.")
+                        help=f"Le {pd.Timestamp(z['date_max']):%d/%m/%Y}, {nom_ref}. {_moy(z['indice'])}")
         else:
-            c[0].metric("Indice du jour", ch.fmt(z["indice"], 2), help="Probabilité de départ de feu × 100.")
+            c[0].metric("Indice du jour", ch.fmt(z["indice"], 2),
+                        help=f"Probabilité de départ de feu × 100. {_moy(z['indice'])}")
+        f = ch.fois_moyenne(z["indice"])
+        if f:
+            st.markdown(f"Risque **{f} la moyenne** d'une commune-jour de 2006-2023.")
         c[1].metric("Seuil choisi", ch.fmt(e.seuil.valeur, 3 if e.seuil.fixe else 2),
                     help=f"Option {e.seuil.option} ; "
                          f"{cfg['seuil_fixe']['mention'] if e.seuil.fixe else cfg['mention_seuil']}.")
@@ -180,6 +196,9 @@ def detail(zone: str, maille: str, e: Etat, p: Periode) -> None:
         suf = " (max.)" if p.retro else ""
         c[0].metric("MDF J1" + suf, "—" if m.empty else str(int(m["niveau_j1"].max())))
         c[1].metric("MDF J2" + suf, "—" if m.empty else str(int(m["niveau_j2"].max())))
+
+        # Niveau 3 : historique des feux de la commune (D-APP-38)
+        feux_observes.historique(ref, nom_ref, dep_ref or zone[:2])
         st.caption(f"{cfg['mention']}. La BDIFF localise les feux à la commune : aucun point de départ n'est affiché.")
 
 
