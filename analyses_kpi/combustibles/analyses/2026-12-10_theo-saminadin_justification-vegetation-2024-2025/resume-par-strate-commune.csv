@@ -1,0 +1,4 @@
+strate_commune,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
+T1 petite commune,394,17,0.11,0.03,inf,1.0,5,78
+T2 commune moyenne,393,30,0.185,0.001,7.5,0.75,5,78
+T3 grande commune,393,198,0.318,0.001,7.0,0.75,5,78

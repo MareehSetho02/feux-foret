@@ -1,0 +1,4 @@
+strate_foret,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
+T1 petite forêt,394,15,0.118,0.023,5.42,0.5,5,58
+T2 forêt moyenne,393,27,0.037,0.474,1.5,0.5,5,78
+T3 grande forêt,393,203,0.27,0.001,6.12,0.75,5,78

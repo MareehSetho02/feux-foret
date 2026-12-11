@@ -1,0 +1,47 @@
+# Hypothèses du calcul du seuil de déclenchement.
+# Elles sont fixées AVANT de regarder les résultats, comme les critères de verdict des
+# sous-KPI. Pour en changer une : modifier ce fichier dans un commit à part, avec sa
+# raison, puis relancer le calcul. Toutes les valeurs ci-dessous sont à valider en groupe.
+
+periodes:
+  calibration: [2006, 2023]   # le seuil est choisi sur ces saisons uniquement
+  evaluation: [2024, 2025]    # jamais vues pendant le choix ; comparées à la MDF J1 >= 2
+
+grille:                       # seuils testés
+  # quantiles : un seuil à chaque millième de la distribution de l'indice en calibration
+  #   (arrondi à 3 chiffres significatifs). Indépendant de l'échelle : l'indice de pilotage
+  #   est une probabilité × 100 (de 0,0002 à 8,9), une grille entière 0-100 n'y a pas de sens.
+  # fixe : de min à max par pas (ex. indice déjà réparti sur 0-100).
+  mode: quantiles
+  points: 1001
+  min: 0
+  max: 100
+  pas: 1
+
+criteres:
+  # 1. Détection : le seuil le plus haut qui couvre au moins cette part des feux
+  #    (c'est la formulation retenue par le projet : limiter les fausses alertes sous
+  #    une contrainte de détection).
+  rappel_cible: [0.6, 0.7, 0.8]
+  # 2. Budget : le seuil le plus bas qui mobilise au plus cette part des communes-jours.
+  charge_max: [0.10, 0.20, 0.30]
+  # 3. Coût : le seuil qui minimise  communes-jours déclenchés + k × feux non couverts.
+  #    k = combien de communes-jours de dispositif « vaut » un feu non couvert.
+  #    Coût paramètre de scénario (revue des indicateurs, partie 2), pas une donnée mesurée.
+  cout_k:
+    bas: 250
+    central: 1000
+    haut: 4000
+
+# Critère qui donne LE seuil proposé (les autres sont calculés pour comparaison).
+critere_principal:
+  nom: rappel_cible
+  valeur: 0.7
+
+# Grain département × jour : l'indice du département un jour donné.
+agregation_departement: moyenne    # moyenne | max | p90 des communes du département
+
+bootstrap:                          # intervalles de confiance sur l'évaluation
+  tirages: 1000                     # rééchantillonnage des JOURS (feux d'un même jour liés)
+  graine: 2027
+  niveau: 0.90
