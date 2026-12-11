@@ -4,10 +4,11 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : corrections de l'audit du 11/12 sur `fix/streamlit-audit` (D-APP-26 à D-APP-30) : vue d'ouverture en communes au 12/08/2025, classes de la carte alignées sur le seuil choisi, évaluation réordonnée, nombres à la française, `streamlit>=1.59`.
-- **Dernier commit** : « fix(app): corrections de l'audit du 11/12 (vue d'ouverture, classes, évaluation, formats) » (commit précédent : a90871e, cache vidé à la première vérification).
+- **Étape en cours** : interface recentrée sur le SDIS 33 sur `feat/streamlit-sdis` (priorité 1 de l'audit de pertinence, D-APP-31 à D-APP-34) : communes à renforcer en tête, indice lu « × N la moyenne », page Méthode, nettoyage.
+- **Dernier commit** : « feat(app): interface recentrée sur le SDIS 33 (communes à renforcer, × moyenne, page Méthode) » (commit précédent : 5118fde, merge de fix/streamlit-audit).
 - **Étapes restantes** :
-  1. refaire les captures (`python -m scripts.app.captures`), puis pousser `fix/streamlit-audit` avec l'accord de Théo ;
+  1. re-préparer les données (`indice_moyen`), refaire les captures (`python -m scripts.app.captures`), puis pousser avec l'accord de Théo ;
+  1 bis. priorité 2 de l'audit : curseur de seuil (`courbe-evaluation.csv`), saison rejouée avec les feux observés, historique des feux dans la fiche, règle `surface` des carreaux ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
 - **Points bloqués** :

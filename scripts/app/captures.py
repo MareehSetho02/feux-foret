@@ -88,17 +88,18 @@ def capturer(url: str, jour: str) -> None:
         _cliquer_carte(page)
         _capture(page, "06_departements_retrospectif")
 
-        page.goto(f"{url}/Indicateurs")
+        page.goto(f"{url}/Methode")
         _attendre(page)
+        _capture(page, "07_methode")                     # ce qui fait monter le risque, indice (détail replié)
+        _cliquer(page, "Détail du modèle : variables, odds ratios, chiffres, graphiques")
         _cliquer(page, "Afficher les graphiques (6)")
-        _capture(page, "07_indicateurs_indice")
+        _capture(page, "07b_methode_detail")
         _cliquer(page, "Afficher les graphiques (6)")    # replie les graphiques de l'indice
-        page.get_by_text("Afficher les graphiques").nth(1).click()
-        _attendre(page)
+        _cliquer(page, "Détail du modèle : variables, odds ratios, chiffres, graphiques")
+        _cliquer(page, "Afficher les graphiques (8)")    # routes et trafic
         _capture(page, "08_indicateurs_propension_locale")
         _cliquer(page, "Sous-KPI d'entrée · danger météo (1)")
-        page.get_by_text("Afficher les graphiques").nth(1).click()
-        _attendre(page)
+        _cliquer(page, "Afficher les graphiques (4)")    # IFM
         _capture(page, "09_indicateurs_danger_meteo")
         _cliquer(page, "Référence de validation (hors calcul) (3)")
         _capture(page, "10_indicateurs_reference_validation")

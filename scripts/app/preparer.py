@@ -373,6 +373,14 @@ def meta(con) -> None:
         "feux": bornes("SELECT min(date), max(date) FROM gold_feu_cause"),
         "indice": bornes(f"SELECT min(date), max(date) FROM read_parquet('{(SORTIE / 'indice_commune_jour.parquet').as_posix()}')"),
     }
+    # référence de lecture de l'indice (D-APP-32) : indice moyen des communes-jours de calibration
+    # (analyses_seuil/parametres.yaml, périodes.calibration, 2006-2023) ; l'application affiche « × N la moyenne »
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["indice"]["seuil_fixe"]
+    a, b = yaml.safe_load((ROOT / cfg["parametres"]).read_text(encoding="utf-8"))["periodes"]["calibration"]
+    m["indice_moyen"] = float(con.sql(
+        f"SELECT avg(indice) FROM read_parquet('{(SORTIE / 'indice_commune_jour.parquet').as_posix()}') "
+        f"WHERE year(date) BETWEEN {int(a)} AND {int(b)}").fetchall()[0][0])
+    m["indice_moyen_periode"] = [int(a), int(b)]
     (SORTIE / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"  meta.json : {m}")
 

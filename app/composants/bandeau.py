@@ -39,6 +39,15 @@ class Etat:
         return self.n_alerte > 0 if self.dispo else None
 
 
+def n_communes_alerte(dep: str, e: Etat) -> int:
+    """Communes du département dont l'indice (du jour, ou maximal de la période) est ≥ au seuil."""
+    c = e.communes
+    if c.empty:
+        return 0
+    dep_c = c["code_insee"].map(ch.noms()["num_dep"]) == dep
+    return int((dep_c & (c["indice"].fillna(-1) >= e.seuil.valeur)).sum())
+
+
 def calculer(dep: str, maille: str, p: Periode, s: Seuil) -> Etat:
     regle = ch.config()["indice"]["carreau"]
     cz = ch.communes_zones(dep, maille)
@@ -90,34 +99,37 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat) -> None:
     fin = ch.meta()["indice"][1]
     with st.container(border=True):
         st.caption(f"{ch.DEPARTEMENTS[dep]} · {p.libelle} · {cfg['nom']}")
-        dec, nb, mx, ref = st.columns([3, 2, 2, 3])
+        # D-APP-31 : en tête, le « où » (communes à renforcer) ; la décision départementale OUI / NON,
+        # vraie presque tous les jours de saison au seuil fixé, passe en troisième position
+        nb, mx, dec, ref = st.columns([2, 3, 2, 3])
+        n_com = n_communes_alerte(dep, e)
+        total = int(ch.noms()["num_dep"].eq(dep).sum())
+        nb.metric("Communes en alerte" if p.retro else "Communes à renforcer",
+                  f"{n_com} / {total}" if e.dispo else "—",
+                  help=f"Communes du département dont l'indice est ≥ {ch.fmt(e.seuil.valeur, 3)}"
+                       + (" au moins un jour de la période." if p.retro else " ce jour-là. Liste à droite de la carte."))
+        if e.dep_max:
+            q = e.dep_max
+            f = ch.fois_moyenne(q["indice"])
+            mx.metric(f"Risque maximal · {q['nom']}", f"{f} la moyenne" if f else ch.fmt(q["indice"], 2),
+                      help=f"Indice {ch.fmt(q['indice'], 2)} ({q['code_insee']})"
+                           + (f", le {pd.Timestamp(q['date']):%d/%m/%Y}" if p.retro else "")
+                           + ". Indice = probabilité de départ de feu × 100 ; « × N la moyenne » : rapporté à "
+                             "l'indice moyen d'une commune-jour de 2006-2023.")
+        else:
+            mx.metric("Risque maximal", "—", help="Pas d'indice pour cette date.")
         if not p.retro:
             if e.declencher is None:
-                dec.metric("Déclencher le dispositif renforcé", "Indéterminé",
+                dec.metric("Dispositif renforcé", "Indéterminé",
                            help=f"Indice disponible jusqu'au {fin:%d/%m/%Y} (1er juin – 30 septembre) : "
                                 "sans IFM futur, pas d'indice pour cette date.")
             else:
-                dec.metric("Déclencher le dispositif renforcé", "OUI" if e.declencher else "NON",
-                           help="OUI si au moins une zone a un indice du jour ≥ au seuil choisi.")
+                dec.metric("Dispositif renforcé", "OUI" if e.declencher else "NON",
+                           help="OUI si au moins une commune (ou un carreau) a un indice du jour ≥ au seuil choisi.")
         else:
-            dec.metric("Jours où l'on aurait déclenché", f"{e.jours_declenches} / {e.jours_indice}",
+            dec.metric("Jours de déclenchement", f"{e.jours_declenches} / {e.jours_indice}",
                        help="Jours de la période où au moins une zone a un indice ≥ au seuil choisi "
                             "(sur les jours couverts par l'indice).")
-        lib = ch.MAILLES[maille].lower()
-        nb.metric("Zones en alerte",
-                  f"{e.n_alerte} / {len(e.zones)}" if e.dispo else "—",
-                  help=f"{lib} dont l'indice est ≥ {ch.fmt(e.seuil.valeur, 2)}"
-                       + (" au moins un jour de la période" if p.retro else "")
-                       + (" ; carreau : indice maximal des communes qu'il recoupe." if maille == "carreau"
-                          and cfg["carreau"] == "max" else "."))
-        if e.dep_max:
-            q = e.dep_max
-            mx.metric("Indice maximal du département", ch.fmt(q["indice"], 2),
-                      help=f"{q['nom']} ({q['code_insee']})"
-                           + (f", le {pd.Timestamp(q['date']):%d/%m/%Y}" if p.retro else "")
-                           + ". Indice = probabilité de départ de feu × 100.")
-        else:
-            mx.metric("Indice maximal du département", "—", help="Pas d'indice pour cette date.")
         with ref:
             st.markdown("**Référence Météo-France** :gray[(Météo des forêts, n'entre pas dans l'indice)]")
             c = st.columns(2)
@@ -137,6 +149,9 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat) -> None:
                         f"{ch.fmt(e.seuil.part * 100, 0)} % des communes-jours d'apprentissage en alerte), "
                         f":orange[{cfg['mention_seuil']}].")
         details = [f":material/verified: {cfg['mention']}"]
+        if maille == "carreau" and e.dispo:
+            details.append(f"carte : {e.n_alerte} carreaux DFCI sur {len(e.zones)} en alerte"
+                           + (" (indice maximal des communes recoupées)" if cfg["carreau"] == "max" else ""))
         if e.feux is not None:
             details.append(f"feux observés sur la période : {e.feux} (BDIFF, jusqu'à "
                            f"{ch.meta()['feux'][1]:%d/%m/%Y})")

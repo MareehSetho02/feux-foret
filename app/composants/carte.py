@@ -35,7 +35,8 @@ def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[flo
         if k is None:
             valeur, info = "pas d'indice", ""
         else:
-            valeur = f"{'indice maximal' if p.retro else 'indice'} {ch.fmt(r['indice'], 2)} · {libelles[k]}"
+            valeur = (f"{'indice maximal' if p.retro else 'indice'} {ch.lecture_indice(r['indice'])} · "
+                      f"classe {libelles[k]}")
             info = "" if maille == "commune" else f"valeur de {r['nom_ref']} ({r['commune_ref']})"
             if p.retro:
                 info = (info + " · " if info else "") + f"{int(r['jours_alerte'])} jours en alerte"
@@ -100,6 +101,11 @@ def _valeur(x: float, fmt: str) -> str:
     return ch.fmt(x, 0)
 
 
+def _moy(x: float) -> str:
+    f = ch.fois_moyenne(x)
+    return f"{f} l'indice moyen d'une commune-jour de 2006-2023." if f else ""
+
+
 def _or(o: pd.Series) -> str:
     return f"{ch.fmt(o['odds_ratio'], 2)} ({o['unite']})"
 
@@ -128,9 +134,13 @@ def detail(zone: str, maille: str, e: Etat, p: Periode) -> None:
             c[0].metric("Indice maximal" if p.retro else "Indice du jour", "—", help="Pas d'indice pour cette date.")
         elif p.retro:
             c[0].metric("Indice maximal", ch.fmt(z["indice"], 2),
-                        help=f"Le {pd.Timestamp(z['date_max']):%d/%m/%Y}, {nom_ref}.")
+                        help=f"Le {pd.Timestamp(z['date_max']):%d/%m/%Y}, {nom_ref}. {_moy(z['indice'])}")
         else:
-            c[0].metric("Indice du jour", ch.fmt(z["indice"], 2), help="Probabilité de départ de feu × 100.")
+            c[0].metric("Indice du jour", ch.fmt(z["indice"], 2),
+                        help=f"Probabilité de départ de feu × 100. {_moy(z['indice'])}")
+        f = ch.fois_moyenne(z["indice"])
+        if f:
+            st.markdown(f"Risque **{f} la moyenne** d'une commune-jour de 2006-2023.")
         c[1].metric("Seuil choisi", ch.fmt(e.seuil.valeur, 3 if e.seuil.fixe else 2),
                     help=f"Option {e.seuil.option} ; "
                          f"{cfg['seuil_fixe']['mention'] if e.seuil.fixe else cfg['mention_seuil']}.")

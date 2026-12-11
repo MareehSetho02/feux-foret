@@ -137,8 +137,3 @@ st.dataframe(cand.rename(columns=PCT)[
                    "communes_jours_alerte": "Communes-jours en alerte", "feux_detectes": "Feux détectés",
                    "part_alerte_33": "Part en alerte, Gironde", "rappel_33": "Feux détectés, Gironde",
                    "communes_jours_alerte_33_par_jour": "Communes en alerte par jour, Gironde"})
-
-with st.expander("Règles évaluées dans indicateurs.md § 4 (avant l'indice)"):
-    st.caption("Source : docs/resultats/indicateurs.md § 4. La « classe » de ce tableau est celle de "
-               "l'indicateur de causalité (indicateurs.md § 3).")
-    st.dataframe(ch.evaluation_reference(), hide_index=True)
