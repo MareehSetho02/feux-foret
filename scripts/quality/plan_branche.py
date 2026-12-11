@@ -24,7 +24,8 @@ from scripts.config import ROOT, console_utf8
 
 RECAP = ROOT / "docs" / "cadrage" / "recapitulatif_consolidation.md"
 # récapitulatif propre à une branche de travail ; par défaut celui de la consolidation (D-APP-01)
-RECAPS = {"feat/streamlit": ROOT / "docs" / "cadrage" / "recapitulatif_streamlit.md"}
+RECAPS = {"feat/streamlit": ROOT / "docs" / "cadrage" / "recapitulatif_streamlit.md",
+          "fix/streamlit-audit": ROOT / "docs" / "cadrage" / "recapitulatif_streamlit.md"}
 RUBRIQUES = ("Étape en cours", "Dernier commit", "Étapes restantes", "Points bloqués")
 
 

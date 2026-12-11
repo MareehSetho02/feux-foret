@@ -52,6 +52,7 @@ indice:
   # Carreau DFCI : « max » = indice maximal des communes qu'il recoupe ; « surface » = indice de la
   # commune qui en couvre la plus grande part.
   carreau: max
+
   # Sous-KPI de la fiche d'une zone : variable du modèle (odds-ratios.csv) → colonne des entrées du modèle
   sous_kpi:
     voies: {colonne: km_voies, format: km}
@@ -75,6 +76,12 @@ indice:
     - {fichier: livrables/presentation-finale/graphiques/indice/odds-ratios.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Odds ratios des variables (2006-2023)"}
     - {fichier: livrables/presentation-finale/graphiques/indice/stabilite-par-saison.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Validation glissante saison par saison : AUC et rappel au seuil 10 %"}
     - {fichier: livrables/presentation-finale/graphiques/indice/seuils-2024-2025.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Seuils candidats : feux détectés et charge en 2024-2025"}
+
+# Vue d'accueil par défaut (D-APP-26) : maille (« commune » ou « carreau ») et jour du mode
+# opérationnel : une date JJ/MM/AAAA, « dernier » (dernier jour couvert par l'indice) ou « demain ».
+vue_defaut:
+  maille: commune
+  jour: "12/08/2025"
 
 # Groupes de la page Indicateurs, dans l'ordre de l'arbre.
 groupes:

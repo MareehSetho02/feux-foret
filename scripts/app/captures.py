@@ -64,8 +64,9 @@ def capturer(url: str, jour: str) -> None:
 
         page.goto(url)
         _attendre(page)
-        _capture(page, "01_accueil_demain")              # indice indisponible : « Indéterminé »
+        _capture(page, "01_accueil")                     # vue d'ouverture : vue_defaut de app/config.yaml
         _choisir_jour(page, jour)
+        _cliquer(page, "Carreaux DFCI")
         _capture(page, "02_accueil_carreaux")
         _cliquer_carte(page)
         _capture(page, "03_accueil_fiche_carreau")
