@@ -32,7 +32,12 @@ ic, ij = cfg["indice"], ch.indice_cfg()
 with st.container(border=True):
     st.subheader(ic["nom"])
     st.badge(ic["mention"], icon=":material/verified:", color="blue")
-    st.markdown("\n".join(f"- **{t['titre']}** : {t['texte']}" for t in ic["textes"]))
+    fx = ch.seuil_fixe()
+    st.markdown("\n".join(f"- **{t['titre']}** : {t['texte']}" for t in ic["textes"])
+                + f"\n- **Seuil de déclenchement** : indice ≥ {ch.fmt(fx['seuil'], 3)}, le plus haut qui couvre au moins "
+                  f"{ch.fmt(fx['parametre'] * 100, 0)} % des feux de 2006-2023 ({ic['seuil_fixe']['mention']}) ; "
+                  f"en 2024-2025, {ch.fmt(fx['evaluation']['rappel'] * 100, 1)} % des feux couverts pour "
+                  f"{ch.fmt(fx['evaluation']['charge'] * 100, 1)} % des communes-jours en alerte.")
     st.caption("Sources : " + " · ".join(sorted({f"`{t['source']}`" for t in ic["textes"]})))
     detail = st.expander("Détail du modèle : variables, odds ratios, chiffres, graphiques")
     gauche, droite = detail.columns(2)
@@ -78,7 +83,7 @@ for ind in par_groupe[choix]:
     with st.container(border=True):
         st.subheader(ind["nom"])
         if ind["groupe"] != "validation":
-            st.badge(cfg["mention_provisoire"], icon=":material/pending:", color="orange")
+            st.badge(cfg["mention_provisoire"], icon=":material/verified:", color="blue")
         for m in ind.get("mentions", []):
             st.markdown(f":orange[:material/priority_high:] {m}")
         lignes = [(lib, ind[c]) for c, lib in (("definition", "Définition"), ("formule", "Formule"),

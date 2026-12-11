@@ -63,10 +63,14 @@ with st.container(border=True):
                 help=f"Feux couverts en calibration, pour {ch.fmt(ca['charge'] * 100, 1)} % des communes-jours "
                      "en alerte : le seuil tient hors échantillon.")
     st.markdown("**Évaluation 2024-2025, contre MDF J1 ≥ 2** (tableau de la fiche)")
-    st.dataframe(pd.DataFrame(fx["tableau_evaluation"], columns=["Grain", "Règle", "Feux couverts", "IC",
-                                                                 "Mobilisation", "Feux pour 1 000 déclenchés"]),
-                 hide_index=True)
-    st.markdown("**Par département** : seuil commun, seuil local (adaptation locale, non retenu) et MDF J1 ≥ 2")
+    # tableau de la fiche : « (proposé) » → « (fixé) » (seuil validé, D-APP-23) ; virgule décimale (D-APP-35)
+    tab = pd.DataFrame(fx["tableau_evaluation"], columns=["Grain", "Règle", "Feux couverts", "IC",
+                                                          "Mobilisation", "Feux pour 1 000 déclenchés"])
+    tab["Règle"] = tab["Règle"].str.replace("(proposé)", "(fixé)", regex=False)
+    tab["Feux pour 1 000 déclenchés"] = tab["Feux pour 1 000 déclenchés"].str.replace(".", ",", regex=False)
+    st.dataframe(tab, hide_index=True)
+    st.markdown("**Par département** : seuil commun, seuil local (adaptation locale, non retenu) et MDF J1 ≥ 2 · "
+                "couverts = part des feux couverts, mobil. = part des communes-jours en alerte")
     dep = pd.DataFrame(fx["departements"])
     for col in [k for k in dep.columns if k.startswith(("rappel", "charge"))]:
         dep[col] = dep[col].map(lambda x: f"{ch.fmt(x * 100, 1)} %")
@@ -76,9 +80,9 @@ with st.container(border=True):
     st.dataframe(dep, hide_index=True, column_config={
         "dep": "Département", "seuil_local": "Seuil local",
         "feux_eval": "Feux (2024-2025)",
-        "rappel_seuil_commun": pc("Feux couverts, seuil commun"), "charge_seuil_commun": pc("Mobilisation, seuil commun"),
-        "rappel_seuil_local": pc("Feux couverts, seuil local"), "charge_seuil_local": pc("Mobilisation, seuil local"),
-        "rappel_mdf": pc("Feux couverts, MDF J1 ≥ 2"), "charge_mdf": pc("Mobilisation, MDF J1 ≥ 2")},
+        "rappel_seuil_commun": pc("Couverts, seuil commun"), "charge_seuil_commun": pc("Mobil., seuil commun"),
+        "rappel_seuil_local": pc("Couverts, seuil local"), "charge_seuil_local": pc("Mobil., seuil local"),
+        "rappel_mdf": pc("Couverts, MDF J1 ≥ 2"), "charge_mdf": pc("Mobil., MDF J1 ≥ 2")},
         column_order=["dep", "feux_eval", "rappel_seuil_commun", "charge_seuil_commun", "seuil_local",
                       "rappel_seuil_local", "charge_seuil_local", "rappel_mdf", "charge_mdf"])
     g = sf["graphique"]

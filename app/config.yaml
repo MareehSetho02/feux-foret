@@ -12,7 +12,8 @@
 
 source: "Arbre des KPI du 10/12/2026 (docs/cadrage/arbre_kpi.md) et analyses de dev"
 arbre: docs/cadrage/arbre_kpi.md
-mention_provisoire: "Provisoire, à valider en groupe"
+# badge des sous-KPI de la page Méthode (D-APP-35) : entrées de l'indice v1, validé en groupe (D-APP-23)
+mention_provisoire: "Entrée de l'indice v1, validé en groupe"
 
 # KPI de pilotage : indice de risque de départ de feu (commune × jour, 2006-2025) et seuil.
 # Tous les chiffres affichés viennent des fichiers ci-dessous (lus par scripts.app.preparer).
@@ -55,10 +56,10 @@ indice:
 
   # Sous-KPI de la fiche d'une zone : variable du modèle (odds-ratios.csv) → colonne des entrées du modèle
   sous_kpi:
-    voies: {colonne: km_voies, format: km}
-    veg: {colonne: taux_veg, format: pct}
-    bat: {colonne: nb_batiments, format: nombre}
-    pop: {colonne: population, format: nombre}
+    voies: {colonne: km_voies, format: km, court: "Voies en forêt"}
+    veg: {colonne: taux_veg, format: pct, court: "Végétation"}
+    bat: {colonne: nb_batiments, format: nombre, court: "Habitations"}
+    pop: {colonne: population, format: nombre, court: "Habitants"}
   meteo: ifm
   interaction: voies_x_veg
   # Textes du modèle, recopiés mot pour mot (vérifiés contre « source »)
@@ -67,7 +68,6 @@ indice:
     - {titre: "Unité", source: analyses_kpi/indice/README.md, texte: "commune × jour de saison (1er juin – 30 septembre), Gironde, Landes, Lot-et-Garonne. Cible = 1 si au moins un départ BDIFF ce jour-là dans la commune."}
     - {titre: "Indice", source: analyses_kpi/indice/README.md, texte: "probabilité prédite × 100."}
     - {titre: "Lecture des odds ratios", source: analyses_kpi/indice/README.md, texte: "Variables centrées sur la moyenne d'apprentissage : chaque odds ratio se lit « toutes choses égales par ailleurs, pour une commune moyenne »."}
-    - {titre: "Seuil", source: analyses_kpi/indice/README.md, texte: "par défaut, le seuil qui met 10 % des communes-jours d'apprentissage en alerte ; alternatives à 5 %, 15 % et 20 %, à arbitrer par le SDIS."}
     - {titre: "Couverture", source: analyses_kpi/indice/scripts/export_indice.py, texte: "appliqué à toutes les saisons : 2006-2023 sont donc des valeurs ajustées sur l'apprentissage, 2024-2025 des prévisions hors échantillon."}
   graphiques:
     - {fichier: livrables/presentation-finale/graphiques/indice/courbe-feux-detectes-2024-2025.png, source: analyses_kpi/indice/analyses/2026-12-10_theo-saminadin_regression-logistique/fiche.md, legende: "Feux détectés selon la part de communes-jours en alerte, 2024-2025 : indice, IFM seul, MDF J1"}

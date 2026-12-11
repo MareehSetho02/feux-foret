@@ -74,7 +74,7 @@ def capturer(url: str, jour: str) -> None:
         _cliquer_carte(page)
         _capture(page, "04_accueil_fiche_commune")
 
-        page.goto(f"{url}/Departements")
+        page.goto(f"{url}/Départements")
         _attendre(page)
         _cliquer(page, "40 · Landes")
         _cliquer(page, "Carreaux DFCI")
@@ -88,7 +88,7 @@ def capturer(url: str, jour: str) -> None:
         _cliquer_carte(page)
         _capture(page, "06_departements_retrospectif")
 
-        page.goto(f"{url}/Methode")
+        page.goto(f"{url}/Méthode")
         _attendre(page)
         _capture(page, "07_methode")                     # ce qui fait monter le risque, indice (détail replié)
         _cliquer(page, "Détail du modèle : variables, odds ratios, chiffres, graphiques")
@@ -97,14 +97,14 @@ def capturer(url: str, jour: str) -> None:
         _cliquer(page, "Afficher les graphiques (6)")    # replie les graphiques de l'indice
         _cliquer(page, "Détail du modèle : variables, odds ratios, chiffres, graphiques")
         _cliquer(page, "Afficher les graphiques (8)")    # routes et trafic
-        _capture(page, "08_indicateurs_propension_locale")
+        _capture(page, "08_methode_propension_locale")
         _cliquer(page, "Sous-KPI d'entrée · danger météo (1)")
         _cliquer(page, "Afficher les graphiques (4)")    # IFM
-        _capture(page, "09_indicateurs_danger_meteo")
+        _capture(page, "09_methode_danger_meteo")
         _cliquer(page, "Référence de validation (hors calcul) (3)")
-        _capture(page, "10_indicateurs_reference_validation")
+        _capture(page, "10_methode_reference_validation")
 
-        for nom, chemin in (("11_evaluation", "Evaluation"), ("12_donnees", "Donnees")):
+        for nom, chemin in (("11_evaluation", "Évaluation"), ("12_donnees", "Données")):
             page.goto(f"{url}/{chemin}")
             _attendre(page)
             _capture(page, nom)

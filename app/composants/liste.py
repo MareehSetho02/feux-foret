@@ -31,7 +31,7 @@ def _facteur(code: str, sk: pd.DataFrame, libelles: dict[str, str]) -> str:
         return "—"
     r = sk.loc[code]
     col = min(libelles, key=lambda c: r[f"rang_{c}"])
-    return f"{libelles[col]} ({int(r[f'rang_{col}'])}e / {ch.fmt(r['n_communes'], 0)})"
+    return f"{libelles[col]} · {int(r[f'rang_{col}'])}e"
 
 
 def afficher(dep: str, p: Periode, e: Etat) -> None:
@@ -47,7 +47,7 @@ def afficher(dep: str, p: Periode, e: Etat) -> None:
         st.success("Aucune commune au-dessus du seuil.", icon=":material/check_circle:")
         return
     orr = ch.odds_ratios()
-    libelles = {v["colonne"]: orr.loc[var, "libelle"].split(" (")[0] for var, v in cfg["sous_kpi"].items()}
+    libelles = {v["colonne"]: v.get("court", orr.loc[var, "libelle"].split(" (")[0]) for var, v in cfg["sous_kpi"].items()}
     sk = ch.sous_kpi_saison((p.fin if p.retro else p.debut).year)
     t["facteur"] = [_facteur(c, sk, libelles) for c in t["code_insee"]]
     t["lecture"] = t["indice"].map(lambda x: ch.fois_moyenne(x) or "")
@@ -58,10 +58,13 @@ def afficher(dep: str, p: Periode, e: Etat) -> None:
         ifm = ch.ifm_jour(p.debut).set_index("code_insee")["ifm"]
         t["ifm"] = t["code_insee"].map(ifm).map(lambda x: "—" if x != x else ch.fmt(x, 1))
         cols["ifm"] = "IFM du jour"
-    cols["facteur"] = "Facteur le plus marquant"
+    cols["facteur"] = "Facteur marquant"
     t["indice"] = t["indice"].map(lambda x: ch.fmt(x, 2))
     st.dataframe(t[list(cols)].rename(columns=cols), hide_index=True, height=min(38 + 35 * len(t), 420),
-                 column_config={"Risque": st.column_config.TextColumn(
-                     help="Indice rapporté à l'indice moyen d'une commune-jour de 2006-2023.")})
-    st.caption("Facteur le plus marquant : sous-KPI où la commune est la mieux classée parmi les communes du "
-               "modèle (1 = valeur la plus forte). Cliquez une zone de la carte pour sa fiche complète.")
+                 column_config={"Commune": st.column_config.TextColumn(width="medium"),
+                                "Risque": st.column_config.TextColumn(
+                                    help="Indice rapporté à l'indice moyen d'une commune-jour de 2006-2023."),
+                                "Facteur marquant": st.column_config.TextColumn(width="medium")})
+    st.caption(f"Facteur marquant : sous-KPI où la commune est la mieux classée parmi les "
+               f"{ch.fmt(len(sk), 0)} communes du modèle (1re = valeur la plus forte). Cliquez une zone de la carte "
+               "pour sa fiche complète.")
