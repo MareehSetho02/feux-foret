@@ -1,6 +1,7 @@
 """Sources, fraîcheur (registre config/sources.yaml et meta_chargement) et limites connues."""
 import datetime as dt
 
+import pandas as pd
 import streamlit as st
 
 from composants import chargement as ch
@@ -15,9 +16,13 @@ st.caption(f"Données préparées le {m['prepare_le'][:16].replace('T', ' à ')}
 src = ch.sources()
 src = src[src["statut"] == "intégrée"].copy()
 auj = dt.date.today()
-src["age_jours"] = src["derniere_donnee"].map(lambda d: (auj - d.date()).days if d is not None and d == d else None)
-src["a_jour"] = src.apply(lambda r: None if r["age_jours"] is None or r["seuil_actualite"] != r["seuil_actualite"]
-                          else r["age_jours"] <= r["seuil_actualite"], axis=1)
+# valeurs manquantes typées (NaT, <NA>) : affichées vides au lieu de « None » (D-APP-28)
+src["derniere_donnee"] = pd.to_datetime(src["derniere_donnee"], errors="coerce")
+src["age_jours"] = pd.array([None if pd.isna(d) else (auj - d.date()).days for d in src["derniere_donnee"]],
+                            dtype="Int64")
+src["seuil_actualite"] = pd.array(src["seuil_actualite"].round(), dtype="Int64")
+src["a_jour"] = pd.array([None if pd.isna(a) or pd.isna(s) else bool(a <= s)
+                          for a, s in zip(src["age_jours"], src["seuil_actualite"])], dtype="boolean")
 st.subheader("Sources intégrées et fraîcheur")
 st.caption("« Dernière donnée » : date la plus récente couverte par la source. « Dernier passage » : dernier "
            "passage du pipeline (reconstruction), pas un nouveau téléchargement. Seuil : hypothèse du registre.")

@@ -21,44 +21,26 @@ PCT = {"part_alerte": "Part en alerte", "rappel": "Feux détectés (rappel)", "f
 FMT = {"Part en alerte": "%.1f %%", "Feux détectés (rappel)": "%.1f %%", "Fausses alertes": "%.2f %%"}
 
 
+def _texte(df: pd.DataFrame) -> pd.DataFrame:
+    """Nombres mis en texte à la française (virgule décimale, D-APP-28) : les formats printf de
+    NumberColumn affichent un point. Colonnes de PCT (déjà en %) selon FMT, entiers séparés par espace."""
+    d = df.copy()
+    for c, f in FMT.items():
+        if c in d:
+            dec = int(f.split(".")[1][0])
+            d[c] = d[c].map(lambda x, dec=dec: f"{ch.fmt(x, dec)} %")
+    for c in ("communes_jours_alerte", "feux_detectes"):
+        if c in d:
+            d[c] = d[c].map(lambda x: ch.fmt(x, 0))
+    return d
+
+
 def _pourcents(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     for c in PCT:
         d[c] = d[c] * 100
     return d.rename(columns=PCT)
 
-
-comp = pd.DataFrame(ij["comparaison"])
-comp["perimetre"] = comp["reference"].str.split(" · ").str[1].fillna("ensemble")
-comp["ref"] = comp["reference"].str.split(" · ").str[0]
-st.subheader("Indice, MDF J1 et IFM seul à part d'alertes égale · 2024-2025, commune × jour")
-st.caption(f"Source : `{ic['comparaison']}`. Chaque bloc met en alerte la même part de communes-jours que la "
-           "MDF J1 au niveau indiqué ; les trois règles y sont comparées.")
-for ref in comp["ref"].unique():
-    with st.container(border=True):
-        st.markdown(f"**À part d'alertes égale à « {ref} »**")
-        tout = comp[(comp["ref"] == ref) & (comp["perimetre"] == "ensemble")].set_index("regle")
-        st.caption(f"Ensemble des trois départements : {ch.fmt(tout['part_alerte'].iloc[0] * 100, 1)} % des "
-                   f"communes-jours en alerte ({ch.fmt(tout['communes_jours_alerte'].iloc[0], 0)} communes-jours).")
-        cols = st.columns(len(ev_cfg["references"]))
-        for col, regle in zip(cols, ev_cfg["references"]):
-            r = tout.loc[regle]
-            with col.container(border=True):
-                st.markdown(f"**{regle}**")
-                c = st.columns(2)
-                c[0].metric("Feux détectés", f"{ch.fmt(r['rappel'] * 100, 0)} %",
-                            help=f"{int(r['feux_detectes'])} feux tombés une commune-jour en alerte.")
-                c[1].metric("Fausses alertes", f"{ch.fmt(r['fausses_alertes'] * 100, 2)} %",
-                            help="Part des communes-jours en alerte sans départ de feu ; au-dessus de 99 % pour "
-                                 "toute règle, car l'événement est rare.")
-        par_dep = comp[(comp["ref"] == ref) & (comp["perimetre"] != "ensemble")]
-        st.markdown("Par département")
-        st.dataframe(_pourcents(par_dep)[["perimetre", "regle", *PCT.values(), "communes_jours_alerte",
-                                          "feux_detectes"]], hide_index=True,
-                     column_config={"perimetre": "Département", "regle": "Règle",
-                                    **{k: st.column_config.NumberColumn(k, format=f) for k, f in FMT.items()},
-                                    "communes_jours_alerte": "Communes-jours en alerte",
-                                    "feux_detectes": "Feux détectés"})
 
 sf, fx = ic["seuil_fixe"], ch.seuil_fixe()
 st.subheader(f"Seuil de déclenchement fixé · indice ≥ {ch.fmt(fx['seuil'], 3)}")
@@ -87,10 +69,12 @@ with st.container(border=True):
     st.markdown("**Par département** : seuil commun, seuil local (adaptation locale, non retenu) et MDF J1 ≥ 2")
     dep = pd.DataFrame(fx["departements"])
     for col in [k for k in dep.columns if k.startswith(("rappel", "charge"))]:
-        dep[col] = dep[col] * 100
-    pc = lambda t: st.column_config.NumberColumn(t, format="%.1f %%")
+        dep[col] = dep[col].map(lambda x: f"{ch.fmt(x * 100, 1)} %")
+    if "seuil_local" in dep:
+        dep["seuil_local"] = dep["seuil_local"].map(lambda x: ch.fmt(x, 3))
+    pc = lambda t: st.column_config.TextColumn(t)
     st.dataframe(dep, hide_index=True, column_config={
-        "dep": "Département", "seuil_local": st.column_config.NumberColumn("Seuil local", format="%.3f"),
+        "dep": "Département", "seuil_local": "Seuil local",
         "feux_eval": "Feux (2024-2025)",
         "rappel_seuil_commun": pc("Feux couverts, seuil commun"), "charge_seuil_commun": pc("Mobilisation, seuil commun"),
         "rappel_seuil_local": pc("Feux couverts, seuil local"), "charge_seuil_local": pc("Mobilisation, seuil local"),
@@ -100,23 +84,59 @@ with st.container(border=True):
     g = sf["graphique"]
     st.image(str(ch.RACINE / g["fichier"]), caption=g["legende"], alt=g["legende"], width=720)
 
+comp = pd.DataFrame(ij["comparaison"])
+comp["perimetre"] = comp["reference"].str.split(" · ").str[1].fillna("ensemble")
+comp["ref"] = comp["reference"].str.split(" · ").str[0]
+st.subheader("Indice, MDF J1 et IFM seul à part d'alertes égale · 2024-2025, commune × jour")
+st.caption(f"Source : `{ic['comparaison']}`. Chaque bloc met en alerte la même part de communes-jours que la "
+           "MDF J1 au niveau indiqué ; les trois règles y sont comparées.")
+for ref in comp["ref"].unique():
+    with st.container(border=True):
+        st.markdown(f"**À part d'alertes égale à « {ref} »**")
+        tout = comp[(comp["ref"] == ref) & (comp["perimetre"] == "ensemble")].set_index("regle")
+        st.caption(f"Ensemble des trois départements : {ch.fmt(tout['part_alerte'].iloc[0] * 100, 1)} % des "
+                   f"communes-jours en alerte ({ch.fmt(tout['communes_jours_alerte'].iloc[0], 0)} communes-jours).")
+        cols = st.columns(len(ev_cfg["references"]))
+        for col, regle in zip(cols, ev_cfg["references"]):
+            r = tout.loc[regle]
+            with col.container(border=True):
+                st.markdown(f"**{regle}**")
+                c = st.columns(2)
+                c[0].metric("Feux détectés", f"{ch.fmt(r['rappel'] * 100, 0)} %",
+                            help=f"{int(r['feux_detectes'])} feux tombés une commune-jour en alerte.")
+                c[1].metric("Feux pour 1 000 alertes",
+                            ch.fmt(r["feux_detectes"] / r["communes_jours_alerte"] * 1000, 1),
+                            help=f"{int(r['feux_detectes'])} feux pour {ch.fmt(r['communes_jours_alerte'], 0)} "
+                                 f"communes-jours en alerte. Fausses alertes : {ch.fmt(r['fausses_alertes'] * 100, 2)} % "
+                                 "(communes-jours en alerte sans départ de feu), au-dessus de 99 % pour toute règle "
+                                 "car l'événement est rare : les règles se comparent à part d'alertes égale.")
+        par_dep = comp[(comp["ref"] == ref) & (comp["perimetre"] != "ensemble")]
+        st.markdown("Par département")
+        st.dataframe(_texte(_pourcents(par_dep)[["perimetre", "regle", *PCT.values(), "communes_jours_alerte",
+                                                 "feux_detectes"]]), hide_index=True,
+                     column_config={"perimetre": "Département", "regle": "Règle",
+                                    "communes_jours_alerte": "Communes-jours en alerte",
+                                    "feux_detectes": "Feux détectés"})
+
 st.subheader("Seuils candidats de l'indice · 2024-2025")
 st.caption(f"Source : `{ic['seuils']}`. Le seuil met en alerte la part indiquée des communes-jours "
            f"d'apprentissage (2006-2023) ; {ic['mention_seuil']}.")
 s = ch.seuils()
-st.dataframe(_pourcents(s.assign(part_apprentissage=s["part_apprentissage"] * 100, rappel_33=s["rappel_33"] * 100,
-                                 part_alerte_33=s["part_alerte_33"] * 100))[
+f = lambda d: (lambda x: f"{ch.fmt(x * 100, d)} %")
+cand = s.assign(seuil_indice=s["seuil_indice"].map(lambda x: ch.fmt(x, 3)),
+                part_apprentissage=s["part_apprentissage"].map(f(0)), part_alerte=s["part_alerte"].map(f(1)),
+                rappel=s["rappel"].map(f(1)), fausses_alertes=s["fausses_alertes"].map(f(2)),
+                communes_jours_alerte=s["communes_jours_alerte"].map(lambda x: ch.fmt(x, 0)),
+                part_alerte_33=s["part_alerte_33"].map(f(1)), rappel_33=s["rappel_33"].map(f(1)),
+                communes_jours_alerte_33_par_jour=s["communes_jours_alerte_33_par_jour"].map(lambda x: ch.fmt(x, 1)))
+st.dataframe(cand.rename(columns=PCT)[
     ["option", "seuil_indice", "part_apprentissage", *PCT.values(), "communes_jours_alerte", "feux_detectes",
      "part_alerte_33", "rappel_33", "communes_jours_alerte_33_par_jour"]], hide_index=True,
-    column_config={"option": "Option", "seuil_indice": st.column_config.NumberColumn("Seuil (indice)", format="%.3f"),
-                   "part_apprentissage": st.column_config.NumberColumn("Part en alerte, apprentissage",
-                                                                       format="%.0f %%"),
-                   **{k: st.column_config.NumberColumn(k, format=f) for k, f in FMT.items()},
+    column_config={"option": "Option", "seuil_indice": "Seuil (indice)",
+                   "part_apprentissage": "Part en alerte, apprentissage",
                    "communes_jours_alerte": "Communes-jours en alerte", "feux_detectes": "Feux détectés",
-                   "part_alerte_33": st.column_config.NumberColumn("Part en alerte, Gironde", format="%.1f %%"),
-                   "rappel_33": st.column_config.NumberColumn("Feux détectés, Gironde", format="%.1f %%"),
-                   "communes_jours_alerte_33_par_jour": st.column_config.NumberColumn(
-                       "Communes en alerte par jour, Gironde", format="%.1f")})
+                   "part_alerte_33": "Part en alerte, Gironde", "rappel_33": "Feux détectés, Gironde",
+                   "communes_jours_alerte_33_par_jour": "Communes en alerte par jour, Gironde"})
 
 with st.expander("Règles évaluées dans indicateurs.md § 4 (avant l'indice)"):
     st.caption("Source : docs/resultats/indicateurs.md § 4. La « classe » de ce tableau est celle de "

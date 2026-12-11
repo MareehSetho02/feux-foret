@@ -10,8 +10,10 @@ from composants import chargement as ch
 from composants.bandeau import Etat
 from composants.filtres import Periode
 
-# classes 0 à 4 (sous le seuil 20 %, ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 %) : orangés séquentiels ; gris sans indice
-COULEURS = {0: [254, 240, 217], 1: [253, 204, 138], 2: [252, 141, 89], 3: [227, 74, 51], 4: [179, 0, 0]}
+# Classes (chargement.bornes_classes) : orangés séquentiels, 5 classes (seuil choisi = une piste de seuils.csv)
+# ou 6 (seuil fixé ajouté comme borne) ; gris sans indice
+PALETTE = {5: [[254, 240, 217], [253, 204, 138], [252, 141, 89], [227, 74, 51], [179, 0, 0]],
+           6: [[254, 240, 217], [253, 212, 158], [253, 187, 132], [252, 141, 89], [227, 74, 51], [179, 0, 0]]}
 SANS_INDICE = [200, 200, 200]
 COULEURS_COUCHES = {"effis": ([0, 0, 0, 0], [40, 40, 40, 230]), "old": ([37, 99, 235, 45], [37, 99, 235, 160]),
                     "foret": ([22, 120, 60, 70], [22, 120, 60, 0])}
@@ -20,14 +22,15 @@ COULEURS_COUCHES = {"effis": ([0, 0, 0, 0], [40, 40, 40, 230]), "old": ([37, 99,
 def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[float]]:
     entites, centre = ch.contours(dep, maille)
     z = e.zones.set_index("id")
-    libelles = ch.libelles_classes()
+    libelles = ch.libelles_classes(e.seuil.valeur)
+    couleurs = PALETTE[len(libelles)]
     out = []
     for f in entites:
         i = f["properties"]["id"]
         if i not in z.index:
             continue
         r = z.loc[i]
-        k = ch.classe(r["indice"])
+        k = ch.classe(r["indice"], e.seuil.valeur)
         alerte = bool(r["en_alerte"])
         if k is None:
             valeur, info = "pas d'indice", ""
@@ -39,7 +42,7 @@ def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[flo
         out.append({**f, "properties": {
             "id": i, "nom": f["properties"]["nom"], "valeur": valeur,
             "alerte": "EN ALERTE" if alerte else ("sous le seuil" if k is not None else ""),
-            "remplissage": (SANS_INDICE if k is None else COULEURS[k]) + [215 if alerte else 150],
+            "remplissage": (SANS_INDICE if k is None else couleurs[k]) + [215 if alerte else 150],
             "en_alerte": alerte, "info": info}})
     return {"type": "FeatureCollection", "features": out}, centre
 
@@ -79,12 +82,12 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle
 
 def legende(e: Etat, p: Periode) -> None:
     cfg = ch.config()["indice"]
-    cl = " · ".join(f"{k + 1}. {lib}" for k, lib in enumerate(ch.libelles_classes()))
+    cl = " · ".join(f"{k + 1}. {lib}" for k, lib in enumerate(ch.libelles_classes(e.seuil.valeur)))
     st.caption(f"Couleur : {'indice maximal de la période' if p.retro else 'indice du jour'}, selon le seuil "
                f"dépassé, du plus clair au plus foncé : {cl} ; gris : pas d'indice. Contour noir épais : zone en "
                f"alerte (indice ≥ {ch.fmt(e.seuil.valeur, 3 if e.seuil.fixe else 2)}, seuil choisi). Carreau DFCI : "
                + ("indice maximal des communes qu'il recoupe." if cfg["carreau"] == "max"
-                  else "indice de la commune qui en couvre la plus grande part.") + f" {cfg['mention']}.")
+                  else "indice de la commune qui en couvre la plus grande part."))
 
 
 def _valeur(x: float, fmt: str) -> str:
@@ -190,7 +193,10 @@ def _communes_carreau(zone: str, e: Etat, p: Periode) -> None:
             "surface_m2": "Surface (ha)"}
     if p.retro:
         cols["jours_alerte"] = "Jours en alerte"
-    st.dataframe(t.assign(surface_m2=t["surface_m2"] / 1e4)[list(cols)].rename(columns=cols), hide_index=True,
-                 column_config={cols["indice"]: st.column_config.NumberColumn(format="%.2f"),
-                                "Surface (ha)": st.column_config.NumberColumn(
-                                    format="%.0f", help="Surface de la commune dans le carreau")})
+    # nombres mis en texte à la française (virgule décimale, D-APP-28) : les formats printf de
+    # NumberColumn affichent un point
+    t = t.assign(indice=t["indice"].map(lambda x: "—" if x != x else ch.fmt(x, 2)),
+                 surface_m2=(t["surface_m2"] / 1e4).map(lambda x: ch.fmt(x, 0)))
+    st.dataframe(t[list(cols)].rename(columns=cols), hide_index=True,
+                 column_config={"Surface (ha)": st.column_config.TextColumn(
+                     help="Surface de la commune dans le carreau")})

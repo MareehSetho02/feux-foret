@@ -40,14 +40,25 @@ def _dernier_jour_indice() -> None:
     st.session_state["date_jour"] = ch.meta()["indice"][1]
 
 
+def jour_defaut() -> dt.date:
+    """Jour affiché à l'ouverture en mode opérationnel (vue_defaut.jour de app/config.yaml, D-APP-26) :
+    une date JJ/MM/AAAA, « dernier » (dernier jour couvert par l'indice) ou « demain »."""
+    v = str(ch.config().get("vue_defaut", {}).get("jour", "demain")).strip()
+    if v == "dernier":
+        return ch.meta()["indice"][1]
+    if v == "demain":
+        return dt.date.today() + dt.timedelta(days=1)
+    return dt.datetime.strptime(v, "%d/%m/%Y").date()
+
+
 def periode() -> Periode:
     """Interrupteur opérationnel / rétrospectif et choix de la date ou de la période."""
     m = ch.meta()
     retro = st.toggle("Mode rétrospectif (une période)", key="mode_retro", persist_state="session",
-                      help="Désactivé : mode opérationnel, un jour (demain par défaut).")
+                      help="Désactivé : mode opérationnel, un jour (jour d'ouverture : vue_defaut.jour de app/config.yaml).")
     if not retro:
         demain = dt.date.today() + dt.timedelta(days=1)
-        d = st.date_input("Jour", value=demain, min_value=m["ifm"][0], max_value=max(demain, m["mdf"][1]),
+        d = st.date_input("Jour", value=jour_defaut(), min_value=m["ifm"][0], max_value=max(demain, m["mdf"][1]),
                           key="date_jour", persist_state="session", format="DD/MM/YYYY")
         st.button("Dernier jour disponible", on_click=_dernier_jour_indice, icon=":material/history:",
                   width="stretch", help="Dernier jour couvert par l'indice de risque.")
@@ -122,7 +133,9 @@ def departement() -> str:
 
 
 def maille(cle: str = "maille") -> str:
-    return st.segmented_control("Maille", list(ch.MAILLES), default="carreau", key=cle,
+    defaut = ch.config().get("vue_defaut", {}).get("maille", "carreau")
+    return st.segmented_control("Maille", list(ch.MAILLES), default=defaut if defaut in ch.MAILLES else "carreau",
+                                key=cle,
                                 persist_state="session", format_func=ch.MAILLES.get, required=True)
 
 

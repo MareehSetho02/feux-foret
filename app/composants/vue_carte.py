@@ -28,4 +28,4 @@ def afficher(dep: str | None, cle: str) -> None:
         else:
             st.info("Cliquez une zone de la carte pour voir sa fiche : KPI de décision, propension locale, "
                     "danger météo et référence de validation.", icon=":material/touch_app:")
-        st.caption(ch.config()["source"] + ". " + ch.config()["indice"]["mention"] + ".")
+        st.caption(ch.config()["source"] + ".")

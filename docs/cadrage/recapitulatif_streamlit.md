@@ -4,10 +4,10 @@
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : aucune ; indice v1 et seuil fixé validés en groupe (D-APP-23) ; le cache des données se vide quand `scripts.app.preparer` est relancé, et à la première vérification d'un serveur déjà lancé, sans redémarrage (D-APP-24, D-APP-25).
-- **Dernier commit** : « fix(app): cache vidé aussi à la première vérification d'un serveur déjà lancé » (commit précédent : 8d72222, données relues après une nouvelle préparation).
+- **Étape en cours** : corrections de l'audit du 11/12 sur `fix/streamlit-audit` (D-APP-26 à D-APP-30) : vue d'ouverture en communes au 12/08/2025, classes de la carte alignées sur le seuil choisi, évaluation réordonnée, nombres à la française, `streamlit>=1.59`.
+- **Dernier commit** : « fix(app): corrections de l'audit du 11/12 (vue d'ouverture, classes, évaluation, formats) » (commit précédent : a90871e, cache vidé à la première vérification).
 - **Étapes restantes** :
-  1. aucune pour le push : historique de `origin/feat/streamlit` conservé (option A, D-APP-22), push normal ;
+  1. refaire les captures (`python -m scripts.app.captures`), puis pousser `fix/streamlit-audit` avec l'accord de Théo ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
 - **Points bloqués** :
@@ -23,7 +23,7 @@ Tableau de bord du risque de feux de forêt pour deux publics :
 - **décideur du SDIS 33** : bandeau « Déclencher le dispositif renforcé : OUI / NON » et carte d'un département, en lecture simple ;
 - **équipe et jury** : pages analytiques (indicateurs, évaluation, données).
 
-Le KPI de pilotage est l'**indice de risque de départ de feu** par commune et par jour (`analyses_kpi/indice`, PR #16), affiché tel quel, jamais recalculé : `data/gold/gold_indice_risque.parquet`, seuils, odds ratios et comparaison de la fiche du 10/12/2026. Chaque page porte la mention « Indice v1 du 10/12/2026, verdict proposé retenu, à relire en groupe ». Les pages Indicateurs et Évaluation suivent l'**arbre des KPI du 10/12/2026** (`docs/cadrage/arbre_kpi.md`) et les analyses présentes dans `dev` : chaque texte est recopié mot pour mot de son fichier source, cité dans `app/config.yaml` (D-APP-11, D-APP-12, D-APP-15).
+Le KPI de pilotage est l'**indice de risque de départ de feu** par commune et par jour (`analyses_kpi/indice`, PR #16), affiché tel quel, jamais recalculé : `data/gold/gold_indice_risque.parquet`, seuils, odds ratios et comparaison de la fiche du 10/12/2026. Chaque page porte la mention « Indice v1 du 10/12/2026, verdict retenu, validé en groupe » (D-APP-23). Les pages Indicateurs et Évaluation suivent l'**arbre des KPI du 10/12/2026** (`docs/cadrage/arbre_kpi.md`) et les analyses présentes dans `dev` : chaque texte est recopié mot pour mot de son fichier source, cité dans `app/config.yaml` (D-APP-11, D-APP-12, D-APP-15).
 
 ## 2. Lancer
 

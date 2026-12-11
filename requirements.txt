@@ -8,5 +8,5 @@ pydeck>=0.9
 pyyaml>=6.0
 requests>=2.31
 scikit-learn>=1.5
-streamlit>=1.57
+streamlit>=1.59
 truststore>=0.10

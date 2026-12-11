@@ -115,22 +115,27 @@ def odds_ratios() -> pd.DataFrame:
     return pd.DataFrame(indice_cfg()["odds_ratios"]).set_index("variable")
 
 
-# classes de la carte : 0 = sous le seuil 20 %, puis ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 % (seuils.csv)
-def bornes_classes() -> list[float]:
-    """Seuils croissants (20 %, 15 %, 10 %, 5 %) : la classe est le nombre de seuils atteints."""
-    return sorted(seuils()["seuil_indice"])
+# Classes de la carte (D-APP-27) : bornes = pistes de seuils.csv (20 %, 15 %, 10 %, 5 %) + le seuil choisi
+# s'il n'en fait pas partie (seuil fixé 0,302). La classe est le nombre de bornes atteintes : une zone est
+# donc en alerte exactement quand sa classe atteint celle du seuil choisi (couleur et contour concordent).
+def bornes_classes(seuil: float | None = None) -> list[tuple[float, str]]:
+    """(valeur, libellé) des bornes, croissantes ; le seuil choisi est ajouté s'il n'est pas une piste."""
+    s = seuils()
+    bornes = [(float(v), f"≥ {o.split(' ')[0]} % ({fmt(v, 2)})") for o, v in zip(s["option"], s["seuil_indice"])]
+    if seuil is not None and all(abs(v - seuil) > 1e-12 for v, _ in bornes):
+        bornes.append((float(seuil), f"≥ seuil choisi ({fmt(seuil, 3)})"))
+    return sorted(bornes)
 
 
-def libelles_classes() -> list[str]:
-    s = seuils().sort_values("seuil_indice")
-    return [f"sous le seuil {s['option'].iloc[0].split(' ')[0]} %"] + [
-        f"≥ seuil {o.split(' ')[0]} % ({fmt(v, 2)})" for o, v in zip(s["option"], s["seuil_indice"])]
+def libelles_classes(seuil: float | None = None) -> list[str]:
+    b = bornes_classes(seuil)
+    return [f"sous {fmt(b[0][0], 2)}"] + [lib for _, lib in b]
 
 
-def classe(x: float) -> int | None:
+def classe(x: float, seuil: float | None = None) -> int | None:
     if x != x:   # NaN : pas d'indice
         return None
-    return int(sum(x >= b for b in bornes_classes()))
+    return int(sum(x >= v for v, _ in bornes_classes(seuil)))
 
 
 def fmt(x: float, d: int = 1) -> str:
