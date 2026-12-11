@@ -4,7 +4,8 @@
     python -m scripts.app.preparer --sans-couches
 
 Écrit (data/app/, non versionné) :
-    contours/{dep}_{commune|carreau}.parquet   id, nom, geojson (WGS84, simplifié)
+    contours/{dep}_{commune|carreau}.parquet   id, nom, geojson (WGS84, simplifié) ; communes : lon, lat
+                                               (point intérieur, où l'app place les feux de la commune)
     zones_carreau.parquet                      carreau × département × commune recoupée (surface)
     indice_commune_jour.parquet                indice de risque (gold_indice_risque, PR #16) + département
     sous_kpi_commune.parquet                   entrées du modèle par commune et saison, et leur rang
@@ -60,8 +61,10 @@ def contours(con) -> None:
     """Communes courantes et carreaux DFCI par département, en WGS84."""
     for dep in DEPS:
         com = con.sql(f"""
-            SELECT code_insee AS id, nom, {_geojson('contour', TOL['commune'])} AS geojson
-            FROM dim_commune WHERE courante AND num_dep = '{dep}' ORDER BY 1""").df()
+            SELECT code_insee AS id, nom, {_geojson('contour', TOL['commune'])} AS geojson,
+                   ST_X(pt) AS lon, ST_Y(pt) AS lat
+            FROM (SELECT *, {VERS_WGS84.format(g='ST_PointOnSurface(contour)')} AS pt FROM dim_commune)
+            WHERE courante AND num_dep = '{dep}' ORDER BY 1""").df()
         _ecrire(com, f"contours/{dep}_commune.parquet")
         car = con.sql(f"""
             WITH c AS (SELECT DISTINCT p.carreau_sk FROM pont_carreau_commune p

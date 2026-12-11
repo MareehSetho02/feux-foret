@@ -55,6 +55,9 @@ def afficher(dep: str, p: Periode, e: Etat) -> None:
     cols = {"nom": "Commune", "indice": "Indice max. (× moy.)" if p.retro else "Indice (× moy.)"}
     if p.retro:
         cols["jours_alerte"] = "Jours en alerte"
+        if e.feux is not None:   # feux observés de la période dans la commune (D-APP-37)
+            t["feux"] = t["code_insee"].map(e.feux.groupby("code_insee").size()).fillna(0).astype(int)
+            cols["feux"] = "Feux"
     else:
         ifm = ch.ifm_jour(p.debut).set_index("code_insee")["ifm"]
         t["ifm"] = t["code_insee"].map(ifm).map(lambda x: "—" if x != x else ch.fmt(x, 1))

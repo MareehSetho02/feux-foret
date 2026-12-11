@@ -86,7 +86,10 @@ def capturer(url: str, jour: str) -> None:
         _cliquer(page, "Communes")
         _cliquer(page, "Mode rétrospectif (une période)")
         _cliquer_carte(page)
-        _capture(page, "06_departements_retrospectif")
+        _capture(page, "06_departements_retrospectif")   # saison rejouée : feux observés, historique en fiche
+        page.get_by_text("Feux de la période", exact=False).first.click()
+        _attendre(page)
+        _capture(page, "06b_departements_feux_periode")
 
         page.goto(f"{url}/Méthode")
         _attendre(page)

@@ -264,6 +264,31 @@ def feux() -> pd.DataFrame:
 
 
 @st.cache_data
+def points_communes() -> pd.DataFrame | None:
+    """code_insee → lon, lat : point intérieur de la commune (ST_PointOnSurface), où la carte place ses
+    feux (la BDIFF ne donne pas le lieu de départ). None si data/app/ a été préparé avant D-APP-37."""
+    t = [_parquet(f"contours/{d}_commune.parquet") for d in DEPARTEMENTS]
+    if any("lon" not in x.columns for x in t):
+        return None
+    return pd.concat(t)[["id", "lon", "lat"]].rename(columns={"id": "code_insee"}).set_index("code_insee")
+
+
+@st.cache_data
+def feux_commune(code_insee: str) -> pd.DataFrame:
+    """Feux BDIFF d'une commune, du plus récent au plus ancien."""
+    f = feux()
+    return f[f["code_insee"] == code_insee].sort_values("date", ascending=False).reset_index(drop=True)
+
+
+@st.cache_data
+def rang_feux(dep: str) -> pd.Series:
+    """Rang de chaque commune du département par nombre de feux BDIFF (1 = le plus de feux)."""
+    f = feux()
+    n = f[f["num_dep"] == dep].groupby("code_insee").size()
+    return n.rank(method="min", ascending=False).astype(int)
+
+
+@st.cache_data
 def sources() -> pd.DataFrame:
     return _parquet("sources.parquet")
 

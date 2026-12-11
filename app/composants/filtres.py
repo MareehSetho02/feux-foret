@@ -139,6 +139,15 @@ def maille(cle: str = "maille") -> str:
                                 persist_state="session", format_func=ch.MAILLES.get, required=True)
 
 
+def feux_observes(p: Periode) -> bool:
+    """Mode rétrospectif : afficher les feux observés de la période sur la carte (D-APP-37)."""
+    if not p.retro:
+        return False
+    return st.toggle("Feux observés (BDIFF)", value=True, key="feux_observes", persist_state="session",
+                     help="Rejoue la période : communes où un feu a été observé, et si ce jour-là la commune "
+                          "était en alerte au seuil choisi.")
+
+
 def couches() -> list[str]:
     return st.pills("Couches", list(COUCHES), selection_mode="multi", default=[], key="couches",
                     persist_state="session", format_func=COUCHES.get)

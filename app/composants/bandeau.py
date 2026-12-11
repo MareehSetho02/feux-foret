@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
-from composants import chargement as ch
+from composants import chargement as ch, feux_observes
 from composants.filtres import Periode, Seuil, _en_saison
 
 
@@ -27,7 +27,7 @@ class Etat:
     jours_indice: int            # rétrospectif : jours de la période couverts par l'indice
     j1: int | None               # MDF (référence) : niveau du jour ; rétrospectif : niveau maximal
     j2: int | None
-    feux: int | None             # rétrospectif : feux observés (BDIFF) dans le département
+    feux: pd.DataFrame | None    # rétrospectif : feux BDIFF du département et indice du jour du feu (D-APP-37)
     communes: pd.DataFrame       # valeur de chaque commune : code_insee, indice (+ rétro : date_max, jours_alerte)
 
     @property
@@ -85,10 +85,7 @@ def calculer(dep: str, maille: str, p: Periode, s: Seuil) -> Etat:
         dep_max["nom"] = ch.noms()["nom"].get(dep_max["code_insee"], dep_max["code_insee"])
     m = ch.mdf()
     m = m[(m["num_dep"] == dep) & (m["date"] >= p.debut) & (m["date"] <= p.fin)]
-    nf = None
-    if p.retro:
-        f = ch.feux()
-        nf = int(((f["num_dep"] == dep) & (f["date"] >= p.debut) & (f["date"] <= p.fin)).sum())
+    nf = feux_observes.periode(dep, p.debut, p.fin, v, s.valeur) if p.retro else None
     return Etat(z, dispo, s, dep_max, int(jours_declenches), jours_indice,
                 int(m["niveau_j1"].max()) if not m.empty else None,
                 int(m["niveau_j2"].max()) if not m.empty else None, nf, par_c)
@@ -152,7 +149,6 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat) -> None:
         if maille == "carreau" and e.dispo:
             details.append(f"carte : {e.n_alerte} carreaux DFCI sur {len(e.zones)} en alerte"
                            + (" (indice maximal des communes recoupées)" if cfg["carreau"] == "max" else ""))
-        if e.feux is not None:
-            details.append(f"feux observés sur la période : {e.feux} (BDIFF, jusqu'à "
-                           f"{ch.meta()['feux'][1]:%d/%m/%Y})")
+        if e.feux is not None:   # saison rejouée (D-APP-37)
+            st.markdown(f":material/local_fire_department: {feux_observes.bilan(e.feux)}")
         st.caption(" · ".join(details))

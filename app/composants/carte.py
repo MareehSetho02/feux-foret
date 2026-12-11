@@ -6,7 +6,7 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-from composants import chargement as ch
+from composants import chargement as ch, feux_observes
 from composants.bandeau import Etat
 from composants.filtres import Periode
 
@@ -48,8 +48,10 @@ def _entites(dep: str, maille: str, e: Etat, p: Periode) -> tuple[dict, list[flo
     return {"type": "FeatureCollection", "features": out}, centre
 
 
-def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle: str) -> str | None:
-    """Dessine la carte ; renvoie l'identifiant de la zone cliquée, ou None."""
+def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle: str,
+             feux: pd.DataFrame | None = None) -> str | None:
+    """Dessine la carte (feux : feux observés de la période, en points) ; renvoie l'identifiant de la
+    zone cliquée, ou None."""
     donnees, centre = _entites(dep, maille, e, p)
     # Épaisseur fixe en mètres + minimum en pixels : avec line_width_units="pixels", les traits
     # recouvraient toute la carte (rendu gris uniforme, D-APP-06). Le contour des zones en alerte
@@ -66,6 +68,10 @@ def afficher(dep: str, maille: str, p: Periode, e: Etat, couches: list[str], cle
         calques.append(pdk.Layer("GeoJsonLayer", id=f"couche_{c}", data=ch.couche(nom), pickable=False,
                                  stroked=c == "effis", filled=True, get_fill_color=rempl, get_line_color=trait,
                                  get_line_width=1, line_width_min_pixels=1.5))
+    if feux is not None:   # au-dessus des couches, pour rester lisible
+        c = feux_observes.calque(feux)
+        if c is not None:
+            calques.append(c)
     deck = pdk.Deck(layers=calques, initial_view_state=pdk.ViewState(longitude=centre[0], latitude=centre[1],
                                                                        zoom=7.6, pitch=0),
                     tooltip={"html": "<b>{nom}</b> <b>{alerte}</b><br/>{valeur}<br/><small>{info}</small>",
@@ -190,6 +196,9 @@ def detail(zone: str, maille: str, e: Etat, p: Periode) -> None:
         suf = " (max.)" if p.retro else ""
         c[0].metric("MDF J1" + suf, "—" if m.empty else str(int(m["niveau_j1"].max())))
         c[1].metric("MDF J2" + suf, "—" if m.empty else str(int(m["niveau_j2"].max())))
+
+        # Niveau 3 : historique des feux de la commune (D-APP-38)
+        feux_observes.historique(ref, nom_ref, dep_ref or zone[:2])
         st.caption(f"{cfg['mention']}. La BDIFF localise les feux à la commune : aucun point de départ n'est affiché.")
 
 
