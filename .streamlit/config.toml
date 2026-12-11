@@ -1,0 +1,4 @@
+# Configuration Streamlit du tableau de bord (lue depuis la racine du dépôt : streamlit run app/Accueil.py).
+# toolbarMode « viewer » : masque le bouton Deploy et les menus de développement (D-APP-29).
+[client]
+toolbarMode = "viewer"
