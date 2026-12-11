@@ -50,8 +50,9 @@ def afficher(dep: str, p: Periode, e: Etat) -> None:
     libelles = {v["colonne"]: v.get("court", orr.loc[var, "libelle"].split(" (")[0]) for var, v in cfg["sous_kpi"].items()}
     sk = ch.sous_kpi_saison((p.fin if p.retro else p.debut).year)
     t["facteur"] = [_facteur(c, sk, libelles) for c in t["code_insee"]]
-    t["lecture"] = t["indice"].map(lambda x: ch.fois_moyenne(x) or "")
-    cols = {"nom": "Commune", "indice": "Indice max." if p.retro else "Indice", "lecture": "Risque"}
+    # indice et « × N la moyenne » dans une seule colonne (place pour le facteur marquant, D-APP-36)
+    t["indice"] = t["indice"].map(lambda x: ch.fmt(x, 2) + (f" ({ch.fois_moyenne(x)})" if ch.fois_moyenne(x) else ""))
+    cols = {"nom": "Commune", "indice": "Indice max. (× moy.)" if p.retro else "Indice (× moy.)"}
     if p.retro:
         cols["jours_alerte"] = "Jours en alerte"
     else:
@@ -59,11 +60,11 @@ def afficher(dep: str, p: Periode, e: Etat) -> None:
         t["ifm"] = t["code_insee"].map(ifm).map(lambda x: "—" if x != x else ch.fmt(x, 1))
         cols["ifm"] = "IFM du jour"
     cols["facteur"] = "Facteur marquant"
-    t["indice"] = t["indice"].map(lambda x: ch.fmt(x, 2))
     st.dataframe(t[list(cols)].rename(columns=cols), hide_index=True, height=min(38 + 35 * len(t), 420),
                  column_config={"Commune": st.column_config.TextColumn(width="medium"),
-                                "Risque": st.column_config.TextColumn(
-                                    help="Indice rapporté à l'indice moyen d'une commune-jour de 2006-2023."),
+                                cols["indice"]: st.column_config.TextColumn(
+                                    help="Entre parenthèses : indice rapporté à l'indice moyen d'une commune-jour "
+                                         "de 2006-2023."),
                                 "Facteur marquant": st.column_config.TextColumn(width="medium")})
     st.caption(f"Facteur marquant : sous-KPI où la commune est la mieux classée parmi les "
                f"{ch.fmt(len(sk), 0)} communes du modèle (1re = valeur la plus forte). Cliquez une zone de la carte "

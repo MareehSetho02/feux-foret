@@ -5,9 +5,10 @@
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
 - **Étape en cours** : interface recentrée sur le SDIS 33 sur `feat/streamlit-sdis` (D-APP-31 à D-APP-35) ; retours de la première exécution sur les vraies données corrigés (D-APP-35).
-- **Dernier commit** : « fix(app): retours sur les vraies données (seuil dans Méthode, tableaux, accents du menu) » (commit précédent : 9a85b2a, interface recentrée sur le SDIS 33).
+- **Dernier commit** : « fix(app): mentions « à confirmer » retirées, liste et libellés » (commit précédent : dd74897, retours sur les vraies données).
 - **Étapes restantes** :
   1. re-préparer les données (`indice_moyen`), refaire les captures (`python -m scripts.app.captures`), puis pousser avec l'accord de Théo ;
+  1 ter. passage sur `dev` : statuts des README de `analyses_kpi/<kpi>/` (« non testé », « à relire »), puis `statut` de `config.yaml` (D-APP-36) ;
   1 bis. priorité 2 de l'audit : curseur de seuil (`courbe-evaluation.csv`), saison rejouée avec les feux observés, historique des feux dans la fiche, règle `surface` des carreaux ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.

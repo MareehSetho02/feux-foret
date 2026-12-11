@@ -85,7 +85,7 @@ for ind in par_groupe[choix]:
         if ind["groupe"] != "validation":
             st.badge(cfg["mention_provisoire"], icon=":material/verified:", color="blue")
         for m in ind.get("mentions", []):
-            st.markdown(f":orange[:material/priority_high:] {m}")
+            st.markdown(f":gray[:material/info:] {m}")
         lignes = [(lib, ind[c]) for c, lib in (("definition", "Définition"), ("formule", "Formule"),
                                                ("grain", "Grain"), ("donnees", "Données")) if c in ind]
         st.markdown("\n".join(f"- **{lib}** : {v}" for lib, v in lignes))

@@ -58,7 +58,7 @@ with st.container(border=True):
                      f"{ch.fmt(ici['indice']['rappel_bas'] * 100, 1)} – {ch.fmt(ici['indice']['rappel_haut'] * 100, 1)} %.")
     c[1].metric("Communes-jours en alerte · 2024-2025", f"{ch.fmt(ev['charge'] * 100, 1)} %",
                 help=f"{ch.fmt(ev['declenches'], 0)} communes-jours déclenchés.")
-    c[2].metric("Feux pour 1 000 alertes", ch.fmt(ev["feux_pour_1000"], 2))
+    c[2].metric("Feux pour 1 000 déclenchés", ch.fmt(ev["feux_pour_1000"], 2))
     c[3].metric("Calibration 2006-2023", f"{ch.fmt(ca['rappel'] * 100, 1)} %",
                 help=f"Feux couverts en calibration, pour {ch.fmt(ca['charge'] * 100, 1)} % des communes-jours "
                      "en alerte : le seuil tient hors échantillon.")
@@ -108,7 +108,7 @@ for ref in comp["ref"].unique():
                 c = st.columns(2)
                 c[0].metric("Feux détectés", f"{ch.fmt(r['rappel'] * 100, 0)} %",
                             help=f"{int(r['feux_detectes'])} feux tombés une commune-jour en alerte.")
-                c[1].metric("Feux pour 1 000 alertes",
+                c[1].metric("Feux pour 1 000 déclenchés",
                             ch.fmt(r["feux_detectes"] / r["communes_jours_alerte"] * 1000, 1),
                             help=f"{int(r['feux_detectes'])} feux pour {ch.fmt(r['communes_jours_alerte'], 0)} "
                                  f"communes-jours en alerte. Fausses alertes : {ch.fmt(r['fausses_alertes'] * 100, 2)} % "

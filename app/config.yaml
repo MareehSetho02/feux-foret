@@ -143,9 +143,9 @@ indicateurs:
     statut_source: analyses_kpi/interface_foret_habitation/README.md
     statut: "non testé."
     index: analyses_kpi/interface_foret_habitation/analyses/INDEX.md
+    # mentions de l'application (non citées) : D-APP-36
     mentions:
-      - "À confirmer en groupe : retenu dans l'arbre, statut « non testé », analyse « à creuser »."
-      - "Pas encore calculée (aucune table gold)."
+      - "Entrée de l'indice v1 : variable « Habitations à < 200 m de la forêt », bâtiments comptés par `analyses_kpi/indice/scripts/batiments_interface.py`."
     graphiques:
       - {fichier: analyses_kpi/interface_foret_habitation/analyses/analyse-et-visualisation/courbe-mensuelle.png, source: analyses_kpi/interface_foret_habitation/analyses/analyse-et-visualisation/fiche.md, legende: "Départs de feu par mois selon le niveau d'interface, 2024-2025"}
       - {fichier: analyses_kpi/interface_foret_habitation/analyses/analyse-et-visualisation/carte-interface-feux.png, source: analyses_kpi/interface_foret_habitation/analyses/analyse-et-visualisation/fiche.md, legende: "Carte : forêts, interface et départs de feu, 2024-2025"}
@@ -162,7 +162,7 @@ indicateurs:
     statut: "non testé."
     index: analyses_kpi/population/analyses/INDEX.md
     mentions:
-      - "À confirmer en groupe : retenu dans l'arbre, statut « non testé », analyse « à creuser »."
+      - "Entrée de l'indice v1 : variable « Habitants » (population 2026)."
     graphiques:
       - {fichier: analyses_kpi/population/analyses/analyse-et-visualisation/feux-et-population-par-departement.png, source: analyses_kpi/population/analyses/analyse-et-visualisation/fiche.md, legende: "Feux et population présente par mois dans chaque département, 2024 - 2025"}
       - {fichier: analyses_kpi/population/analyses/analyse-et-visualisation/part-habitants-et-feux.png, source: analyses_kpi/population/analyses/analyse-et-visualisation/fiche.md, legende: "Part des habitants et part des départs de feu selon la taille de la commune, 2024 - 2025"}
