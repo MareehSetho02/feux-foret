@@ -15,6 +15,7 @@ Code 0 si conforme, 1 sinon (le motif est affiché).
 """
 from __future__ import annotations
 
+import pathlib
 import re
 import subprocess
 import sys
@@ -22,6 +23,10 @@ import sys
 from scripts.config import ROOT, console_utf8
 
 RECAP = ROOT / "docs" / "cadrage" / "recapitulatif_consolidation.md"
+# récapitulatif propre à une branche de travail ; par défaut celui de la consolidation (D-APP-01)
+RECAPS = {"feat/streamlit": ROOT / "docs" / "cadrage" / "recapitulatif_streamlit.md",
+          "fix/streamlit-audit": ROOT / "docs" / "cadrage" / "recapitulatif_streamlit.md",
+          "feat/streamlit-sdis": ROOT / "docs" / "cadrage" / "recapitulatif_streamlit.md"}
 RUBRIQUES = ("Étape en cours", "Dernier commit", "Étapes restantes", "Points bloqués")
 
 
@@ -39,9 +44,14 @@ def sans_objet() -> str | None:
     return None
 
 
+def recap() -> pathlib.Path:
+    """Récapitulatif dont le plan décrit la branche courante."""
+    return RECAPS.get(_git("rev-parse", "--abbrev-ref", "HEAD"), RECAP)
+
+
 def verifier() -> list[str]:
     """Liste des défauts (vide si le plan est conforme)."""
-    texte = RECAP.read_text(encoding="utf-8")
+    texte = recap().read_text(encoding="utf-8")
     sections = re.findall(r"^## (.+)$", texte, flags=re.M)
     if not sections or sections[0].strip() != "Plan de la branche":
         return [f"la première section est « {sections[0] if sections else '(aucune)'} », "
@@ -57,7 +67,7 @@ def verifier() -> list[str]:
 def main() -> int:
     console_utf8()
     defauts = verifier()
-    print("Plan de la branche : " + ("conforme" if not defauts else "; ".join(defauts)))
+    print(f"Plan de la branche ({recap().relative_to(ROOT).as_posix()}) : " + ("conforme" if not defauts else "; ".join(defauts)))
     return 1 if defauts else 0
 
 

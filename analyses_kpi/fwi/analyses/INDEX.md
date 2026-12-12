@@ -1,0 +1,7 @@
+# Analyses du KPI fwi
+
+Une ligne par analyse, ajoutée automatiquement par `fiche.Analyse.conclure()`. Ne pas éditer à la main.
+
+| Date | Membre | Sujet | Verdict | Commit | Fiche |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-10 | Dris | bilan-ifm-2024-2025 | retenu | `dfef44e` | [fiche](2026-12-10_dris_bilan-ifm-2024-2025-2/fiche.md) |

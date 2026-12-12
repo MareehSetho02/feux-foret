@@ -1,0 +1,4 @@
+num_dep,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
+33,534,127,0.045,0.319,1.33,0.75,5,12
+40,327,106,0.156,0.005,3.84,0.5,5,6
+47,319,12,0.073,0.116,9.24,0.5,5,7

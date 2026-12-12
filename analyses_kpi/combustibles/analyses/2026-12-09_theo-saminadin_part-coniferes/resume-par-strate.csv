@@ -1,0 +1,4 @@
+strate_foret,lignes,feux,rho_spearman,p_value,rapport_classe_extreme,monotonie,classes,effectif_min_classe
+forêt T1,394,151,-0.033,0.483,0.7,0.5,5,34
+forêt T2,393,331,0.017,0.712,1.13,0.5,5,78
+forêt T3,393,3443,0.528,0.001,7.73,0.75,5,78

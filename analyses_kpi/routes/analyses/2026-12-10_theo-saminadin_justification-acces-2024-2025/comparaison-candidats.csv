@@ -1,0 +1,8 @@
+candidat,rho,p,part_feux_top20
+Routes + chemins par km² de forêt,-0.18,0.005,0.094
+Trafic national en forêt (véh·km/j),0.085,0.02,0.273
+Sentiers en forêt (km),0.281,0.005,0.596
+Routes + chemins par km² de commune,0.327,0.005,0.588
+Routes en forêt (km),0.363,0.005,0.722
+Chemins en forêt (km),0.377,0.005,0.759
+Routes + chemins en forêt (km) — retenu,0.391,0.005,0.776
