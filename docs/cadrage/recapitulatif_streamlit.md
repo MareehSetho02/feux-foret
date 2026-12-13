@@ -1,14 +1,13 @@
-# Récapitulatif : tableau de bord Streamlit (branche `feat/streamlit`)
+# Récapitulatif : tableau de bord Streamlit (`app/`)
 
 ## Plan de la branche
 
 Mis à jour dans chaque commit de la branche (D-CONSO-126, D-APP-01). Contrôle : `python -m scripts.quality.plan_branche` après chaque commit.
 
-- **Étape en cours** : interface recentrée sur le SDIS 33 sur `feat/streamlit-sdis` (D-APP-31 à D-APP-36) ; priorité 2 de l'audit, points 2 et 3 : saison rejouée avec les feux observés (D-APP-37) et historique des feux dans la fiche (D-APP-38).
-- **Dernier commit** : « fix(app): dernier feu de la fiche en une ligne » (commit précédent : 5d684bb, points des feux lisibles).
+- **Étape en cours** : application fusionnée dans `dev` (PR #15, 11/12/2026) puis dans `main` (PR #18, 12/12/2026) ; documentation mise à jour sur `docs/audit-documentation` (D-DOC-01 à D-DOC-05).
+- **Dernier commit** : « fix(app): dernier feu de la fiche en une ligne » (5ca11c9), dernier commit de l'application fusionné.
 - **Étapes restantes** :
-  1. re-préparer les données (`indice_moyen`, points des communes `lon`, `lat`), refaire les captures (`python -m scripts.app.captures`), puis pousser avec l'accord de Théo ;
-  1 ter. passage sur `dev` : statuts des README de `analyses_kpi/<kpi>/` (« non testé », « à relire »), puis `statut` de `config.yaml` (D-APP-36) ;
+  1. committer les captures refaites (`01_accueil`, `04b`, `06b`, `07` à `10`, présentes en local, pas encore versionnées) ;
   1 bis. priorité 2 de l'audit, reste : curseur de seuil (`courbe-evaluation.csv`) ; règle `surface` des carreaux (abandon proposé : la règle `max` reste) ;
   2. si le groupe change de seuil, seul `app/config.yaml` change (`seuil_fixe`, `seuil_defaut`) ;
   3. évaluation au grain département × jour, quand un fichier de `dev` la fournira.
@@ -43,7 +42,7 @@ streamlit run app/Accueil.py
 | Fichier | Rôle |
 | --- | --- |
 | `app/config.yaml` | Source, mentions, indice (fichiers de `analyses_kpi/indice`, seuil par défaut, règle des carreaux, sous-KPI de la fiche, textes et graphiques cités), groupes de l'arbre, éléments (définition, formule, grain, données, statut, INDEX.md, graphiques), éléments retirés, protocole d'évaluation, limites |
-| `app/Accueil.py` | La Gironde en grand, carreaux DFCI par défaut |
+| `app/Accueil.py` | La Gironde en grand, communes à renforcer ; vue d'ouverture : communes au 12/08/2025 (`vue_defaut`, D-APP-26) |
 | `app/pages/2_Départements.py` | Choix du département (33, 40, 47) et de la maille |
 | `app/pages/3_Méthode.py` | « Ce qui fait monter le risque » (odds ratios en phrases), l'indice de risque (textes, seuil fixé ; détail du modèle replié) ; puis les éléments de l'arbre groupés par branche (D-APP-33) |
 | `app/pages/4_Évaluation.py` | Protocole de l'arbre ; indice, MDF J1 et IFM seul à part d'alertes égale (ensemble et par département) ; seuil fixé (évaluation 2024-2025 contre MDF J1 ≥ 2, par département) ; seuils candidats |
@@ -58,7 +57,7 @@ streamlit run app/Accueil.py
 - **Indice** (D-APP-15) : probabilité de départ de feu × 100, par commune et par jour de saison (1er juin – 30 septembre), 2006-2025 ; régression logistique apprise sur 2006-2023 (2024-2025 : prévisions hors échantillon).
 - **Zone en alerte** (D-APP-16, D-APP-20) : indice du jour ≥ au seuil choisi. Par défaut, le **seuil fixé 0,302** de `analyses_seuil` (D-SEUIL-12 : le plus haut qui couvre au moins 70 % des feux de 2006-2023 ; en 2024-2025, 70,9 % des feux couverts pour 11,5 % des communes-jours en alerte, contre 52,9 % / 17,9 % pour MDF J1 ≥ 2), « à valider en groupe ». En alternative, les 4 pistes de `seuils.csv` (5 % : 0,64 ; 10 % : 0,36 ; 15 % : 0,22 ; 20 % : 0,14 ; part des communes-jours d'apprentissage mises en alerte).
 - **Déclencher** : OUI s'il existe au moins une zone en alerte ; « Indéterminé » sans indice (après le 30/09/2025 ou hors saison), avec le bouton « Dernier jour disponible ». En rétrospectif : jours où l'on aurait déclenché, zones en alerte au moins un jour, indice maximal de la période.
-- **Carte** : 5 classes selon le seuil dépassé (sous 20 %, ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 %), zones en alerte cerclées de noir. **Carreau DFCI** : indice maximal des communes qu'il recoupe (`indice.carreau: max`) ; variante `surface`.
+- **Carte** : classes selon le seuil dépassé (sous 20 %, ≥ 20 %, ≥ 15 %, ≥ 10 %, ≥ 5 %), plus « ≥ seuil choisi » quand le seuil n'est pas une des pistes : 6 classes au seuil fixé 0,302, 5 avec une piste (D-APP-27) ; zones en alerte cerclées de noir. **Carreau DFCI** : indice maximal des communes qu'il recoupe (`indice.carreau: max`) ; variante `surface`.
 - **Fiche d'une zone** (D-APP-17) : niveau 1, KPI de décision ; niveau 2, propension locale (4 sous-KPI tels que le modèle les lit, odds ratio, rang parmi 1 180 communes), danger météo (IFM et son odds ratio), référence de validation (MDF J1 et J2, hors indice). Pour un carreau, la commune qui lui donne sa valeur.
 
 ## 5. Vérifications (critères d'acceptation)
@@ -68,7 +67,7 @@ Serveur lancé en local, pages pilotées par `streamlit.testing` et par Playwrig
 | Critère | Résultat |
 | --- | --- |
 | 1. Préparation | `python -m scripts.app.preparer` : indice 2 879 200 communes-jours (2006-06-01 → 2025-09-30), entrées du modèle 23 600 lignes, 4 seuils, 7 odds ratios, 24 comparaisons, 22 chiffres de la fiche ; 31 analyses, 34 graphiques et tous les textes vérifiés |
-| 2. Bandeau, deux modes | Le 12/08/2025 en Gironde : OUI, 75 / 534 communes en alerte au seuil 10 % (51, 107 et 144 aux seuils 5, 15 et 20 %), 1 557 / 2 805 carreaux, indice maximal 4,17 (Lacanau), MDF J1 2 et J2 2 en référence. Demain (11/12/2026) : « Indéterminé : indice disponible jusqu'au 30/09/2025 ». Rétrospectif Gironde 2025 : 122 jours déclenchés sur 122, 203 / 534 communes, maximum 6,51 (La Teste-de-Buch) |
+| 2. Bandeau, deux modes | Vérification du 10/12, avant le seuil fixé (au seuil 0,302 : 83 / 534 communes, D-APP-35). Le 12/08/2025 en Gironde : OUI, 75 / 534 communes en alerte au seuil 10 % (51, 107 et 144 aux seuils 5, 15 et 20 %), 1 557 / 2 805 carreaux, indice maximal 4,17 (Lacanau), MDF J1 2 et J2 2 en référence. Demain (11/12/2026) : « Indéterminé : indice disponible jusqu'au 30/09/2025 ». Rétrospectif Gironde 2025 : 122 jours déclenchés sur 122, 203 / 534 communes, maximum 6,51 (La Teste-de-Buch) |
 | 3. Fiche d'une zone | Commune et carreau, deux modes : niveaux 1 et 2 affichés ; Lacanau le 12/08/2025 : voies 985,3 km (rang 1 / 1 180), végétation 84,2 %, 5 549 habitations en zone OLD, 5 739 habitants, IFM 15,9 |
 | 4. Évaluation | Rappels à part d'alertes égale à MDF J1 ≥ 2 : MDF 53 %, IFM seul 44 %, indice 81 %, identiques à la fiche |
 | 5. Pages | Les 5 pages se chargent sans exception |
@@ -78,7 +77,7 @@ Serveur lancé en local, pages pilotées par `streamlit.testing` et par Playwrig
 
 - **Décision départementale** : au seuil fixé 0,302, 23 communes de Gironde et 23 des Landes sont en alerte chacun des 122 jours de 2025 ; au seuil 10 %, 18 communes de Gironde et 14 des Landes ont un indice au-dessus du seuil chacun des 122 jours de 2025 (Morcenx-la-Nouvelle ne descend pas sous 0,52) : « au moins une zone en alerte » donne OUI tous les jours. Le seuil, ou la règle de passage de la commune au département, reste à arbitrer.
 - **Règle « indice maximal » pour les carreaux** : un carreau qui touche une seule commune en alerte est en alerte (1 557 carreaux sur 2 805 en Gironde le 12/08/2025, contre 75 communes sur 534). C'est la règle demandée ; la variante `carreau: surface` est prévue dans `config.yaml`.
-- **Seuil de `analyses_seuil`** (PR #17, 0,302) : seuil par défaut depuis D-APP-20. Le 12/08/2025 en Gironde, 83 communes sur 534 sont en alerte (75 au seuil 10 %). La carte garde ses 5 classes tirées de `seuils.csv` : 0,302 tombe entre les pistes 10 % (0,36) et 15 % (0,22), les zones en alerte restent cerclées selon le seuil choisi.
+- **Seuil de `analyses_seuil`** (PR #17, 0,302) : seuil par défaut depuis D-APP-20. Le 12/08/2025 en Gironde, 83 communes sur 534 sont en alerte (75 au seuil 10 %). 0,302 tombe entre les pistes 10 % (0,36) et 15 % (0,22) : la carte lui ajoute une classe propre (D-APP-27).
 - **Fuite du futur** (fiche) : routes, population et zonage OLD figés à 2026 pour toutes les saisons ; forêt de l'édition BD Forêt.
-- **Évaluation** : l'ancien tableau `docs/resultats/indicateurs.md` § 4 reste dans un dépliant ; sa « classe » est celle de l'indicateur de causalité.
+- **Évaluation** : l'ancien tableau `docs/resultats/indicateurs.md` § 4 (règles antérieures à l'indice) n'est plus affiché (D-APP-34).
 - **Fraîcheur** : « Dernier passage » est le dernier passage du pipeline (reconstruction), pas un nouveau téléchargement.
