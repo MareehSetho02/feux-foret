@@ -1,6 +1,8 @@
 # Glossaire du projet feux de forêt - SDIS 33
 
 
+Mis à jour le 13/12/2026 (indice de risque, seuil, tableau de bord ; D-DOC-02). Version d'origine : Mariam, 08/12/2026.
+
 Ce document explique les mots métier, les indicateurs, les sigles et les notions techniques nécessaires pour reprendre le projet. Les termes sont regroupés par thème, puis classés autant que possible par ordre alphabétique. La recherche dans le fichier permet de retrouver un sigle ou un nom de table.
 
 
@@ -23,21 +25,21 @@ Ce document explique les mots métier, les indicateurs, les sigles et les notion
 
 **Problématique :** quel seuil d'un indice de risque, calculé par zone à partir de facteurs naturels et humains, permettrait au SDIS 33 de déclencher son dispositif renforcé à l'été 2027 afin d'assurer un déploiement efficient des moyens, tout en limitant les fausses alertes ?
 
-Le projet repose sur un **seuil fixe commun**, comparé à un **indice variable selon la zone et le jour**. La formule, les poids et la valeur du seuil restent à déterminer. L'indice doit utiliser une échelle comparable entre zones.
+Le projet repose sur un **seuil fixe commun**, comparé à un **indice variable selon la commune et le jour**. L'indice est une probabilité de départ de feu × 100, calculée par une régression logistique sur cinq sous-KPI ; le seuil retenu est **0,302** (D-SEUIL-12). Voir l'[arbre des KPI](cadrage/arbre_kpi.md).
 
 | Point à distinguer | Sens retenu pour lire le projet | Origine et statut |
 | --- | --- | --- |
 | Territoire du projet | Gironde (33), en Nouvelle-Aquitaine ; Landes (40) et Lot-et-Garonne (47) comme comparaisons du massif landais. | README et livrables récents [R, M]. Les anciennes références au Rhône ne définissent pas le périmètre actuel. |
 | SDIS 33 / SDMIS 69 / SDIS 29 ou 31 | SDIS 33 désigne le service étudié. SDMIS 69 apparaît dans l'analyse initiale ; 29 et 31 apparaissent dans des supports pédagogiques. | Ces mentions historiques ou exemples ne doivent pas être mélangés aux données girondines [A, C]. |
-| Seuil fixe / seuil local | Le seuil est commun aux zones ; la variation locale porte sur l'indice de risque. | La valeur du seuil et les paramètres de l'indice restent à déterminer. |
+| Seuil fixe / seuil local | Le seuil est commun aux communes (0,302) ; la variation locale porte sur l'indice de risque. | Seuils par département calculés pour comparaison seulement (D-SEUIL-10, D-DOC-03) [J]. |
 | Feu de forêt / feu de végétation / intervention | Un feu est un événement ; une intervention est une action des secours. La végétation comprend des milieux autres que la forêt. | Le catalogue décrit la BDIFF comme limitée aux feux de forêt ; ne pas assimiler ses volumes à toutes les interventions de végétation [S, F]. |
 | Danger météo / risque / départ observé | Le danger décrit des conditions favorables ; l'indice de risque du projet les combine à d'autres facteurs ; un départ est un événement effectivement enregistré. | Aucun de ces objets ne remplace automatiquement les deux autres [S, V]. |
-| Grain de construction / grain d'évaluation | Les facteurs sont organisés au carreau DFCI ; les feux BDIFF et l'évaluation du seuil sont rapprochés à la commune par jour. | Choix documenté dans le modèle [M]. Une répartition spatiale ne fournit pas de nouveaux points d'éclosion. |
-| Fausse alerte / action inutile | Ici, une fausse alerte désigne une activation sans départ observé dans la zone et la période retenues. | Convention des indicateurs candidats [I]. Elle ne prouve pas l'inutilité du dispositif, qui peut avoir prévenu un feu. |
+| Grain de calcul / grain d'affichage | L'indice est calculé et évalué par **commune × jour** de saison. Le carreau DFCI n'est qu'une maille d'affichage du tableau de bord : il prend l'indice maximal des communes qu'il recoupe. | D-INDICE-1, D-APP-16 [J]. Le modèle du 20/11 [M] prévoyait le carreau comme grain de construction : abandonné. |
+| Fausse alerte / action inutile | Ici, une fausse alerte désigne une commune-jour en alerte sans départ observé. Au grain commune-jour, elle dépasse 99 % pour toute règle : on compare donc les règles **à part d'alertes égale**. | Convention des indicateurs candidats [I], D-INDICE-11 [J]. Elle ne prouve pas l'inutilité du dispositif, qui peut avoir prévenu un feu. |
 | Donnée réelle / proxy / scénario | Une observation, une approximation et une hypothèse budgétaire ont des statuts différents. | Le catalogue les distingue ; une simulation ne remplace pas un registre réel [S]. |
 | « Retenu », « conditionnel », « écarté » | Statuts de sélection dans le catalogue et les scripts, et non niveaux de qualité universels. | « Écarté » peut signifier hors modèle faute d'accès ; cela ne supprime pas le besoin métier [S]. |
 
-Les codes **[R], [A], [I], [S], [V], [M], [F], [J], [C] et [T]** renvoient aux documents liés en section 11. Chaque tableau indique ses principales origines. Une règle de calcul détaillée reste dans son document de référence.
+Les codes **[R], [A], [I], [S], [V], [M], [F], [J], [C], [T] et [K]** renvoient aux documents liés en section 11. Chaque tableau indique ses principales origines. Une règle de calcul détaillée reste dans son document de référence.
 
 ## 2. Métier des feux de forêt et décisions
 
@@ -72,7 +74,7 @@ Origines : analyse de la commande [A], données idéales et indicateurs [I], cat
 | Groupe / colonne de renfort | Ensemble organisé de moyens envoyé pour renforcer un dispositif. Sa composition n'est pas définie par les données publiques du projet. |
 | Guet | Surveillance destinée à repérer rapidement une fumée ou un départ de feu. Il peut être fixe, mobile ou aérien. |
 | Guet aérien armé | Surveillance aérienne par un moyen capable d'intervenir sur un feu. « Armé » se rapporte ici à cette capacité d'intervention. |
-| Indice de risque du projet | Score à construire pour une zone et un jour, combinant danger météo, caractéristiques du terrain, pression humaine et historique local. Ce n'est pas encore une probabilité validée. |
+| Indice de risque du projet | KPI de pilotage : probabilité qu'au moins un feu parte dans la commune ce jour-là, × 100 (`gold_indice_risque`). Calculé par régression logistique sur cinq sous-KPI (voies près de la forêt, végétation, habitations en lisière, population, IFM), appris sur 2006-2023, testé sur 2024-2025. |
 | Intervention | Opération de secours en réponse à un événement. Un même feu peut donner lieu à plusieurs mobilisations ou enregistrements. |
 | Moyens disponibles | Personnels et équipements effectivement mobilisables à un moment donné. |
 | Moyens engagés / mobilisés | Personnels et équipements effectivement affectés à une action ou à une intervention. |
@@ -86,11 +88,11 @@ Origines : analyse de la commande [A], données idéales et indicateurs [I], cat
 | Remise en condition | Période après engagement consacrée au repos, au réapprovisionnement ou à l'entretien avant une nouvelle disponibilité. |
 | Secteur de premier appel | Zone dans laquelle un centre est prévu pour intervenir en premier selon l'organisation opérationnelle. Ce secteur ne se confond pas nécessairement avec une commune. |
 | Seuil actuel | Valeur ou niveau appliqué aujourd'hui par le service pour décider d'un renforcement ; à obtenir auprès du SDIS. |
-| Seuil fixe de déclenchement | Valeur commune à comparer à l'indice de chaque zone et jour. Dans le cadrage demandé, l'indice varie localement et le seuil reste commun. |
+| Seuil fixe de déclenchement | Valeur commune comparée à l'indice de chaque commune et de chaque jour : **0,302** (environ 0,3 % de probabilité de départ). C'est le seuil le plus haut qui couvre au moins 70 % des feux de 2006-2023 (D-SEUIL-05, D-SEUIL-12). |
 | Surface brûlée / surface parcourue | Surface affectée par l'incendie selon les règles de la source. L'export BDIFF décrit par le dépôt exprime la surface parcourue en m². |
 | Vigie | Poste d'observation destiné à détecter les fumées et les feux. |
 | Vulnérabilité / enjeux exposés | La vulnérabilité décrit la sensibilité aux dommages ; les enjeux sont les personnes, biens et milieux susceptibles d'être touchés. |
-| Zone déclenchée | Zone pour laquelle le dispositif renforcé est considéré actif pendant la période retenue. L'activation peut être observée ou simulée : le statut doit être indiqué. |
+| Zone déclenchée / commune à renforcer | Commune dont l'indice du jour atteint le seuil : le dispositif renforcé y est proposé. Dans le tableau de bord, la liste « communes à renforcer » ; une activation simulée sur l'historique n'est pas une activation réelle. |
 
 ## 3. Météo, végétation et facteurs de risque
 
@@ -117,14 +119,14 @@ Origines : catalogue [S], revue [V], modèle et champs météo [M], indicateurs 
 | FWI | Fire Weather Index : indice synthétique du système canadien de danger d'incendie. Le catalogue EWDS utilise le champ `fwinx`. |
 | HU / humidité relative | Rapport exprimé en pourcentage décrivant l'humidité de l'air par rapport à la saturation. SIM2 fournit une valeur moyenne quotidienne. |
 | IFM | Indice Forêt Météo : appellation française associée au système canadien d'évaluation du danger météo d'incendie. Ne pas l'assimiler aux quatre niveaux publics de MDF. |
-| IFM approché | Calcul envisagé à partir des données journalières SIM2. Il ne constitue pas une reproduction certifiée de l'IFM opérationnel calculé avec ses observations et conventions propres. |
+| IFM approché | IFM calculé par le projet à partir des données journalières SIM2 (Van Wagner 1987), moyenne pondérée par la surface de la commune (D-CONSO-81). Sous-KPI « danger météo » de l'indice. Il ne reproduit pas l'IFM opérationnel de Météo-France. |
 | Indice continu | Score pouvant prendre de nombreuses valeurs, contrairement à un classement en quelques niveaux. Il permet de tester une grille de seuils. |
-| Interface forêt-habitat | Espace de contact entre végétation forestière et constructions. Le projet emploie notamment les bâtiments à moins de 200 m d'un massif comme approximation. |
+| Interface forêt-habitat | Espace de contact entre végétation forestière et constructions. Sous-KPI de l'indice : nombre de bâtiments d'habitation dans le zonage OLD (massifs + 200 m), comptés à leur année d'apparition (D-INDICE-6). |
 | ISI / `infsinx` | Initial Spread Index : composante du système canadien reliant notamment vent et humidité du combustible fin au potentiel de propagation initiale. |
 | J1 / J+1 | Prévision valable le lendemain de l'émission du bulletin, pas le jour où le bulletin est téléchargé. |
 | J2 / J+2 | Prévision valable deux jours après l'émission. Elle ne doit pas être mélangée à J1 sans conserver l'échéance. |
 | Lisière habitée | Bordure de forêt située à proximité du bâti ; sa longueur sert à décrire l'interface forêt-habitat. |
-| MDF / Météo des forêts | Information de Météo-France publiée au département en quatre niveaux : faible (1), modéré (2), élevé (3), très élevé (4). Elle ne donne pas un niveau propre à chaque carreau. |
+| MDF / Météo des forêts | Information de Météo-France publiée au département en quatre niveaux : faible (1), modéré (2), élevé (3), très élevé (4). Publiée seulement depuis 2024, elle n'entre pas dans l'indice : elle sert de **référence de validation** (règle MDF J1 ≥ 2). Elle ne donne pas un niveau propre à chaque commune. |
 | Persistance du danger | Maintien de niveaux de danger élevés sur plusieurs jours. La fenêtre et l'échéance des prévisions doivent être précisées. |
 | Précipitations liquides (`PRELIQ`) | Quantité de pluie fournie par SIM2 ; reprise sous `preliq_mm` dans le modèle. La période quotidienne de cumul suit la convention du producteur. |
 | Précipitations neigeuses (`PRENEI`) | Champ SIM2 relatif aux précipitations sous forme de neige, à distinguer de la pluie. |
@@ -136,7 +138,7 @@ Origines : catalogue [S], revue [V], modèle et champs météo [M], indicateurs 
 | SSWI_10J | Indicateur SIM2 standardisé de sécheresse des sols sur dix jours. La standardisation et le sens des valeurs sont à lire dans la notice SIM2. |
 | SWI | Soil Wetness Index : indice d'humidité des sols. Une valeur d'humidité du sol ne représente pas directement l'humidité du combustible forestier. |
 | T | Température moyenne quotidienne dans SIM2. Les conversions d'unité doivent suivre la notice du fichier. |
-| TINF_H / TSUP_H | Minimum et maximum des températures horaires de la journée dans SIM2. `TSUP_H` est utilisé dans l'IFM approché envisagé. |
+| TINF_H / TSUP_H | Minimum et maximum des températures horaires de la journée dans SIM2. `TSUP_H` est utilisé dans l'IFM approché du projet. |
 | Type de formation végétale (TFV) | Catégorie de végétation de BD Forêt. Les champs `code_tfv`, `tfv`, `tfv_g11` donnent un code, un libellé et un regroupement selon le schéma du producteur. |
 
 ## 4. Mesures, indicateurs et KPI
@@ -146,7 +148,7 @@ Origines : indicateurs candidats [I], catalogue [S], revue [V], journal [J]. Les
 | Terme | Définition |
 | --- | --- |
 | Amont / aval | Position d'une mesure par rapport à l'action : conditions ou moyens avant décision, réalisations ou résultats après action. Le classement dépend de l'usage. |
-| Calibration / calage | Réglage des paramètres d'un indice ou du seuil à partir d'observations. Les saisons servant à l'évaluation doivent être distinguées de celles du réglage. |
+| Calibration / calage | Réglage des paramètres d'un indice ou du seuil à partir d'observations. Dans le projet : calibration sur 2006-2023, évaluation sur 2024-2025, jamais vues pendant le réglage (D-SEUIL-01, D-INDICE-10). |
 | Cible | Niveau de résultat souhaité pour un KPI, par exemple une couverture minimale. Une cible reste à valider et n'est pas un résultat observé. |
 | Classe d'indice | Intervalle de valeurs du score regroupées pour comparer les fréquences de départ. Les bornes doivent être communes aux zones comparées. |
 | Corrélation | Variation conjointe de deux grandeurs. Elle ne prouve pas que l'une cause l'autre. |
@@ -166,7 +168,7 @@ Origines : indicateurs candidats [I], catalogue [S], revue [V], journal [J]. Les
 | Métrique | Mesure quantitative : nombre, durée, montant, taux ou score. Le terme n'implique pas que la mesure soit un KPI validé. |
 | Moyenne glissante | Moyenne recalculée sur une fenêtre mobile, par exemple les cinq saisons précédentes. Pour une prévision, la fenêtre exclut les données futures. |
 | Numérateur | Quantité comptée au-dessus de la division, par exemple le nombre de départs couverts. |
-| Pondération | Attribution d'un poids à chaque composante d'un score ou d'une moyenne. Les poids du futur indice local restent à déterminer. |
+| Pondération | Poids de chaque composante d'un score. Dans l'indice, les poids sont les coefficients de la régression logistique, lus en odds ratios (D-INDICE-9). |
 | Proxy | Variable observable utilisée à la place d'une donnée recherchée mais indisponible. Son approximation et son biais doivent être indiqués. |
 | Rappel / couverture des jours avec feu | Au grain zone-jour : vrais positifs ÷ (vrais positifs + faux négatifs). Ne pas le confondre avec la couverture des départs pondérée par le nombre de feux. |
 | ROI | Retour sur investissement : bénéfice net rapporté au coût, selon un périmètre défini. Dans le projet, les bénéfices évités ne sont pas encore mesurés. |
@@ -177,10 +179,23 @@ Origines : indicateurs candidats [I], catalogue [S], revue [V], journal [J]. Les
 | Taux de fausses alertes, au sens du PDF | Déclenchements sans départ ÷ total des déclenchements. Il diffère du taux statistique de faux positifs. Ne pas utiliser les deux noms pour la même formule sans précision. |
 | Test de sensibilité | Comparaison des résultats lorsque certaines hypothèses ou valeurs de paramètres changent. |
 | Vrai négatif / vrai positif | Zone-jour sans alerte et sans feu / zone-jour avec alerte et avec feu. Ces catégories supposent une même unité d'observation et une règle explicite. |
+| Commune-jour | Unité d'observation de l'indice et de l'évaluation : une commune un jour de saison (1er juin – 30 septembre). 2 879 200 communes-jours de 2006 à 2025. |
+| Feux couverts / rappel | Part des départs de feu tombés dans une commune-jour en alerte. Critère principal du seuil : au moins 70 % (D-SEUIL-04, D-SEUIL-05). |
+| Feux pour 1 000 alertes | Nombre de départs de feu pour 1 000 communes-jours en alerte : mesure lisible de la précision d'une règle, utilisée à la place des fausses alertes dans le tableau de bord (D-APP-28). |
+| Fuite du futur | Fuite d'information propre aux séries temporelles : utiliser pour une saison une donnée connue seulement après elle (forêt « sur pied » qui retire les surfaces brûlées, par exemple). Résidus acceptés : routes, population et zonage OLD 2026 (D-INDICE-14). |
+| Mobilisation / charge | Part des communes-jours mises en alerte par une règle. Au seuil 0,302 : 11,5 % en 2024-2025, contre 17,9 % pour MDF J1 ≥ 2. |
+| Odds ratio | Facteur par lequel la cote de départ de feu est multipliée quand une variable augmente d'une unité (ici : doublement, ou + 10 points de végétation), à autres facteurs égaux. Exemple : 1,98 pour les voies près de la forêt. |
+| Part d'alertes égale | Protocole de comparaison : on règle chaque méthode pour qu'elle mette en alerte autant de communes-jours que la référence (MDF J1 ≥ 2), puis on compare les feux couverts. |
+| Propension locale | Branche de l'arbre des KPI qui regroupe les facteurs humains et territoriaux, stables d'un jour à l'autre : voies, végétation, interface forêt-habitation, population. |
+| Référence de validation | Règle existante que l'indice doit battre sur 2024-2025 : MDF J1 ≥ 2 et IFM seul. Elle n'entre pas dans le calcul. |
+| Régression logistique | Modèle qui estime la probabilité d'un événement binaire (au moins un départ de feu ou aucun) à partir de variables explicatives ; choisi pour ses coefficients lisibles (D-INDICE-9). |
+| Sous-KPI | Indicateur d'entrée de l'indice, validé dans `analyses_kpi/<sous-KPI>/` selon un protocole commun : routes, combustibles, interface forêt-habitation, population, IFM. |
+| Validation glissante | Pour chaque saison S de 2010 à 2025, apprentissage sur 2006 à S-1 et test sur S : vérifie la stabilité de l'indice dans le temps (D-INDICE-10). |
+| « × N la moyenne » | Lecture de l'indice dans le tableau de bord : indice du jour rapporté à l'indice moyen des communes-jours 2006-2023 (0,133) ; « × 31 » signifie 31 fois plus de risque qu'une commune-jour moyenne (D-APP-32). |
 
 ## 5. Les 51 indicateurs candidats
 
-Origine : [PDF des indicateurs candidats](../sources/indicateurs-candidats-sdis33.pdf) [I]. Les numéros ci-dessous sont ceux du PDF. **Ils ne sont pas les codes P1.1 à P5.6 du catalogue**, qui repèrent des familles de besoins. Les formules sont résumées pour la compréhension ; les cibles, paramètres « X » et choix finaux restent à valider. Un dénominateur nul donne une mesure non calculable, pas automatiquement zéro.
+Origine : [PDF des indicateurs candidats](sources/indicateurs-candidats-sdis33.pdf) [I]. Les numéros ci-dessous sont ceux du PDF. **Ils ne sont pas les codes P1.1 à P5.6 du catalogue**, qui repèrent des familles de besoins. Les formules sont résumées pour la compréhension ; les cibles, paramètres « X » et choix finaux restent à valider. Un dénominateur nul donne une mesure non calculable, pas automatiquement zéro.
 
 | N° | Indicateur | Définition ou calcul résumé |
 | --- | --- | --- |
@@ -307,13 +322,13 @@ Origines : catalogue et statuts de sélection [S], revue critique [V], fiches [F
 | R500 / ROUTE 500 | Base routière simplifiée IGN ; écartée comme doublon de BD TOPO dans le catalogue. |
 | RCCI | Recherche des causes et circonstances d'incendie ; activité et interlocuteurs liés à l'établissement des causes des feux. |
 | RESBIO | Code des réserves biologiques de l'ONF ; source écartée de l'intégration principale. |
-| RISQ | Ancien regroupement de sources sur zonages de risque et DFCI. Il ne désigne pas le score local à construire. |
+| RISQ | Ancien regroupement de sources sur zonages de risque et DFCI. Il ne désigne pas l'indice de risque du projet. |
 | RP | Code du recensement de la population, utilisé notamment pour les résidences secondaires. |
 | RPG | Registre parcellaire graphique : données des parcelles agricoles. Il ne fournit pas à lui seul les dates réelles des travaux ou moissons. |
 | S1 / Sentinel-1 | Dans le catalogue des sources, satellite radar envisagé pour les coupes forestières. Dans les supports de cours, S1 peut aussi désigner la première séance. |
 | SDIS / SDIS 33 | Service départemental d'incendie et de secours ; SDIS 33 désigne celui de la Gironde, bénéficiaire ciblé par le projet actuel. |
 | SDMIS 69 | Service départemental-métropolitain d'incendie et de secours du Rhône et de la métropole de Lyon. Présent dans les documents initiaux, distinct du SDIS 33. |
-| SIM / SIM2 | Réanalyse quotidienne Safran-Isba de Météo-France, à maille d'environ 8 km dans la documentation du dépôt. Source principale envisagée pour la météo historique longue. |
+| SIM / SIM2 | Réanalyse quotidienne Safran-Isba de Météo-France, à maille d'environ 8 km dans la documentation du dépôt. Source de la météo historique (2006-2025) et de l'IFM approché. |
 | SIS | Service d'incendie et de secours : terme générique qui peut englober des organisations autres qu'un SDIS départemental. |
 | SNSDIS | Code interne des statistiques nationales des SDIS. Données annuelles, insuffisantes pour connaître une disponibilité quotidienne. |
 | SPP / SPV | Sapeur-pompier professionnel / sapeur-pompier volontaire. Dans le catalogue, SPV désigne aussi les barèmes d'indemnités par grade. |
@@ -440,51 +455,35 @@ Origines : modèle [M], cours C1 à C9 et note ISO/IEC 25012 [C], catalogue [S].
 
 ## 9. Tables et champs du modèle
 
-Origines : [UML détaillé](../modelisation/uml-super-bdd.md) et [livrable du modèle](../../livrables/modelisation-pipeline-donnee/2026-11-20_modele-donnees.md) [M], code du générateur de classeur [T]. **Il s'agit des objets documentés ou envisagés, pas d'un inventaire de tables déjà créées.**
+Origines : [matrice en bus](modelisation/matrice_bus.md), [dictionnaire généré](gouvernance/dictionnaire.md) et [tables hors entrepôt](gouvernance/hors_entrepot.md). Le dictionnaire fait foi pour chaque colonne ; cette section donne le sens des familles de tables. Les objets de l'UML du 20/11 (`Carreau`, `CarreauMois`, `DeclenchementSimule`, `BaremeSPV`…) n'ont pas été construits sous ces noms.
 
-| Nom | Ce qu'il représente et grain prévu |
+| Nom | Ce qu'il représente et grain |
 | --- | --- |
-| `BaremeSPV` | Indemnité de référence par grade et révision du barème. |
-| `BudgetSDIS` / `StatistiqueSDIS` | Paramètres et statistiques annuels du service. Les noms diffèrent entre certaines sorties du générateur et l'UML ; ils ne prouvent pas deux chargements distincts. |
-| `Carreau` | Un carreau DFCI avec ses caractéristiques géographiques et facteurs locaux. |
-| `CarreauCommune` | Portion commune à un carreau et une commune, avec surfaces et poids pour les agrégations. |
-| `CarreauMois` | Estimation mensuelle de population estivale par carreau. |
-| `CarreauSaison` | Caractéristiques d'un carreau pour une saison, notamment combustible et antécédents. |
-| `CelluleEWDS` | Cellule géographique de l'historique EWDS. |
-| `Commune` / `Departement` | Référentiels des communes et départements, identifiés par leurs codes. |
-| `CommuneJour` | Mesures par commune et jour : feux, surfaces brûlées et danger associé. |
-| `CommuneSaison` | Historique synthétique par commune et saison, notamment les comptes sur fenêtres antérieures. |
-| `CoutRessourceEtat` / `DoctrineNiveau` | Paramètres envisagés de coût et de doctrine par ressource, état ou niveau. Les valeurs réelles ne sont pas fournies par la simple présence des noms. |
-| `DeclenchementSimule` | Objet envisagé pour comparer des activations théoriques selon plusieurs seuils. Il faut conserver zone, date et seuil testé. |
-| `DetectionSatellite` | Une détection thermique ou une observation de surface brûlée, éventuellement reliée à un feu BDIFF. |
-| `EwdsCelluleJour` | Indices de danger EWDS pour une cellule et un jour. |
-| `Feu` | Un événement BDIFF, avec commune, date de première alerte, cause et surfaces. |
-| `InterventionSDIS`, `RegistreDeclenchement`, `DisponibiliteMoyens`, `ImpactFoudre` | Objets évoqués pour des données internes ou à obtenir ; hors modèle alimenté tant qu'elles ne sont pas disponibles. |
-| `Jour` | Un jour du calendrier, y compris sans feu, avec année, mois et saison. |
-| `MailleSIM2` | Une maille de la réanalyse météo avec ses coordonnées de référence. |
-| `MeteoMailleJour` | Variables météo et IFM approché pour une maille SIM2 et une journée. |
-| `NiveauMDF` | Niveau départemental pour une date de validité et une échéance J1 ou J2. |
-| `PassageCommune` | Correspondance entre codes historiques et code communal du millésime choisi. |
-| `PrixCarburant` | Prix de carburant servant à établir des paramètres de coût. |
-| `RefCause` | Nomenclature des causes de feu et leurs regroupements. |
-| `Seuil` | Paramètre de simulation désignant une valeur candidate de déclenchement. |
-| `SiteSecours` | Site géolocalisé de secours ; principalement les casernes identifiées dans les sources. |
-| `TempsAcces` | Temps estimé entre un site de secours et un carreau. |
-| `date_emission`, `date_validite`, `echeance` | Moment de production de la prévision, jour auquel elle s'applique et horizon J1/J2. |
-| `est_saison_feux` | Indicateur vrai/faux précisant si un jour appartient à la saison définie pour l'étude. |
-| `frp`, `confidence` | Puissance radiative associée au point chaud et information de confiance dans FIRMS ; ni surface brûlée ni certitude sur la cause. |
-| `id_feu` | Identifiant construit à partir de l'année et du numéro de fiche ; le numéro seul peut ne pas être unique. |
-| `LAMBX`, `LAMBY`, `lambx_hm`, `lamby_hm` | Coordonnées natives SIM2, décrites en hectomètres en Lambert II étendu dans le modèle. |
-| `nature`, `cause_groupe` | Cause codée dans la source et regroupement analytique retenu. |
-| `nb_`, `part_`, `densite_`, `presence_` | Préfixes signifiant nombre, proportion, quantité rapportée à une surface, et présence vraie/fausse. Vérifier si une part est stockée entre 0 et 1 ou en %. |
-| `poids_foret` | Part de la surface boisée d'une commune située dans un carreau, utilisée pour pondérer les agrégations. |
-| `pop_estivale_estimee` | Population d'été estimée à partir des résidents et des capacités touristiques avec hypothèses d'occupation. |
-| `surface_foret_active_ha` | Surface forestière estimée encore combustible après prise en compte des zones brûlées ; ce n'est pas une mesure directe d'humidité. |
-| Suffixes `_m2`, `_ha`, `_km`, `_mm`, `_min` | Unités annoncées dans les noms : mètres carrés, hectares, kilomètres, millimètres et minutes. |
+| `silver_*` | Une table propre par source : codes INSEE au COG 2026, Lambert 93, heure de Paris. |
+| `int_*` | Tables de consolidation : territoire, forêt par commune, carreaux, rapprochement BDIFF ↔ EFFIS. |
+| `dim_*` | Dimensions de l'étoile : `dim_date` (jour), `dim_commune` (une ligne par version, SCD 2), `dim_departement`, `dim_cause`, `dim_carreau`, `dim_maille_meteo`, `dim_facteur`, `dim_source`. |
+| `fct_*` | Faits : `fct_feu` (un feu BDIFF), `fct_niveau_mdf` (département × date de validité × échéance), `fct_meteo_maille_jour` (maille SIM2 × jour), `fct_commune_jour` (commune × jour de saison), `fct_commune_saison`, `fct_facteur_commune`, `fct_facteur_commune_saison`, `fct_detection_satellite` (contour EFFIS), `fct_intervention_sdis`. |
+| `pont_carreau_commune` | Intersection non vide d'un carreau DFCI et d'une commune, avec surfaces. |
+| `gold_*` | Marts dérivés de l'étoile : `gold_commune_jour`, `gold_commune_saison`, `gold_commune_combustible(_saison)`, `gold_commune_route`, `gold_commune_tourisme`, `gold_feu_cause`, `gold_mdf_jour`, `gold_evaluation_regles` (règles de déclenchement évaluées avant l'indice), `gold_indice_causalite` (ancien indicateur de causalité, gardé pour comparaison). |
+| `gold_indice_risque` | Indice de risque (KPI de pilotage) par commune × jour, 2006-2025 ; Parquet hors entrepôt (`data/gold/gold_indice_risque.parquet`, D-INDICE-12). |
+| `v_*` | Vues dénormalisées pour le filtrage et Power BI : `v_feu`, `v_commune_jour`, `v_niveau_mdf`, et versions « courantes » des communes. |
+| `meta_*` | Journaux techniques : chargements, lignage, non-perte, types SCD. |
+| `code_insee`, `commune_sk`, `date_sk` | Code INSEE (géographie 2026) ; clé de substitution d'une version de commune (−1 si inconnue) ; clé de date AAAAMMJJ. |
+| `valide_du`, `valide_au` | Début (inclus) et fin (exclue) de validité d'une version de commune ; 9999-12-31 pour la version courante. |
+| `date_emission`, `date_validite`, `echeance` | Date de production de la prévision MDF, jour qu'elle décrit, J1 ou J2. |
+| `en_saison` | Vrai de juin à septembre. |
+| `id_feu` | Identifiant construit à partir de l'année et du numéro de fiche BDIFF. |
+| `nature`, `cause_groupe`, `certitude_cause` | Cause codée dans la BDIFF, groupe (humaine / naturelle / inconnue), certitude de 1 (inconnue) à 3 (déclarée et valide). |
+| `ifm` | IFM approché de la commune ce jour-là (sans unité). |
+| `km_routes_foret`, `km_chemins_foret` | Linéaire de routes revêtues et de chemins carrossables dans la zone forêt + 50 m (sous-KPI routes). |
+| `surface_foret_ha`, `surface_lande_ha`, `taux_boisement` | Surfaces de forêt et de landes, part boisée de la commune (sous-KPI combustibles). |
+| `population_2026` | Population légale de la commune (sous-KPI population). |
+| `nb_feux`, `niveau_mdf_j1`, `indice` | Nombre de feux ; niveau MDF J1 du département ; indice de risque (probabilité × 100). |
+| Suffixes `_m2`, `_ha`, `_km`, `_mm` | Unités annoncées dans les noms : mètres carrés, hectares, kilomètres, millimètres. |
 
 ## 10. Outils, formats et fonctionnement technique
 
-Origines : README [R], cadrage technique [M], scripts [T], supports [C]. DuckDB, Parquet et Streamlit sont des choix documentés ; leur mention ne signifie pas qu'un pipeline complet existe.
+Origines : README [R], cadrage technique [M], scripts [T], supports [C]. DuckDB, Parquet et Streamlit sont utilisés : le pipeline (`python -m scripts.pipeline`) et le tableau de bord (`streamlit run app/Accueil.py`) tournent.
 
 | Terme | Définition et repère pratique |
 | --- | --- |
@@ -499,7 +498,7 @@ Origines : README [R], cadrage technique [M], scripts [T], supports [C]. DuckDB,
 | CSV | Fichier de lignes et colonnes séparées par un caractère, souvent virgule ou point-virgule. Le séparateur peut varier entre millésimes. |
 | dbt / snapshot / exposure | Outil de transformations SQL / mécanisme de suivi de versions / déclaration d'un usage aval comme un tableau de bord. Présents dans les cours, sans choix dbt acté dans le dépôt. |
 | Dépendance / `requirements.txt` | Bibliothèque requise par un programme / fichier listant les dépendances Python déclarées. |
-| DuckDB / extension `spatial` | Moteur analytique utilisable dans un fichier local / extension ajoutant des traitements géographiques. Outils envisagés pour l'entrepôt. |
+| DuckDB / extension `spatial` | Moteur analytique dans un fichier local / extension ajoutant des traitements géographiques. L'entrepôt est `data/warehouse/feux.duckdb`. |
 | ELT / ETL | Extraire, charger puis transformer / extraire, transformer puis charger. Le cours privilégie la conservation du brut avant transformation. |
 | Encodage / UTF-8 / Windows-1252 | Convention reliant octets et caractères. Un mauvais encodage peut casser les accents ou le nom d'une commune sans changer son code. |
 | Environnement virtuel (`venv`) | Environnement Python isolant les bibliothèques nécessaires au projet. |
@@ -517,16 +516,18 @@ Origines : README [R], cadrage technique [M], scripts [T], supports [C]. DuckDB,
 | Licence Ouverte / ODbL / CC-BY | Licences encadrant la réutilisation ; leurs obligations diffèrent, notamment attribution et, pour ODbL selon le cas, partage à l'identique. La licence du code ne remplace pas celle des sources. |
 | Markdown / Mermaid | Format texte des documents `.md` / syntaxe de diagrammes textuels utilisée pour l'UML. |
 | openpyxl / requests | Bibliothèques Python utilisées pour générer le classeur Excel / interroger l'API météo. |
-| Parquet | Format de stockage en colonnes, compressé et typé, prévu pour les données préparées. |
+| Parquet | Format de stockage en colonnes, compressé et typé : marts Gold exportés, indice de risque, données du tableau de bord. |
 | PBF | Format binaire compact utilisé notamment pour les données OpenStreetMap. |
+| Playwright | Outil de pilotage d'un navigateur utilisé pour les captures d'écran du tableau de bord (`scripts/app/captures.py`). |
+| pydeck | Bibliothèque de cartes utilisée par le tableau de bord (`st.pydeck_chart`, D-APP-05). |
 | Pipeline | Suite reproductible d'étapes d'extraction, préparation, consolidation, contrôle et restitution. |
 | Pull / fetch / merge | Mettre à jour une branche depuis son suivi distant / récupérer les références distantes / intégrer des changements entre branches. Récupérer toutes les branches ne les fusionne pas automatiquement. |
 | Pull request (PR) | Demande de revue et d'intégration d'un changement. La création du fichier ne prouve pas qu'une revue a eu lieu. |
-| Python / SQL | Langage utilisé par les scripts / langage de requête et de transformation des tables de l'entrepôt envisagé. |
+| Python / SQL | Langage utilisé par les scripts / langage de requête et de transformation des tables de l'entrepôt DuckDB. |
 | Quota / rétention / SLA | Limite de requêtes / durée de disponibilité ou conservation / engagement de niveau de service. Trois notions différentes à vérifier pour chaque source. |
 | Silver / staging / intermédiaire | Données nettoyées et harmonisées / nettoyage d'une source / rapprochements et règles métier entre sources. Les cours détaillent Silver en plusieurs couches. |
 | SHP / Shapefile | Format vectoriel constitué de plusieurs fichiers associés, à conserver ensemble. |
-| Streamlit / tableau de bord | Outil Python prévu pour une interface d'analyse / ensemble de graphiques, cartes et indicateurs servant une décision. |
+| Streamlit / tableau de bord | Bibliothèque Python de l'interface du projet (`app/`) : pages Accueil, Départements, Méthode, Évaluation, Données / ensemble de cartes et d'indicateurs servant une décision. |
 | UML | Unified Modeling Language : langage de modélisation ; les diagrammes de classes décrivent ici tables, attributs et relations. |
 | WFS | Web Feature Service : service de diffusion d'objets géographiques interrogeables, utilisé pour lire des attributs IGN. |
 | XLSX / DOCX / PDF / PPTX | Formats respectifs des classeurs, documents Word, documents à mise en page fixe et présentations. Les générateurs du dépôt produisent certains de ces livrables. |
@@ -537,16 +538,17 @@ Les références ci-dessous indiquent **où les notions sont employées dans le 
 
 | Code | Document de référence | Ce qu'on y retrouve |
 | --- | --- | --- |
-| [R] | [README](../../README.md) et [provenance des données](../../data/README.md) | Périmètre, équipe, outils, installation, conventions et origine des fichiers bruts. |
-| [A] | [Analyse de la commande](../../livrables/modelisation-pipeline-donnee/analyse-de-la-commande.md), [questions initiales](../../QUESTIONS.md), [tableau questions-données local](../../Tableau%20questions%20x%20donnees.md) | Vocabulaire initial, questions et besoins. Les deux fichiers à la racine peuvent rester locaux tant qu'ils ne sont pas versionnés. |
-| [I] | [Indicateurs candidats](../sources/indicateurs-candidats-sdis33.pdf) et [données idéales](../sources/donnees-ideales-sdis33.pdf) | Définitions et formules des 51 candidats, ressources recherchées, grains et usages. |
-| [S] | [Indicateurs et sources](../sources/indicateurs-x-donnees.md) | Codes des sources, sélection, limites, proxys, correspondances et données à demander. |
-| [V] | [Revue critique](../sources/revue-indicateurs.md) | Corrections, limites des sources, biais et risques de fuite d'information. |
-| [M] | [Modèle de données](../../livrables/modelisation-pipeline-donnee/2026-11-20_modele-donnees.md), [UML détaillé](../modelisation/uml-super-bdd.md), [cadrage](../../livrables/datavisualisation-decisionnel/2026-11-20_cadrage.md) | Tables, champs, unités, géographie, transformations et architecture cible. |
-| [F] | [Fiche d'identité des données](../../livrables/modelisation-pipeline-donnee/fiche-identite-donnees.md) | Provenance, qualité, fraîcheur, gouvernance et limites déjà relevées. |
-| [J] | [Journal de décisions](journal_de_decisions.md) | Problématique, pistes et points restant à valider. |
-| [C] | [Consignes du glossaire](../../cours/Le%20glossaire%20du%20projet.pdf), [FOAD 1](../../cours/FOAD_1.md), [note ISO/IEC 25012](../../cours/ISO_25012.md), supports C1 à C9 du dossier [cours](../../cours/) | Méthode, qualité, consolidation, historisation, gouvernance et exigences de documentation. Les deux graphes SDIS 31 de ce dossier sont des supports conceptuels. |
-| [T] | [Extracteur météo](../../scripts/extract/meteo_forets_api.py), [générateur Excel](../../scripts/livrables/generer_tableau_super_bdd.py), [générateur de fiche](../../scripts/livrables/remplir_fiche.py) | Noms techniques, paramètres et sorties des programmes existants. |
+| [R] | [README](../README.md) et [provenance des données](../data/README.md) | Périmètre, équipe, outils, installation, conventions et origine des fichiers bruts. |
+| [A] | [Analyse de la commande](../livrables/modelisation-pipeline-donnee/analyse-de-la-commande.md) | Vocabulaire initial, questions et besoins. |
+| [I] | [Indicateurs candidats](sources/indicateurs-candidats-sdis33.pdf) et [données idéales](sources/donnees-ideales-sdis33.pdf) | Définitions et formules des 51 candidats, ressources recherchées, grains et usages. |
+| [S] | [Indicateurs et sources](sources/indicateurs-x-donnees.md) | Codes des sources, sélection, limites, proxys, correspondances et données à demander. |
+| [V] | [Revue critique](sources/revue-indicateurs.md) | Corrections, limites des sources, biais et risques de fuite d'information. |
+| [M] | [Modèle de données](../livrables/modelisation-pipeline-donnee/2026-11-20_modele-donnees.md), [UML détaillé](modelisation/uml-super-bdd.md), [cadrage](../livrables/datavisualisation-decisionnel/2026-11-20_cadrage.md) | Tables, champs, unités, géographie, transformations et architecture cible. |
+| [F] | [Fiche d'identité des données](../livrables/modelisation-pipeline-donnee/fiche-identite-donnees.md) | Provenance, qualité, fraîcheur, gouvernance et limites déjà relevées. |
+| [J] | [Journal de décisions](cadrage/journal_de_decisions.md) et [arbre des KPI](cadrage/arbre_kpi.md) | Problématique, KPI, décisions D-CONSO, D-SEUIL, D-INDICE, D-APP, D-DOC. |
+| [C] | [Consignes du glossaire](../cours/Le%20glossaire%20du%20projet.pdf), [FOAD 1](../cours/FOAD_1.md), [note ISO/IEC 25012](../cours/ISO_25012.md), supports C1 à C9 du dossier [cours](../cours/) | Méthode, qualité, consolidation, historisation, gouvernance et exigences de documentation. Les deux graphes SDIS 31 de ce dossier sont des supports conceptuels. |
+| [T] | [Extracteur météo](../scripts/extract/meteo_forets_api.py), [générateur Excel](../scripts/livrables/generer_tableau_super_bdd.py), [générateur de fiche](../scripts/livrables/remplir_fiche.py) | Noms techniques, paramètres et sorties des programmes existants. |
+| [K] | [Validation des sous-KPI](../analyses_kpi/README.md), [indice](../analyses_kpi/indice/README.md), [seuil](../analyses_seuil/README.md), [tableau de bord](cadrage/recapitulatif_streamlit.md) | Sous-KPI, régression logistique, seuil 0,302, application. |
 
 Pour une reprise du projet : lire les repères, puis les termes métier et les KPI avant le modèle et le code. Utiliser le catalogue pour connaître la disponibilité réelle d'une donnée. Une source ancienne ou écartée reste expliquée ici pour comprendre les traces du projet.
 
