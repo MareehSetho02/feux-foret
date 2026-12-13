@@ -1,5 +1,14 @@
 # État des lieux du pipeline (branche `databreak`, 08/12/2026)
 
+> **Instantané du 08/12/2026, gardé tel quel.** Depuis :
+> - l'« indicateur de causalité » (Poisson, `gold_indice_causalite`) n'est plus le KPI : il est remplacé par l'**indice de risque** par commune et par jour, une régression logistique sur cinq sous-KPI ([`analyses_kpi/indice/`](../../analyses_kpi/indice/README.md), journal § 8) ; `gold_indice_causalite` reste produit pour comparaison ;
+> - le **seuil de déclenchement** est fixé à 0,302 ([`analyses_seuil/`](../../analyses_seuil/README.md), D-SEUIL-12) ;
+> - la Météo des forêts sert de **référence de validation** ([arbre des KPI](../cadrage/arbre_kpi.md)) ;
+> - le **tableau de bord Streamlit** est en service ([récapitulatif](../cadrage/recapitulatif_streamlit.md)) ;
+> - qualité : 208 contrôles déclarés et génériques conformes au 10/12, 2 avertissements d'actualité ([`qualite.md`](qualite.md)) ; consolidation, étoile et historisation : [`recapitulatif_consolidation.md`](../cadrage/recapitulatif_consolidation.md).
+>
+> L'état actuel du dépôt est décrit dans le [README](../../README.md).
+
 Ce document fait le point sur l'exécution de la conception décrite dans le [modèle de données](../../livrables/modelisation-pipeline-donnee/2026-11-20_modele-donnees.md) et le [cadrage](../../livrables/datavisualisation-decisionnel/2026-11-20_cadrage.md), pour les indicateurs demandés. Les chiffres cités viennent des deux rapports générés par le pipeline : [`qualite.md`](qualite.md) et [`indicateurs.md`](indicateurs.md).
 
 ## 1. Ce qui tourne
