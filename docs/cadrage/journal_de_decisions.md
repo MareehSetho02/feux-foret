@@ -72,7 +72,7 @@ Cette section trace chaque choix structurant de la consolidation de l'entrepôt 
 - **Couche** : Bronze, Silver, Gold ou Modèle.
 - **Preuve** : une requête, un comptage ou un contrôle, que l'on peut rejouer.
 
-Les références sont : le registre [`config/sources.yaml`](../../config/sources.yaml), le [triage](../modelisation/triage_sources.md), la [table de correspondance](../modelisation/correspondance_colonnes.csv), les [règles de survivance](../modelisation/regles_survivance.csv), la [matrice en bus](../modelisation/matrice_bus.md), le [dictionnaire](../modelisation/dictionnaire.md) et les rapports [`qualite.md`](../resultats/qualite.md) et [`non_regression.md`](../resultats/non_regression.md).
+Les références sont : le registre [`config/sources.yaml`](../../config/sources.yaml), le [triage](../modelisation/triage_sources.md), la [table de correspondance](../modelisation/correspondance_colonnes.csv), les [règles de survivance](../modelisation/regles_survivance.csv), la [matrice en bus](../modelisation/matrice_bus.md), le [dictionnaire](../gouvernance/dictionnaire.md) et les rapports [`qualite.md`](../resultats/qualite.md) et [`non_regression.md`](../resultats/non_regression.md).
 
 ### 6.1. Statut de chaque source du catalogue
 
