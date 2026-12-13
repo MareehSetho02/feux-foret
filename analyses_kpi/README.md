@@ -2,6 +2,8 @@
 
 Notre KPI de pilotage est un **indice de risque** calculé à partir de sous-KPI. Ce dossier sert à justifier la place de chacun : on revient dans l'historique (depuis 2006, jusqu'à la dernière saison BDIFF publiée) et on vérifie, graphiques à l'appui, que le sous-KPI est bien lié aux départs de feu.
 
+> **État au 13/12/2026.** Les cinq sous-KPI d'entrée de l'[arbre](../docs/cadrage/arbre_kpi.md) (routes, combustibles, interface forêt-habitation, population, IFM) sont assemblés dans l'indice de risque, dossier [`indice/`](indice/README.md) : régression logistique par commune et par jour, seuil 0,302 ([`analyses_seuil/`](../analyses_seuil/README.md)). La **Météo des forêts** n'est plus un sous-KPI d'entrée : elle sert de **référence de validation** (2024-2025). Son dossier et ses analyses restent pour cette comparaison.
+
 Plusieurs membres de l'équipe font ces vérifications. Le protocole ci-dessous garantit qu'elles sont **uniformes** (mêmes calculs, mêmes graphiques, même fiche), **reproductibles** (une commande refait l'analyse à l'identique) et **traçables** (qui, quand, sur quel commit, avec quelles données, pour quel verdict).
 
 Claude suit ce protocole grâce au skill [`valider-kpi`](../.claude/skills/valider-kpi/SKILL.md) : il suffit de lui décrire l'analyse voulue (voir les [exemples](#exemples-de-requêtes)).
@@ -37,7 +39,8 @@ analyses_kpi/
 | Interface forêt-habitation | [`interface_foret_habitation/`](interface_foret_habitation/README.md) | commune × saison | zonage OLD |
 | Population | [`population/`](population/README.md) | commune × saison | population légale, hébergements touristiques |
 | Fire Weather Index | [`fwi/`](fwi/README.md) | commune × jour | IFM calculé depuis SIM2 |
-| Météo des forêts | [`meteo_des_forets/`](meteo_des_forets/README.md) | commune × jour | niveaux MDF publiés (2024-2025) |
+| Météo des forêts (référence de validation, hors indice) | [`meteo_des_forets/`](meteo_des_forets/README.md) | commune × jour | niveaux MDF publiés (2024-2025) |
+| Indice de risque (KPI de pilotage, assemble les cinq sous-KPI) | [`indice/`](indice/README.md) | commune × jour | sorties des cinq sous-KPI, BDIFF |
 
 ## Le protocole, en 8 étapes
 
@@ -70,7 +73,7 @@ analyses_kpi/
 | Fire Weather Index | `kpi/fwi` |
 | Météo des forêts | `kpi/meteo_des_forets` |
 
-- **Branche de base** : `feat/protocole-validation-kpi` tant que le protocole n'est pas fusionné dans `main`, puis `main`. Chaque branche `kpi/*` en part.
+- **Branche de base** : `dev` (le protocole est fusionné dans `dev` puis dans `main`). Chaque branche `kpi/*` en part ; les branches `kpi/*` des six dossiers ont été fusionnées dans `dev`.
 - **Tout le travail d'un sous-KPI** se fait sur sa branche : scripts, analyses, README. Les membres qui travaillent sur le même sous-KPI partagent la même branche (`git pull --ff-only` avant de commencer).
 - **Pas de mélange** : une analyse ne se commite jamais sur la branche d'un autre sous-KPI, ni directement sur la base.
 - **Briques communes** : une modification de `_commun/` fait l'objet d'un commit à part, reporté sur la base par une pull request pour que toutes les branches `kpi/*` la récupèrent (`git merge <base>`).

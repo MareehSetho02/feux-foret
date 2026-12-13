@@ -1,5 +1,13 @@
 # Décision transversale · points communs aux sous-KPI
 
+> **Document historique (10/12/2026, avant l'indice).** Ces recommandations ont servi à construire l'arbre des KPI ; plusieurs ont été dépassées le jour même :
+> - la MDF n'est plus la règle de pilotage mais la **référence de validation** ([arbre](../docs/cadrage/arbre_kpi.md)) ;
+> - l'indice n'est pas un produit « composante structurelle × composante météo » mais une **régression logistique** sur cinq sous-KPI, population et interface forêt-habitation comprises ([`indice/`](indice/README.md), D-INDICE-4) ;
+> - le seuil est fixé à **0,302** ([`analyses_seuil/`](../analyses_seuil/README.md), D-SEUIL-12) ;
+> - les analyses `*_eslikdj0_*` citées par balises ont été retirées du dépôt : le rapport ne peut plus être régénéré tel quel.
+>
+> Le texte ci-dessous est gardé tel qu'il a été écrit.
+
 Texte lu par `_commun/rapport_decision.py` (sections « Points transversaux » et « Recommandations d'ensemble »). Les chiffres viennent des fiches, par balises, ou du fichier cité.
 
 ## Points transversaux
