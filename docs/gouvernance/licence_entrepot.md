@@ -1,8 +1,8 @@
 # Licence de diffusion de l'entrepôt
 
-Décision D-DOC-04 du [journal](../cadrage/journal_de_decisions.md), **proposée, à valider en groupe**. Cours C9, diapositive 16 : « sous quelle licence diffuser son propre entrepôt ? À trancher, et à écrire dans le journal des décisions. »
+Décision D-DOC-04 du [journal](../cadrage/journal_de_decisions.md), **validée par Théo le 13/12/2026**. Cours C9, diapositive 16 : « sous quelle licence diffuser son propre entrepôt ? À trancher, et à écrire dans le journal des décisions. »
 
-## Proposition
+## Décision
 
 | Élément | Licence |
 | --- | --- |
