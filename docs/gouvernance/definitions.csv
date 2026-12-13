@@ -176,3 +176,4 @@ source_feux,v_commune_jour,Code au registre de la source des feux du jour,code,d
 source_indice,v_commune_jour,Code au registre de la source de l'indice de danger continu,code,dim_source.code de fct_commune_jour.indice_source_sk ; -1 « inconnu » si aucun indice
 date_validite,v_niveau_mdf,Date de validité du niveau MDF,date,dim_date.date de date_validite_sk
 date_emission,v_niveau_mdf,Date d'émission du niveau MDF,date,dim_date.date de date_emission_sk
+indice,gold_indice_risque,Indice de risque de départ de feu : probabilité d'au moins un départ BDIFF dans la commune ce jour-là,probabilité × 100 (0-100),régression logistique sur les cinq sous-KPI apprise sur 2006-2023 (D-INDICE-9 à 12) ; seuil de déclenchement 0,302 (D-SEUIL-12)

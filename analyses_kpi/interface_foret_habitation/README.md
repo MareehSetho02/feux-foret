@@ -38,4 +38,4 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Statut du sous-KPI** : analysé le 2026-12-10 (Mariam, verdict proposé « à creuser », à relire). Entre dans l'indice v1 comme variable `bat` (bâtiments d'habitation à moins de 200 m de la forêt, comptés par `indice/scripts/batiments_interface.py`, D-INDICE-6) : odds ratio 1,04 quand le nombre de bâtiments double, à autres facteurs égaux (IC 95 % 1,02 – 1,07 ; [odds-ratios.csv](../indice/analyses/2026-12-10_theo-saminadin_regression-logistique/odds-ratios.csv)).

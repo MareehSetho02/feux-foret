@@ -5,7 +5,8 @@ dim_source,Responsable sources,Responsable qualité et conformité,publique,éta
 dim_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),référentiels issus de sources ouvertes
 fct_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),faits issus de sources ouvertes ; un feu est localisé à la commune sans donnée personnelle
 pont_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),pont de surfaces
-gold_indice_causalite,Chef·fe de projet,Responsable qualité et conformité,interne (résultat non validé),indice issu d'un modèle ; sensible aux colinéarités (D-CONSO-98) ; diffusion après validation avec le SDIS 33
+gold_indice_risque,Responsable pipeline et modèle,Responsable qualité et conformité,interne (diffusion après présentation au SDIS 33),KPI de pilotage : probabilité de départ × 100 par commune et par jour (D-INDICE-12) ; Parquet hors entrepôt documenté dans hors_entrepot.md ; aucune donnée personnelle
+gold_indice_causalite,Chef·fe de projet,Responsable qualité et conformité,interne (résultat non validé),indice issu d'un modèle ; sensible aux colinéarités (D-CONSO-98) ; remplacé comme KPI par gold_indice_risque (D-INDICE) ; gardé pour comparaison
 gold_evaluation_regles,Chef·fe de projet,Responsable qualité et conformité,interne (résultat non validé),évaluation de règles d'alerte ; diffusion après validation avec le SDIS 33
 gold_*,Responsable pipeline et modèle,Responsable qualité et conformité,publique (données ouvertes),marts dérivés de l'étoile
 meta_*,Responsable qualité et conformité,Responsable pipeline et modèle,interne,journal technique du pipeline

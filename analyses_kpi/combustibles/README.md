@@ -42,4 +42,4 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : premières analyses le 2026-12-09 (6 fiches dans `analyses/`, voir `INDEX.md`). Verdicts proposés, à relire par l'équipe.
+- **Statut du sous-KPI** : premières analyses le 2026-12-09 (6 fiches dans `analyses/`, voir `INDEX.md`). Verdicts proposés, à relire par l'équipe. Entre dans l'indice v1 comme variable `veg` ((forêt + landes) / surface, forêt de l'édition BD Forêt, D-INDICE-5) : odds ratio 1,16 par 10 points de végétation.

@@ -42,3 +42,4 @@ Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 - **Graphique retenu pour la présentation (2024-2025)** : [part des jours et part des feux à chaque niveau J1](analyses/2026-12-10_dris_bilan-j1-2024-2025-3/part-jours-part-feux.png).
 
 - **Statut du sous-KPI** : Retenu : J1 ≥ 2 pour la décision, J2 ≥ 2 pour la pré-alerte. Niveau 3 à creuser (trop peu de jours, 2 saisons).
+- **Mise à jour du 13/12/2026** : depuis l'[arbre des KPI du 10/12/2026](../../docs/cadrage/arbre_kpi.md), la MDF n'entre pas dans l'indice (publiée seulement depuis 2024, elle ne peut pas servir à l'apprentissage 2006-2023). La règle MDF J1 ≥ 2 est la **référence de validation** que l'indice doit battre : en 2024-2025, 52,9 % des feux couverts pour 17,9 % des communes-jours, contre 70,9 % pour 11,5 % avec l'indice au seuil 0,302 (D-SEUIL-12).

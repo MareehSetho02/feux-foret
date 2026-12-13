@@ -50,4 +50,6 @@ Une régression logistique sur les cinq sous-KPI, apprise sur 2006-2023, classe 
 
 ## Statut
 
-Première version calculée le 2026-12-10 (voir [`analyses/INDEX.md`](analyses/INDEX.md)).
+Première version calculée le 2026-12-10 (voir [`analyses/INDEX.md`](analyses/INDEX.md)). Verdict `retenu`, indice v1 validé en groupe le 10/12/2026 (D-APP-23).
+
+**Seuil retenu (D-SEUIL-12)** : le seuil n'est pas choisi ici (D-INDICE-13). Il est fixé à **0,302** dans [`analyses_seuil/`](../../analyses_seuil/README.md) : le plus haut qui couvre au moins 70 % des feux de 2006-2023. Les pistes à 5, 10, 15 et 20 % du critère ci-dessus (10 % : 0,36 dans la fiche) restent dans `seuils.csv`, pour comparaison.

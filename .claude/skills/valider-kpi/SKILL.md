@@ -1,6 +1,6 @@
 ---
 name: valider-kpi
-description: Protocole commun de validation des sous-KPI du projet feux de forêt (combustibles, routes, interface forêt-habitation, population, Fire Weather Index, Météo des forêts). À utiliser dès qu'un membre demande d'analyser, tester, valider, justifier ou comparer un sous-KPI ou un facteur de l'indice de risque (trafic, A64, routes, forêt, pin, landes, débroussaillement, OLD, tourisme, population, IFM, FWI, MDF…), de tracer un graphique « KPI vs feux », de relire une fiche d'analyse ou de faire le point sur les analyses de KPI.
+description: Protocole commun de validation des sous-KPI du projet feux de forêt (combustibles, routes, interface forêt-habitation, population, Fire Weather Index ; Météo des forêts comme référence de validation). À utiliser dès qu'un membre demande d'analyser, tester, valider, justifier ou comparer un sous-KPI ou un facteur de l'indice de risque (trafic, A64, routes, forêt, pin, landes, débroussaillement, OLD, tourisme, population, IFM, FWI, MDF…), de tracer un graphique « KPI vs feux », de relire une fiche d'analyse ou de faire le point sur les analyses de KPI.
 ---
 
 # Valider un sous-KPI
@@ -16,7 +16,8 @@ Tu aides un membre de l'équipe à vérifier, dans l'historique (depuis 2006, ju
 | interface forêt-habitat, maisons près de la forêt, débroussaillement, OLD | `analyses_kpi/interface_foret_habitation/` |
 | population, habitants, tourisme, campings, hôtels, résidences secondaires | `analyses_kpi/population/` |
 | IFM, FWI, Fire Weather Index, sécheresse, FFMC, DMC, DC, ISI, BUI | `analyses_kpi/fwi/` |
-| Météo des forêts, MDF, niveau de danger, J1, J2 | `analyses_kpi/meteo_des_forets/` |
+| Météo des forêts, MDF, niveau de danger, J1, J2 (référence de validation, hors indice) | `analyses_kpi/meteo_des_forets/` |
+| indice de risque, régression logistique, odds ratio, KPI de pilotage | `analyses_kpi/indice/` (pas un sous-KPI : il assemble les cinq sous-KPI ; le seuil se choisit dans `analyses_seuil/`) |
 
 Si la demande ne correspond à aucun dossier, dis-le et propose de créer un nouveau sous-KPI en copiant `analyses_kpi/_modele/`. Ne le crée que si le membre est d'accord.
 
@@ -28,7 +29,7 @@ Avant de lire ou d'écrire quoi que ce soit, depuis la racine du dépôt :
 
 1. `git status --porcelain` : s'il y a des modifications non commitées, **arrête-toi** et montre-les au membre. Ne les mets pas de côté (stash) et ne les emporte pas sur une autre branche sans son accord.
 2. `git fetch origin`.
-3. **Branche de base** : `main` si `analyses_kpi/` existe sur `origin/main` (`git ls-tree -d origin/main analyses_kpi`), sinon `feat/protocole-validation-kpi` (le protocole n'est pas encore fusionné).
+3. **Branche de base** : `dev` (branche d'intégration ; `main` ne reçoit que `dev` à chaque rendu).
 4. Bascule sur la branche du KPI :
    - elle existe en local : `git switch kpi/<dossier>`, puis `git pull --ff-only` si elle suit `origin` ;
    - elle n'existe que sur `origin` : `git switch --track origin/kpi/<dossier>` ;

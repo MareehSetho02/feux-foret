@@ -44,4 +44,4 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : premières analyses le 2026-12-09 (trafic, routes, chemins, sentiers en forêt, A63, A64) ; verdicts proposés, à relire par l'équipe.
+- **Statut du sous-KPI** : premières analyses le 2026-12-09 (trafic, routes, chemins, sentiers en forêt, A63, A64) ; verdicts proposés, à relire par l'équipe. Entre dans l'indice v1 comme variable `voies` (routes revêtues + chemins carrossables à moins de 50 m de la forêt, sentiers exclus) : odds ratio 1,98 quand la longueur double, avec une interaction voies × végétation (D-INDICE-8).

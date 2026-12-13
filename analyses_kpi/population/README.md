@@ -38,4 +38,4 @@ Critères communs ([`_commun/criteres.py`](../_commun/criteres.py)). Critère pr
 
 Journal automatique : [`analyses/INDEX.md`](analyses/INDEX.md).
 
-- **Statut du sous-KPI** : non testé.
+- **Statut du sous-KPI** : analysé le 2026-12-10 (Mariam, verdict proposé « à creuser », à relire). Entre dans l'indice v1 comme variable `pop` (log2 des habitants 2026) : odds ratio 1,14 quand la population double, à autres facteurs égaux (IC 95 % 1,11 – 1,17 ; [odds-ratios.csv](../indice/analyses/2026-12-10_theo-saminadin_regression-logistique/odds-ratios.csv)).
